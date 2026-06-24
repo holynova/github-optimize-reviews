@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offer 比较器 — 布局演示</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--teal:#0d9488;--teal-light:#14b8a6;--teal-bg:#f0fdfa;--bg:#f8f9fa;--card:#fff;--border:#e5e7eb;--text:#1f2937;--text-secondary:#6b7280;--shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);--shadow-lg:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -2px rgba(0,0,0,.05);--radius:12px}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.header{background:var(--card);border-bottom:1px solid var(--border);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow)}
+.header h1{font-size:1.25rem;font-weight:700;color:var(--teal)}
+.header span{font-size:.8rem;color:var(--text-secondary)}
+.container{max-width:1200px;margin:0 auto;padding:24px}
+
+/* Summary Dashboard */
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:32px}
+.summary-card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);transition:transform .2s,box-shadow .2s}
+.summary-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.summary-card .offer-name{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.summary-card .offer-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.summary-card .metrics{display:grid;gap:10px}
+.metric-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+.metric-row:last-child{border:none}
+.metric-label{font-size:.8rem;color:var(--text-secondary)}
+.metric-value{font-size:.85rem;font-weight:600}
+.metric-best{color:var(--teal);position:relative}
+.metric-best::after{content:'';position:absolute;inset:-2px -6px;background:var(--teal-bg);border-radius:6px;z-index:-1}
+.dot-a{background:#0d9488}.dot-b{background:#e11d48}.dot-c{background:#d97706}.dot-d{background:#2563eb}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:24px;background:var(--card);padding:4px;border-radius:var(--radius);box-shadow:var(--shadow);overflow-x:auto}
+.tab{padding:10px 20px;border:none;background:transparent;font-family:inherit;font-size:.85rem;font-weight:500;color:var(--text-secondary);cursor:pointer;border-radius:8px;transition:all .2s;white-space:nowrap}
+.tab:hover{color:var(--text);background:var(--bg)}
+.tab.active{background:var(--teal);color:#fff}
+.tab-content{display:none;animation:fadeIn .3s ease}
+.tab-content.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Form Sections */
+.form-section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;border:1px solid var(--border);overflow:hidden}
+.section-header{padding:14px 20px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;transition:background .2s}
+.section-header:hover{background:var(--bg)}
+.section-header h3{font-size:.9rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.section-header .chevron{width:20px;height:20px;transition:transform .3s;color:var(--text-secondary)}
+.section-header.collapsed .chevron{transform:rotate(-90deg)}
+.section-body{padding:0 20px 20px;display:grid;grid-template-columns:repeat(2,1fr);gap:16px;transition:all .3s ease}
+.section-body.collapsed{display:none}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.75rem;font-weight:500;color:var(--text-secondary);display:flex;align-items:center;gap:4px}
+.field label .tooltip{cursor:help;color:var(--teal);font-size:.7rem}
+.field input,.field select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.85rem;transition:all .2s;background:var(--card)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(13,148,136,.15)}
+.field input::placeholder{color:#d1d5db}
+.field input.invalid{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.1)}
+.field .error-msg{font-size:.7rem;color:#ef4444;display:none}
+.field input.invalid+.error-msg{display:block}
+
+/* Buttons */
+.actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-family:inherit;font-size:.85rem;font-weight:500;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-light);transform:translateY(-1px)}
+.btn-secondary{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--border)}
+.btn-danger{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+.btn-danger:hover{background:#fee2e2}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:var(--radius);padding:24px;max-width:400px;width:90%;box-shadow:var(--shadow-lg)}
+.modal h3{margin-bottom:8px}
+.modal p{color:var(--text-secondary);font-size:.85rem;margin-bottom:20px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end}
+
+/* Responsive */
+@media(max-width:768px){
+  .section-body{grid-template-columns:1fr}
+  .summary{grid-template-columns:repeat(2,1fr)}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+@media(max-width:480px){
+  .summary{grid-template-columns:1fr}
+  .container{padding:16px}
+  .header{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Offer 比较器</h1>
+    <span>结构化表单与对比仪表盘</span>
+  </div>
+  <button class="btn btn-primary" onclick="addOffer()">+ 添加 Offer</button>
+</div>
+
+<div class="container">
+  <!-- Summary Dashboard -->
+  <div class="summary" id="summaryGrid"></div>
+
+  <!-- Offer Tabs -->
+  <div class="tabs" id="tabBar"></div>
+
+  <!-- Tab Contents -->
+  <div id="tabContents"></div>
+
+  <!-- Action Buttons -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="compareOffers()">开始对比</button>
+    <button class="btn btn-secondary" onclick="exportSummary()">导出摘要</button>
+    <button class="btn btn-danger" onclick="showDeleteConfirm()">删除当前 Offer</button>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h3>确认删除</h3>
+    <p>确定要删除当前 Offer 吗？此操作无法撤销。</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <h3>导出摘要</h3>
+    <textarea id="exportText" readonly style="width:100%;height:200px;padding:12px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.8rem;resize:vertical"></textarea>
+    <div class="modal-actions" style="margin-top:12px">
+      <button class="btn btn-secondary" onclick="closeExportModal()">关闭</button>
+      <button class="btn btn-primary" onclick="copyExport()">复制</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const offers = [
+  { id: 'A', name: '字节跳动', color: '#0d9488', city: '北京', position: '高级前端工程师',
+    monthly: 45000, bonus_months: 3, perf_bonus: 20000, sign_bonus: 50000,
+    rsu_total: 300000, rsu_years: 4, options: 0, exercise_price: 0,
+    weekly_hours: 45, commute: 40, flexible: true, remote_days: 2,
+    dev_score: 9, team_score: 7, wlb_score: 6 },
+  { id: 'B', name: '阿里巴巴', color: '#e11d48', city: '杭州', position: 'P7 前端专家',
+    monthly: 42000, bonus_months: 4, perf_bonus: 30000, sign_bonus: 0,
+    rsu_total: 400000, rsu_years: 4, options: 0, exercise_price: 0,
+    weekly_hours: 50, commute: 30, flexible: false, remote_days: 0,
+    dev_score: 8, team_score: 8, wlb_score: 5 },
+  { id: 'C', name: '腾讯', color: '#d97706', city: '深圳', position: 'T9 前端开发',
+    monthly: 40000, bonus_months: 2, perf_bonus: 15000, sign_bonus: 30000,
+    rsu_total: 250000, rsu_years: 3, options: 0, exercise_price: 0,
+    weekly_hours: 40, commute: 50, flexible: true, remote_days: 3,
+    dev_score: 7, team_score: 9, wlb_score: 8 },
+  { id: 'D', name: '美团', color: '#2563eb', city: '北京', position: '资深前端工程师',
+    monthly: 38000, bonus_months: 3, perf_bonus: 10000, sign_bonus: 20000,
+    rsu_total: 200000, rsu_years: 4, options: 5000, exercise_price: 120,
+    weekly_hours: 44, commute: 35, flexible: true, remote_days: 1,
+    dev_score: 7, team_score: 7, wlb_score: 7 }
+];
+
+let activeTab = 0;
+
+function calcAnnual(o) {
+  return o.monthly * (12 + o.bonus_months) + o.perf_bonus + o.sign_bonus + o.rsu_total / o.rsu_years;
+}
+function calcHourly(o) {
+  return Math.round(calcAnnual(o) / (o.weekly_hours * 52));
+}
+function calcScore(o) {
+  return ((o.dev_score * 0.3 + o.team_score * 0.2 + o.wlb_score * 0.2 + (calcAnnual(o)/100000) * 0.3) * 10).toFixed(1);
+}
+function riskLevel(o) {
+  const h = o.weekly_hours;
+  if (h <= 40) return { text: '低风险', cls: 'metric-best' };
+  if (h <= 46) return { text: '中等', cls: '' };
+  return { text: '较高', cls: '' };
+}
+
+function renderSummary() {
+  const best = { total: 0, hourly: 0, name: '', score: 0 };
+  offers.forEach(o => {
+    const a = calcAnnual(o), h = calcHourly(o), s = parseFloat(calcScore(o));
+    if (a > best.total) { best.total = a; best.name = o.name; }
+    if (h > best.hourly) best.hourly = h;
+    if (s > best.score) best.score = s;
+  });
+  const diffs = offers.map(o => calcAnnual(o));
+  const maxDiff = Math.max(...diffs) - Math.min(...diffs);
+
+  const grid = document.getElementById('summaryGrid');
+  grid.innerHTML = offers.map((o, i) => {
+    const annual = calcAnnual(o);
+    const hourly = calcHourly(o);
+    const score = calcScore(o);
+    const risk = riskLevel(o);
+    const isBestA = annual === best.total;
+    const isBestH = hourly === best.hourly;
+    const isBestS = parseFloat(score) === best.score;
+    return `<div class="summary-card">
+      <div class="offer-name"><span class="offer-dot dot-${o.id.toLowerCase()}"></span>Offer ${o.id} — ${o.name}</div>
+      <div class="metrics">
+        <div class="metric-row"><span class="metric-label">综合评分</span><span class="metric-value ${isBestS?'metric-best':''}">${score}</span></div>
+        <div class="metric-row"><span class="metric-label">年度总包</span><span class="metric-value ${isBestA?'metric-best':''}">¥${(annual/10000).toFixed(1)}万</span></div>
+        <div class="metric-row"><span class="metric-label">时薪估算</span><span class="metric-value ${isBestH?'metric-best':''}">¥${hourly}/h</span></div>
+        <div class="metric-row"><span class="metric-label">风险等级</span><span class="metric-value ${risk.cls}">${risk.text}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTabs() {
+  const bar = document.getElementById('tabBar');
+  const contents = document.getElementById('tabContents');
+  bar.innerHTML = offers.map((o, i) => `<button class="tab ${i===activeTab?'active':''}" onclick="switchTab(${i})" style="${i===activeTab?'background:'+o.color:''}">Offer ${o.id} — ${o.name}</button>`).join('');
+  contents.innerHTML = offers.map((o, i) => renderForm(o, i)).join('');
+}
+
+function renderForm(o, idx) {
+  const f = (label, id, val, placeholder, tip) => `<div class="field"><label>${label}${tip?'<span class="tooltip" title="'+tip+'">ⓘ</span>':''}</label><input id="${id}_${idx}" type="text" value="${val||''}" placeholder="${placeholder}" oninput="updateField(${idx},'${id}',this.value)"><span class="error-msg">请输入有效值</span></div>`;
+  const fn = (label, id, val, placeholder, tip) => `<div class="field"><label>${label}${tip?'<span class="tooltip" title="'+tip+'">ⓘ</span>':''}</label><input id="${id}_${idx}" type="number" value="${val||''}" placeholder="${placeholder}" oninput="updateField(${idx},'${id}',this.value)"><span class="error-msg">请输入有效数值</span></div>`;
+
+  return `<div class="tab-content ${idx===activeTab?'active':''}" id="content_${idx}">
+    <div class="form-section">
+      <div class="section-header" onclick="toggleSection(this)"><h3>🏢 基本信息</h3><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="section-body">
+        ${f('公司名称','name',o.name,'如：字节跳动','')}
+        ${f('工作城市','city',o.city,'如：北京','')}
+        ${f('职位名称','position',o.position,'如：高级前端工程师','')}
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="section-header" onclick="toggleSection(this)"><h3>💰 现金薪酬</h3><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="section-body">
+        ${fn('月薪 (税前)','monthly',o.monthly,'如：40000','每月固定工资')}
+        ${fn('年终奖月数','bonus_months',o.bonus_months,'如：3','年底多发几个月')}
+        ${fn('绩效奖金','perf_bonus',o.perf_bonus,'如：20000','年度绩效奖金')}
+        ${fn('签字费','sign_bonus',o.sign_bonus,'如：50000','入职一次性奖金')}
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="section-header" onclick="toggleSection(this)"><h3>📈 股权/期权</h3><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="section-body">
+        ${fn('RSU 总额','rsu_total',o.rsu_total,'如：300000','股权激励总价值')}
+        ${fn('归属年限','rsu_years',o.rsu_years,'如：4','分几年归属')}
+        ${fn('期权数量','options',o.options,'如：5000','如有期权激励')}
+        ${fn('行权价','exercise_price',o.exercise_price,'如：120','期权行权价格')}
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="section-header" onclick="toggleSection(this)"><h3>🏢 工作条件</h3><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="section-body">
+        ${fn('每周工时','weekly_hours',o.weekly_hours,'如：40','每周实际工作小时数')}
+        ${fn('通勤时间 (分钟)','commute',o.commute,'如：30','单程通勤时间')}
+        <div class="field"><label>弹性工作</label><select id="flexible_${idx}" onchange="updateField(${idx},'flexible',this.value)"><option value="true" ${o.flexible?'selected':''}>是</option><option value="false" ${!o.flexible?'selected':''}>否</option></select></div>
+        ${fn('远程天数/周','remote_days',o.remote_days,'如：2','每周可远程天数')}
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="section-header" onclick="toggleSection(this)"><h3>⭐ 主观评分</h3><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+      <div class="section-body">
+        ${fn('发展前景 (1-10)','dev_score',o.dev_score,'如：8','职业成长空间')}
+        ${fn('团队氛围 (1-10)','team_score',o.team_score,'如：7','团队协作氛围')}
+        ${fn('工作生活平衡 (1-10)','wlb_score',o.wlb_score,'如：6','WLB 满意度')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function switchTab(i) {
+  activeTab = i;
+  document.querySelectorAll('.tab').forEach((t, j) => {
+    t.classList.toggle('active', j === i);
+    t.style.background = j === i ? offers[i].color : '';
+  });
+  document.querySelectorAll('.tab-content').forEach((c, j) => c.classList.toggle('active', j === i));
+}
+
+function toggleSection(header) {
+  header.classList.toggle('collapsed');
+  header.nextElementSibling.classList.toggle('collapsed');
+}
+
+function updateField(idx, field, value) {
+  const o = offers[idx];
+  if (['monthly','bonus_months','perf_bonus','sign_bonus','rsu_total','rsu_years','options','exercise_price','weekly_hours','commute','remote_days','dev_score','team_score','wlb_score'].includes(field)) {
+    o[field] = parseFloat(value) || 0;
+  } else if (field === 'flexible') {
+    o[field] = value === 'true';
+  } else {
+    o[field] = value;
+  }
+  renderSummary();
+}
+
+function addOffer() {
+  const id = String.fromCharCode(65 + offers.length);
+  offers.push({ id, name: '新公司', color: ['#0d9488','#e11d48','#d97706','#2563eb','#8b5cf6','#ec4899'][offers.length%6], city: '', position: '',
+    monthly: 0, bonus_months: 0, perf_bonus: 0, sign_bonus: 0, rsu_total: 0, rsu_years: 4, options: 0, exercise_price: 0,
+    weekly_hours: 40, commute: 0, flexible: false, remote_days: 0, dev_score: 5, team_score: 5, wlb_score: 5 });
+  activeTab = offers.length - 1;
+  renderTabs();
+  renderSummary();
+}
+
+function showDeleteConfirm() {
+  if (offers.length <= 1) return alert('至少保留一个 Offer');
+  document.getElementById('deleteModal').classList.add('show');
+}
+function closeModal() { document.getElementById('deleteModal').classList.remove('show'); }
+function confirmDelete() {
+  offers.splice(activeTab, 1);
+  if (activeTab >= offers.length) activeTab = offers.length - 1;
+  closeModal();
+  renderTabs();
+  renderSummary();
+}
+
+function compareOffers() {
+  alert('对比功能：将在可视化 Demo 中展示完整对比图表。当前数据：\n\n' + offers.map(o => `${o.name}: 年度总包 ¥${(calcAnnual(o)/10000).toFixed(1)}万`).join('\n'));
+}
+
+function exportSummary() {
+  const text = offers.map(o => `Offer ${o.id} — ${o.name}\n  城市: ${o.city}\n  职位: ${o.position}\n  月薪: ¥${o.monthly.toLocaleString()}\n  年度总包: ¥${Math.round(calcAnnual(o)).toLocaleString()}\n  时薪: ¥${calcHourly(o)}\n  综合评分: ${calcScore(o)}\n  每周工时: ${o.weekly_hours}h`).join('\n\n');
+  document.getElementById('exportText').value = 'Offer 对比摘要\n' + '='.repeat(40) + '\n\n' + text;
+  document.getElementById('exportModal').classList.add('show');
+}
+function closeExportModal() { document.getElementById('exportModal').classList.remove('show'); }
+function copyExport() { navigator.clipboard.writeText(document.getElementById('exportText').value); }
+
+// Init
+renderSummary();
+renderTabs();
+</script>
+</body>
+</html>

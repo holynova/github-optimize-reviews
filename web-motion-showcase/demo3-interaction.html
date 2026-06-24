@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animation Playground</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0c0e14;--surface:#161923;--surface2:#1e2230;--text:#e4e6f0;--muted:#6b7084;
+    --accent:#818cf8;--accent2:#c084fc;--accent3:#34d399;--accent4:#fb923c;
+    --radius:14px;
+  }
+  html{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;display:flex;flex-direction:column;padding:1.5rem;gap:1.5rem}
+
+  h1{
+    font-size:clamp(1.4rem,4vw,2.2rem);font-weight:700;text-align:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{color:var(--muted);text-align:center;font-size:.9rem;margin-top:-.8rem}
+
+  /* Layout */
+  .playground{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;flex:1;max-width:1200px;width:100%;margin:0 auto}
+  @media(max-width:860px){.playground{grid-template-columns:1fr}}
+
+  .panel{
+    background:var(--surface);border-radius:var(--radius);border:1px solid rgba(255,255,255,.06);
+    padding:1.5rem;display:flex;flex-direction:column;gap:1rem}
+  .panel-title{font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+
+  /* Easing graph */
+  .graph-wrap{position:relative;width:100%;aspect-ratio:1;max-height:320px}
+  .graph-wrap canvas{width:100%;height:100%;border-radius:10px;cursor:crosshair}
+  .graph-wrap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+  /* Control points info */
+  .cp-info{display:flex;gap:1rem;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
+  .cp-info span{background:var(--surface2);padding:.3rem .7rem;border-radius:8px}
+  .cp-info .val{color:var(--accent3);font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* Sliders */
+  .slider-group{display:flex;flex-direction:column;gap:.6rem}
+  .slider-row{display:flex;align-items:center;gap:.8rem}
+  .slider-row label{font-size:.82rem;color:var(--muted);min-width:70px}
+  .slider-row input[type=range]{
+    flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;
+    background:var(--surface2);outline:none}
+  .slider-row input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--accent);cursor:pointer;border:2px solid var(--bg)}
+  .slider-row input[type=range]::-moz-range-thumb{
+    width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg)}
+  .slider-row .val-display{
+    min-width:52px;text-align:right;font-size:.82rem;color:var(--accent3);
+    font-variant-numeric:tabular-nums;font-weight:600}
+
+  /* Presets */
+  .presets{display:flex;flex-wrap:wrap;gap:.5rem}
+  .presets button{
+    padding:.4rem .9rem;border-radius:999px;border:1.5px solid rgba(255,255,255,.08);
+    background:var(--surface2);color:var(--text);font-size:.78rem;cursor:pointer;
+    transition:all .2s;font-family:inherit}
+  .presets button:hover{border-color:var(--accent);color:var(--accent)}
+  .presets button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* Preview */
+  .preview-area{
+    flex:1;display:flex;flex-direction:column;gap:1rem;justify-content:center;align-items:center;
+    min-height:200px}
+  .preview-track{
+    width:100%;height:52px;background:var(--surface2);border-radius:10px;
+    position:relative;overflow:hidden}
+  .preview-ball{
+    position:absolute;top:50%;left:12px;width:36px;height:36px;border-radius:50%;
+    transform:translateY(-50%);will-change:transform;transition:none}
+  .preview-ball.animated{transition-property:left;transition-timing-function:var(--easing)}
+
+  .preview-bar-wrap{width:100%;height:28px;background:var(--surface2);border-radius:8px;overflow:hidden}
+  .preview-bar{height:100%;width:10%;border-radius:8px;transition:none}
+  .preview-bar.animated{transition-property:width;transition-timing-function:var(--easing)}
+
+  .preview-scale-wrap{display:flex;gap:.8rem;align-items:center;justify-content:center}
+  .preview-scale-box{
+    width:60px;height:60px;border-radius:12px;transition:none;
+    display:flex;align-items:center;justify-content:center;font-size:.75rem;color:rgba(255,255,255,.7)}
+  .preview-scale-box.animated{transition-property:transform;transition-timing-function:var(--easing)}
+
+  .preview-controls{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}
+  .preview-controls button{
+    padding:.5rem 1.2rem;border-radius:999px;border:none;font-size:.82rem;
+    cursor:pointer;font-weight:600;font-family:inherit;transition:transform .15s}
+  .preview-controls button:hover{transform:scale(1.04)}
+  .btn-play{background:var(--accent);color:#fff}
+  .btn-reset{background:var(--surface2);color:var(--text);border:1px solid rgba(255,255,255,.08)!important}
+
+  /* CSS output */
+  .css-output{
+    background:var(--surface2);border-radius:10px;padding:1rem;font-family:'Cascadia Code','Fira Code',monospace;
+    font-size:.78rem;line-height:1.6;color:var(--accent3);position:relative;overflow-x:auto;
+    white-space:pre;max-height:120px;overflow-y:auto}
+  .copy-btn{
+    position:absolute;top:.5rem;right:.5rem;padding:.3rem .7rem;border-radius:6px;
+    background:var(--accent);color:#fff;border:none;font-size:.7rem;cursor:pointer;
+    font-family:inherit;opacity:.8;transition:opacity .2s}
+  .copy-btn:hover{opacity:1}
+
+  /* CSS easing function display */
+  .easing-display{
+    font-family:'Cascadia Code','Fira Code',monospace;font-size:.85rem;
+    color:var(--accent);background:var(--surface2);padding:.6rem 1rem;border-radius:10px;
+    text-align:center;font-weight:600}
+</style>
+</head>
+<body>
+
+<h1>Animation Playground</h1>
+<p class="subtitle">Adjust easing curves with drag handles, preview animations in real time</p>
+
+<div class="playground">
+  <!-- Left: Graph + Controls -->
+  <div class="panel">
+    <div class="panel-title">Easing Curve</div>
+
+    <div class="graph-wrap" id="graphWrap">
+      <canvas id="graphCanvas"></canvas>
+      <svg id="graphSvg" viewBox="0 0 300 300">
+        <!-- Control point handles rendered via JS -->
+      </svg>
+    </div>
+
+    <div class="cp-info">
+      <span>P1: (<span class="val" id="p1x">0.25</span>, <span class="val" id="p1y">0.10</span>)</span>
+      <span>P2: (<span class="val" id="p2x">0.25</span>, <span class="val" id="p2y">1.00</span>)</span>
+    </div>
+
+    <div class="easing-display" id="easingDisplay">cubic-bezier(0.25, 0.10, 0.25, 1.00)</div>
+
+    <div class="slider-group">
+      <div class="slider-row">
+        <label>Duration</label>
+        <input type="range" id="duration" min="100" max="3000" value="800" step="50">
+        <span class="val-display" id="durationVal">800ms</span>
+      </div>
+      <div class="slider-row">
+        <label>Delay</label>
+        <input type="range" id="delay" min="0" max="2000" value="0" step="50">
+        <span class="val-display" id="delayVal">0ms</span>
+      </div>
+    </div>
+
+    <div class="panel-title" style="margin-top:.4rem">Presets</div>
+    <div class="presets" id="presets">
+      <button data-cp="0.25,0.1,0.25,1" class="active">ease</button>
+      <button data-cp="0,0,1,1">linear</button>
+      <button data-cp="0.42,0,1,1">ease-in</button>
+      <button data-cp="0,0,0.58,1">ease-out</button>
+      <button data-cp="0.42,0,0.58,1">ease-in-out</button>
+      <button data-cp="0.68,-0.6,0.32,1.6">back</button>
+      <button data-cp="0.34,1.56,0.64,1">bounce</button>
+      <button data-cp="0.22,1,0.36,1">expo-out</button>
+      <button data-cp="0.45,0.05,0.55,0.95">sine</button>
+    </div>
+  </div>
+
+  <!-- Right: Preview -->
+  <div class="panel">
+    <div class="panel-title">Real-Time Preview</div>
+
+    <div class="preview-area">
+      <div class="preview-track">
+        <div class="preview-ball" id="previewBall" style="background:linear-gradient(135deg,var(--accent),var(--accent2))"></div>
+      </div>
+
+      <div class="preview-bar-wrap">
+        <div class="preview-bar" id="previewBar" style="background:linear-gradient(90deg,var(--accent3),var(--accent))"></div>
+      </div>
+
+      <div class="preview-scale-wrap">
+        <div class="preview-scale-box" id="scaleBox1" style="background:linear-gradient(135deg,var(--accent),var(--accent2))">A</div>
+        <div class="preview-scale-box" id="scaleBox2" style="background:linear-gradient(135deg,var(--accent3),var(--accent))">B</div>
+        <div class="preview-scale-box" id="scaleBox3" style="background:linear-gradient(135deg,var(--accent4),var(--accent2))">C</div>
+      </div>
+    </div>
+
+    <div class="preview-controls">
+      <button class="btn-play" id="btnPlay">Play Animation</button>
+      <button class="btn-reset" id="btnReset">Reset</button>
+    </div>
+
+    <div class="panel-title" style="margin-top:.4rem">Generated CSS</div>
+    <div class="css-output" id="cssOutput">
+      <button class="copy-btn" id="copyBtn">Copy</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ── State ── */
+  const state = {
+    cp1:{x:0.25,y:0.10},
+    cp2:{x:0.25,y:1.00},
+    duration:800,
+    delay:0,
+    dragging:null
+  };
+
+  const canvas = document.getElementById('graphCanvas');
+  const ctx = canvas.getContext('2d');
+  const svg = document.getElementById('graphSvg');
+  const graphWrap = document.getElementById('graphWrap');
+
+  /* ── Canvas sizing ── */
+  function sizeCanvas(){
+    const rect = graphWrap.getBoundingClientRect();
+    const s = Math.min(rect.width,rect.height);
+    canvas.width = s*2;canvas.height = s*2;
+    canvas.style.width=s+'px';canvas.style.height=s+'px';
+  }
+  sizeCanvas();
+  window.addEventListener('resize',()=>{sizeCanvas();drawGraph()});
+
+  /* ── Coordinate mapping ── */
+  function graphToCanvas(gx,gy){
+    const w=canvas.width,h=canvas.height;
+    const pad=w*0.12;
+    return{x:pad+gx*(w-2*pad),y:h-pad-gy*(h-2*pad)};
+  }
+  function canvasToGraph(cx,cy){
+    const w=canvas.width,h=canvas.height;
+    const pad=w*0.12;
+    return{
+      x:Math.max(0,Math.min(1,(cx-pad)/(w-2*pad))),
+      y:Math.max(0,Math.min(1.5,(h-pad-cy)/(h-2*pad)))
+    };
+  }
+  function svgPoint(gx,gy){
+    return{x:(gx*260+20),y:(300-gy*260-20)};
+  }
+
+  /* ── Cubic bezier math ── */
+  function cubicBezier(t,p1,p2){
+    const s=1-t;
+    return 3*s*s*t*p1+3*s*t*t*p2+t*t*t;
+  }
+  function cubicBezierY(t,p1y,p2y){
+    return cubicBezier(t,p1y,p2y);
+  }
+
+  /* ── Draw graph ── */
+  function drawGraph(){
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+
+    /* Grid */
+    ctx.strokeStyle='rgba(255,255,255,.04)';
+    ctx.lineWidth=1;
+    for(let i=0;i<=10;i++){
+      const x=w*0.12+i/10*(w*0.76);
+      const y=h*0.12+i/10*(h*0.76);
+      ctx.beginPath();ctx.moveTo(x,h*0.12);ctx.lineTo(x,h*0.88);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(w*0.12,y);ctx.lineTo(w*0.88,y);ctx.stroke();
+    }
+
+    /* Diagonal reference (linear) */
+    const p0=graphToCanvas(0,0),p1ref=graphToCanvas(1,1);
+    ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+    ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1ref.x,p1ref.y);ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* Control lines */
+    const start=graphToCanvas(0,0),end=graphToCanvas(1,1);
+    const c1=graphToCanvas(state.cp1.x,state.cp1.y);
+    const c2=graphToCanvas(state.cp2.x,state.cp2.y);
+
+    ctx.strokeStyle='rgba(129,140,248,.3)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(start.x,start.y);ctx.lineTo(c1.x,c1.y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(end.x,end.y);ctx.lineTo(c2.x,c2.y);ctx.stroke();
+
+    /* Curve */
+    ctx.strokeStyle='#818cf8';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(start.x,start.y);
+    for(let t=0;t<=1;t+=0.005){
+      const bx=3*(1-t)*(1-t)*t*state.cp1.x+3*(1-t)*t*t*state.cp2.x+t*t*t;
+      const by=3*(1-t)*(1-t)*t*state.cp1.y+3*(1-t)*t*t*state.cp2.y+t*t*t;
+      const p=graphToCanvas(bx,by);
+      ctx.lineTo(p.x,p.y);
+    }
+    ctx.stroke();
+
+    /* Start/end dots */
+    [start,end].forEach(p=>{
+      ctx.fillStyle='rgba(255,255,255,.2)';
+      ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();
+    });
+  }
+
+  /* ── SVG handles ── */
+  function buildHandles(){
+    svg.innerHTML='';
+    /* Control point handles */
+    [{id:'cp1',cp:state.cp1,color:'#818cf8'},{id:'cp2',cp:state.cp2,color:'#c084fc'}].forEach(({id,cp,color})=>{
+      const p=svgPoint(cp.x,cp.y);
+      const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      circle.setAttribute('cx',p.x);circle.setAttribute('cy',p.y);circle.setAttribute('r','10');
+      circle.setAttribute('fill',color);circle.setAttribute('stroke','#0c0e14');circle.setAttribute('stroke-width','3');
+      circle.setAttribute('cursor','grab');circle.setAttribute('data-cp',id);
+      circle.style.filter=`drop-shadow(0 0 6px ${color})`;
+      svg.appendChild(circle);
+    });
+  }
+
+  /* ── Drag control points ── */
+  function getSvgCoords(e){
+    const rect=svg.getBoundingClientRect();
+    const clientX=e.touches?e.touches[0].clientX:e.clientX;
+    const clientY=e.touches?e.touches[0].clientY:e.clientY;
+    return{
+      x:(clientX-rect.left)/rect.width*300,
+      y:(clientY-rect.top)/rect.height*300
+    };
+  }
+  function svgToGraph(sx,sy){
+    return{x:(sx-20)/260,y:(300-sy-20)/260};
+  }
+
+  svg.addEventListener('mousedown',onDragStart);
+  svg.addEventListener('touchstart',onDragStart,{passive:false});
+  document.addEventListener('mousemove',onDragMove);
+  document.addEventListener('touchmove',onDragMove,{passive:false});
+  document.addEventListener('mouseup',onDragEnd);
+  document.addEventListener('touchend',onDragEnd);
+
+  function onDragStart(e){
+    const target=e.target;
+    if(!target.dataset.cp) return;
+    e.preventDefault();
+    state.dragging=target.dataset.cp;
+    target.style.cursor='grabbing';
+  }
+  function onDragMove(e){
+    if(!state.dragging) return;
+    e.preventDefault();
+    const coords=getSvgCoords(e);
+    const g=svgToGraph(coords.x,coords.y);
+    const cp=state[state.dragging];
+    cp.x=Math.max(0,Math.min(1,g.x));
+    cp.y=Math.max(-0.5,Math.min(1.5,g.y));
+    update();
+  }
+  function onDragEnd(){
+    if(!state.dragging){
+      document.querySelectorAll('[data-cp]').forEach(el=>el.style.cursor='grab');
+      state.dragging=null;
+    }
+    state.dragging=null;
+  }
+
+  /* ── Sliders ── */
+  const durationSlider=document.getElementById('duration');
+  const delaySlider=document.getElementById('delay');
+  durationSlider.addEventListener('input',()=>{state.duration=+durationSlider.value;update()});
+  delaySlider.addEventListener('input',()=>{state.delay=+delaySlider.value;update()});
+
+  /* ── Presets ── */
+  document.querySelectorAll('#presets button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('#presets button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const cp=btn.dataset.cp.split(',').map(Number);
+      state.cp1={x:cp[0],y:cp[1]};
+      state.cp2={x:cp[2],y:cp[3]};
+      update();
+    });
+  });
+
+  /* ── Update everything ── */
+  function update(){
+    drawGraph();
+    buildHandles();
+    updateInfo();
+    updateCSS();
+    updatePreviewCSS();
+  }
+
+  function updateInfo(){
+    document.getElementById('p1x').textContent=state.cp1.x.toFixed(2);
+    document.getElementById('p1y').textContent=state.cp1.y.toFixed(2);
+    document.getElementById('p2x').textContent=state.cp2.x.toFixed(2);
+    document.getElementById('p2y').textContent=state.cp2.y.toFixed(2);
+    document.getElementById('durationVal').textContent=state.duration+'ms';
+    document.getElementById('delayVal').textContent=state.delay+'ms';
+  }
+
+  function easingStr(){
+    return`cubic-bezier(${state.cp1.x.toFixed(2)}, ${state.cp1.y.toFixed(2)}, ${state.cp2.x.toFixed(2)}, ${state.cp2.y.toFixed(2)})`;
+  }
+
+  function updateCSS(){
+    document.getElementById('easingDisplay').textContent=easingStr();
+    const css=`.element {\n  transition: all ${state.duration}ms ${easingStr()};\n  transition-delay: ${state.delay}ms;\n}`;
+    const output=document.getElementById('cssOutput');
+    output.textContent=css;
+    /* Re-append copy button */
+    const btn=document.createElement('button');
+    btn.className='copy-btn';btn.id='copyBtn';btn.textContent='Copy';
+    btn.addEventListener('click',copyCSS);
+    output.appendChild(btn);
+  }
+
+  function updatePreviewCSS(){
+    const es=easingStr();
+    document.documentElement.style.setProperty('--easing',es);
+  }
+
+  /* ── Preview animation ── */
+  const btnPlay=document.getElementById('btnPlay');
+  const btnReset=document.getElementById('btnReset');
+  let isPlaying=false;
+
+  btnPlay.addEventListener('click',()=>{
+    if(isPlaying) return;
+    isPlaying=true;
+    const dur=state.duration;
+    const del=state.delay;
+    const es=easingStr();
+
+    /* Ball */
+    const ball=document.getElementById('previewBall');
+    ball.classList.remove('animated');
+    ball.style.left='12px';
+    ball.style.transition='none';
+    void ball.offsetWidth;
+    ball.classList.add('animated');
+    ball.style.transitionDuration=dur+'ms';
+    ball.style.transitionDelay=del+'ms';
+    ball.style.left='calc(100% - 48px)';
+
+    /* Bar */
+    const bar=document.getElementById('previewBar');
+    bar.classList.remove('animated');
+    bar.style.width='10%';
+    bar.style.transition='none';
+    void bar.offsetWidth;
+    bar.classList.add('animated');
+    bar.style.transitionDuration=dur+'ms';
+    bar.style.transitionDelay=del+'ms';
+    bar.style.width='100%';
+
+    /* Scale boxes */
+    ['scaleBox1','scaleBox2','scaleBox3'].forEach((id,i)=>{
+      const box=document.getElementById(id);
+      box.classList.remove('animated');
+      box.style.transform='scale(1)';
+      box.style.transition='none';
+      void box.offsetWidth;
+      box.classList.add('animated');
+      box.style.transitionDuration=dur+'ms';
+      box.style.transitionDelay=(del+i*100)+'ms';
+      box.style.transform='scale(1.4)';
+    });
+
+    setTimeout(()=>{isPlaying=false},dur+del+200);
+  });
+
+  btnReset.addEventListener('click',()=>{
+    isPlaying=false;
+    ['previewBall','previewBar','scaleBox1','scaleBox2','scaleBox3'].forEach(id=>{
+      const el=document.getElementById(id);
+      el.classList.remove('animated');
+      el.style.transition='none';
+    });
+    const ball=document.getElementById('previewBall');
+    ball.style.left='12px';
+    const bar=document.getElementById('previewBar');
+    bar.style.width='10%';
+    ['scaleBox1','scaleBox2','scaleBox3'].forEach(id=>{
+      document.getElementById(id).style.transform='scale(1)';
+    });
+  });
+
+  /* ── Copy CSS ── */
+  function copyCSS(){
+    const text=document.getElementById('cssOutput').textContent;
+    navigator.clipboard.writeText(text).then(()=>{
+      const btn=document.getElementById('copyBtn');
+      btn.textContent='Copied!';
+      setTimeout(()=>{btn.textContent='Copy'},1500);
+    });
+  }
+
+  /* ── Init ── */
+  update();
+})();
+</script>
+</body>
+</html>

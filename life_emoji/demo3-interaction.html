@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 3 - Emoji Life Interaction Enhancement</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&family=Plus+Jakarta+Sans:wght@300..800&family=Baloo+2:wght@400..800&display=swap');
+
+  :root {
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    --font-playful: 'Baloo 2', cursive;
+    --bg: #080b16;
+    --bg-card: rgba(15,23,42,0.55);
+    --border: rgba(255,255,255,0.06);
+    --border-active: rgba(255,36,66,0.4);
+    --text: #F1F5F9;
+    --text-muted: #94A3B8;
+    --text-dim: #64748B;
+    --accent: #FF2D6B;
+    --accent-glow: rgba(255,45,107,0.25);
+    --purple: #A855F7;
+    --blue: #3B82F6;
+    --green: #10B981;
+    --yellow: #FBBF24;
+    --cyan: #06B6D4;
+    --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-xl: 32px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --trans: all 0.35s var(--ease);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans); background: var(--bg); color: var(--text);
+    min-height: 100vh; overflow-x: hidden;
+  }
+
+  /* Background */
+  .bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); }
+  .bg .orb { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.15; }
+  .bg .o1 { width: 500px; height: 500px; background: var(--accent); top: -5%; left: 30%; animation: of 22s ease-in-out infinite; }
+  .bg .o2 { width: 400px; height: 400px; background: var(--purple); bottom: -10%; right: 10%; animation: of 18s ease-in-out infinite reverse; }
+  .bg .o3 { width: 350px; height: 350px; background: var(--cyan); top: 40%; left: -5%; animation: of 25s ease-in-out infinite; animation-delay: -8s; }
+  @keyframes of { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(40px,-30px) scale(1.1)} }
+
+  /* Header */
+  .hdr { text-align: center; padding: 30px 20px 20px; }
+  .hdr-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .hdr-icon { font-size: 2.2rem; animation: b 3s ease-in-out infinite; }
+  @keyframes b { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  .hdr h1 {
+    font-family: var(--font-display); font-size: 2.6rem; font-weight: 900; letter-spacing: -1px;
+    background: linear-gradient(135deg,#fff 30%,var(--accent) 60%,var(--purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hdr p { color: var(--text-muted); font-size: 0.92rem; margin-top: 6px; }
+  .kbd-hint {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+    font-size: 0.75rem; color: var(--text-dim);
+  }
+  .kbd {
+    display: inline-block; padding: 2px 8px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;
+    font-family: monospace; font-size: 0.72rem; color: var(--text-muted);
+  }
+
+  /* Layout */
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 20px 40px; display: flex; flex-direction: column; gap: 24px; }
+
+  /* Search with live filter */
+  .search-wrap { position: relative; }
+  .search-input {
+    width: 100%; padding: 16px 50px 16px 48px;
+    background: var(--bg-card); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: var(--r-lg);
+    color: var(--text); font-family: var(--font-sans); font-size: 1rem;
+    outline: none; transition: var(--trans);
+  }
+  .search-input::placeholder { color: var(--text-dim); }
+  .search-input:focus { border-color: var(--accent); box-shadow: 0 0 20px var(--accent-glow); }
+  .search-icon { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; color: var(--text-dim); pointer-events: none; }
+  .search-clear {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    background: rgba(255,255,255,0.08); border: none; color: var(--text-dim);
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    font-size: 0.85rem; display: none; align-items: center; justify-content: center;
+    transition: var(--trans);
+  }
+  .search-clear:hover { background: rgba(255,45,107,0.2); color: var(--accent); }
+  .search-clear.show { display: flex; }
+
+  .search-results-count {
+    font-size: 0.78rem; color: var(--text-dim); margin-top: 8px; padding: 0 4px;
+    min-height: 1.2em;
+  }
+
+  /* Favorites drop zone */
+  .fav-zone {
+    padding: 16px 20px; border-radius: var(--r-lg);
+    background: var(--bg-card); backdrop-filter: blur(20px);
+    border: 2px dashed rgba(255,255,255,0.08); transition: var(--trans);
+    min-height: 72px;
+  }
+  .fav-zone.drag-over {
+    border-color: var(--yellow); background: rgba(251,191,36,0.06);
+    box-shadow: 0 0 24px rgba(251,191,36,0.15);
+  }
+  .fav-zone-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .fav-zone-title {
+    font-family: var(--font-playful); font-size: 1rem; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .fav-zone-title .ft-emoji { font-size: 1.1rem; }
+  .fav-hint { font-size: 0.72rem; color: var(--text-dim); }
+  .fav-list { display: flex; gap: 8px; flex-wrap: wrap; min-height: 36px; align-items: center; }
+  .fav-empty { font-size: 0.82rem; color: var(--text-dim); font-style: italic; }
+
+  .fav-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px 6px 10px; border-radius: 30px;
+    background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.2);
+    font-size: 0.85rem; font-weight: 600; cursor: grab;
+    transition: var(--trans); user-select: none;
+  }
+  .fav-item:hover { background: rgba(251,191,36,0.18); transform: translateY(-2px); }
+  .fav-item .fi-emoji { font-size: 1.2rem; }
+  .fav-item .fi-remove {
+    background: none; border: none; color: var(--text-dim); cursor: pointer;
+    font-size: 0.75rem; padding: 0 0 0 4px; transition: var(--trans);
+  }
+  .fav-item .fi-remove:hover { color: var(--accent); }
+
+  /* Category tabs */
+  .cat-tabs {
+    display: flex; gap: 6px; overflow-x: auto; padding: 4px 0;
+    scrollbar-width: none;
+  }
+  .cat-tabs::-webkit-scrollbar { display: none; }
+  .cat-tab {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 30px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    color: var(--text-muted); font-family: var(--font-sans);
+    font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    transition: var(--trans); display: flex; align-items: center; gap: 6px;
+  }
+  .cat-tab:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+  .cat-tab.active {
+    background: rgba(255,45,107,0.1); border-color: var(--accent);
+    color: var(--text);
+  }
+  .cat-tab .ct-emoji { font-size: 1rem; }
+
+  /* Emoji grid */
+  .grid-panel {
+    background: var(--bg-card); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 20px; transition: var(--trans);
+  }
+  .emoji-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 8px;
+  }
+  .emoji-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 12px 4px 10px; border-radius: var(--r-md);
+    background: rgba(255,255,255,0.02); border: 1px solid transparent;
+    cursor: pointer; transition: var(--trans); position: relative;
+    outline: none;
+  }
+  .emoji-cell:hover, .emoji-cell.focused {
+    background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.12);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  }
+  .emoji-cell.focused {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow), 0 8px 20px rgba(0,0,0,0.3);
+  }
+  .emoji-cell.dragging { opacity: 0.4; transform: scale(0.9); }
+  .emoji-cell .ec-emoji {
+    font-size: 1.8rem; transition: var(--trans);
+    pointer-events: none;
+  }
+  .emoji-cell:hover .ec-emoji { transform: scale(1.2); }
+  .emoji-cell .ec-label {
+    font-size: 0.68rem; color: var(--text-dim); text-align: center; pointer-events: none;
+  }
+
+  /* Composition tool */
+  .compose-panel {
+    background: var(--bg-card); backdrop-filter: blur(20px);
+    border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 24px; transition: var(--trans);
+  }
+  .compose-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .compose-title {
+    font-family: var(--font-playful); font-size: 1.1rem; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .compose-title .ct-emoji { font-size: 1.2rem; }
+
+  .compose-area {
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .compose-row {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .compose-label {
+    font-size: 0.78rem; font-weight: 600; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 0.8px; min-width: 50px;
+  }
+
+  .compose-slot {
+    min-width: 52px; height: 52px; border-radius: var(--r-sm);
+    background: rgba(255,255,255,0.03); border: 2px dashed rgba(255,255,255,0.1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; cursor: pointer; transition: var(--trans);
+    position: relative;
+  }
+  .compose-slot:hover { border-color: var(--accent); background: rgba(255,45,107,0.06); }
+  .compose-slot.filled { border-style: solid; border-color: rgba(255,255,255,0.15); }
+  .compose-slot .slot-remove {
+    position: absolute; top: -6px; right: -6px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent); color: #fff; border: none;
+    font-size: 0.65rem; cursor: pointer; display: none;
+    align-items: center; justify-content: center;
+  }
+  .compose-slot.filled:hover .slot-remove { display: flex; }
+
+  .compose-plus {
+    font-size: 1.2rem; color: var(--text-dim); font-weight: 300;
+  }
+
+  .compose-output {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px; border-radius: var(--r-md);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    margin-top: 6px;
+  }
+  .compose-preview {
+    font-size: 2.2rem; letter-spacing: 4px;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
+  }
+  .compose-text {
+    flex: 1; padding: 8px 12px; border-radius: var(--r-sm);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-sans); font-size: 0.9rem;
+    outline: none; transition: var(--trans);
+  }
+  .compose-text:focus { border-color: var(--accent); }
+  .compose-text::placeholder { color: var(--text-dim); }
+
+  .compose-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+  .btn {
+    padding: 10px 22px; border-radius: var(--r-sm); border: none;
+    font-family: var(--font-sans); font-weight: 700; font-size: 0.88rem;
+    cursor: pointer; transition: var(--trans); display: flex;
+    align-items: center; gap: 6px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #FF5A70);
+    color: #fff; box-shadow: 0 4px 12px rgba(255,45,107,0.2);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,45,107,0.35); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.08); transform: translateY(-2px); }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    padding: 12px 28px; border-radius: 40px; font-weight: 700; font-size: 0.9rem;
+    z-index: 500; opacity: 0; pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  .toast-copy { background: linear-gradient(135deg, rgba(59,130,246,0.92), rgba(168,85,247,0.92)); color: #fff; }
+  .toast-success { background: linear-gradient(135deg, rgba(16,185,129,0.92), rgba(6,182,212,0.92)); color: #fff; }
+  .toast-info { background: linear-gradient(135deg, rgba(100,116,139,0.92), rgba(71,85,105,0.92)); color: #fff; }
+
+  .app-footer {
+    text-align: center; padding: 24px 20px; color: var(--text-dim);
+    font-size: 0.78rem; border-top: 1px solid var(--border);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .hdr h1 { font-size: 2rem; }
+    .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; }
+    .emoji-cell { padding: 10px 4px 8px; }
+    .emoji-cell .ec-emoji { font-size: 1.5rem; }
+    .compose-row { flex-direction: column; align-items: flex-start; }
+    .compose-slot { min-width: 44px; height: 44px; font-size: 1.5rem; }
+    .compose-preview { font-size: 1.8rem; }
+    .kbd-hint { display: none; }
+  }
+  @media (max-width: 480px) {
+    .hdr h1 { font-size: 1.6rem; }
+    .hdr p { font-size: 0.82rem; }
+    .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 5px; }
+    .emoji-cell .ec-emoji { font-size: 1.3rem; }
+    .emoji-cell .ec-label { font-size: 0.6rem; }
+    .fav-item { padding: 5px 10px 5px 8px; font-size: 0.78rem; }
+    .compose-output { flex-direction: column; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+</div>
+
+<header class="hdr">
+  <div class="hdr-row">
+    <span class="hdr-icon">✨</span>
+    <h1>Emoji Life</h1>
+  </div>
+  <p>搜索、拖拽收藏、键盘导航、Emoji 组合工具</p>
+  <div class="kbd-hint">
+    <span class="kbd">Tab</span> 切换 &nbsp;
+    <span class="kbd">Enter</span> 选择 &nbsp;
+    <span class="kbd">&larr;&rarr;</span> 导航 &nbsp;
+    <span class="kbd">Esc</span> 清除搜索
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- Search with real-time filtering -->
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" class="search-input" id="searchInput"
+           placeholder="搜索 Emoji... 试试 猫、毕业、旅行"
+           oninput="onSearch()" onkeydown="onSearchKey(event)">
+    <button class="search-clear" id="searchClear" onclick="clearSearch()">&times;</button>
+  </div>
+  <div class="search-results-count" id="resultsCount"></div>
+
+  <!-- Favorites drop zone -->
+  <div class="fav-zone" id="favZone"
+       ondragover="onFavDragOver(event)" ondragleave="onFavDragLeave(event)" ondrop="onFavDrop(event)">
+    <div class="fav-zone-header">
+      <span class="fav-zone-title"><span class="ft-emoji">⭐</span> 我的收藏</span>
+      <span class="fav-hint">拖拽 Emoji 到这里收藏</span>
+    </div>
+    <div class="fav-list" id="favList">
+      <span class="fav-empty" id="favEmpty">拖拽下方 Emoji 到此处，或双击添加</span>
+    </div>
+  </div>
+
+  <!-- Category tabs -->
+  <div class="cat-tabs" id="catTabs"></div>
+
+  <!-- Emoji grid with keyboard navigation -->
+  <div class="grid-panel">
+    <div class="emoji-grid" id="emojiGrid" role="grid" aria-label="Emoji 网格"></div>
+  </div>
+
+  <!-- Composition tool -->
+  <div class="compose-panel">
+    <div class="compose-header">
+      <span class="compose-title"><span class="ct-emoji">🧩</span> Emoji 组合工具</span>
+      <button class="btn btn-secondary" onclick="clearCompose()" style="padding:6px 14px;font-size:0.78rem;">清空</button>
+    </div>
+    <div class="compose-area">
+      <div class="compose-row">
+        <span class="compose-label">组合</span>
+        <div class="compose-slot" id="slot0" onclick="focusSlot(0)"><button class="slot-remove" onclick="event.stopPropagation();removeSlot(0)">&times;</button></div>
+        <span class="compose-plus">+</span>
+        <div class="compose-slot" id="slot1" onclick="focusSlot(1)"><button class="slot-remove" onclick="event.stopPropagation();removeSlot(1)">&times;</button></div>
+        <span class="compose-plus">+</span>
+        <div class="compose-slot" id="slot2" onclick="focusSlot(2)"><button class="slot-remove" onclick="event.stopPropagation();removeSlot(2)">&times;</button></div>
+        <span class="compose-plus">+</span>
+        <div class="compose-slot" id="slot3" onclick="focusSlot(3)"><button class="slot-remove" onclick="event.stopPropagation();removeSlot(3)">&times;</button></div>
+        <span class="compose-plus">+</span>
+        <div class="compose-slot" id="slot4" onclick="focusSlot(4)"><button class="slot-remove" onclick="event.stopPropagation();removeSlot(4)">&times;</button></div>
+      </div>
+      <div class="compose-output">
+        <div class="compose-preview" id="composePreview"> </div>
+        <input type="text" class="compose-text" id="composeText" placeholder="添加文字说明，例如：我的2024">
+      </div>
+      <div class="compose-actions">
+        <button class="btn btn-primary" onclick="copyComposition()">📋 复制组合</button>
+        <button class="btn btn-secondary" onclick="addToTimeline()">📅 添加到时间线</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<footer class="app-footer">
+  Emoji Life Interaction Demo -- 实时搜索 + 拖拽收藏 + 键盘导航 + 双击添加 + Emoji 组合工具
+</footer>
+
+<script>
+// Data
+const CATEGORIES = [
+  { id: 'all', emoji: '🌟', label: '全部' },
+  { id: 'edu', emoji: '📚', label: '学业职场' },
+  { id: 'family', emoji: '💕', label: '家庭伴侣' },
+  { id: 'assets', emoji: '🏠', label: '资产大件' },
+  { id: 'life', emoji: '🎯', label: '生活爱好' },
+  { id: 'food', emoji: '🍜', label: '美食' },
+  { id: 'travel', emoji: '✈️', label: '旅行' },
+];
+
+const EMOJIS = [
+  { e:'📖', l:'入学读书', c:'edu' }, { e:'🎓', l:'毕业', c:'edu' },
+  { e:'💼', l:'入职', c:'edu' }, { e:'💻', l:'写代码', c:'edu' },
+  { e:'👔', l:'升职', c:'edu' }, { e:'📝', l:'考试', c:'edu' },
+  { e:'❤️', l:'脱单', c:'family' }, { e:'💍', l:'结婚', c:'family' },
+  { e:'👶', l:'生娃', c:'family' }, { e:'🐱', l:'养猫', c:'family' },
+  { e:'🐶', l:'养狗', c:'family' }, { e:'🐰', l:'养兔', c:'family' },
+  { e:'🏠', l:'买房', c:'assets' }, { e:'🚗', l:'买车', c:'assets' },
+  { e:'🛵', l:'小电驴', c:'assets' }, { e:'💰', l:'暴富', c:'assets' },
+  { e:'🪪', l:'驾照', c:'assets' }, { e:'💳', l:'信用卡', c:'assets' },
+  { e:'✈️', l:'旅行', c:'life' }, { e:'🏃', l:'健身', c:'life' },
+  { e:'🎸', l:'乐器', c:'life' }, { e:'🎮', l:'游戏', c:'life' },
+  { e:'📷', l:'摄影', c:'life' }, { e:'🎨', l:'画画', c:'life' },
+  { e:'🍣', l:'日料', c:'food' }, { e:'🍕', l:'披萨', c:'food' },
+  { e:'🧁', l:'甜品', c:'food' }, { e:'🍜', l:'面条', c:'food' },
+  { e:'☕', l:'咖啡', c:'food' }, { e:'🧋', l:'奶茶', c:'food' },
+  { e:'🗼', l:'巴黎', c:'travel' }, { e:'🗽', l:'纽约', c:'travel' },
+  { e:'🏔️', l:'登山', c:'travel' }, { e:'🏖️', l:'海滩', c:'travel' },
+  { e:'🎒', l:'背包客', c:'travel' }, { e:'🗺️', l:'探险', c:'travel' },
+];
+
+// State
+let currentCat = 'all';
+let favorites = [];
+let composeSlots = [null, null, null, null, null];
+let activeSlot = 0;
+let focusedIdx = -1;
+let visibleEmojis = [...EMOJIS];
+
+// Init
+function init() {
+  renderCatTabs();
+  renderGrid();
+}
+
+function renderCatTabs() {
+  document.getElementById('catTabs').innerHTML = CATEGORIES.map(c =>
+    `<button class="cat-tab ${c.id === currentCat ? 'active' : ''}" onclick="selectCat('${c.id}')">
+      <span class="ct-emoji">${c.emoji}</span> ${c.label}
+    </button>`
+  ).join('');
+}
+
+function selectCat(id) {
+  currentCat = id;
+  renderCatTabs();
+  renderGrid();
+  focusedIdx = -1;
+}
+
+function renderGrid() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  let items = currentCat === 'all' ? [...EMOJIS] : EMOJIS.filter(e => e.c === currentCat);
+  if (q) {
+    items = EMOJIS.filter(e => e.l.includes(q) || e.e.includes(q));
+  }
+  visibleEmojis = items;
+
+  const countEl = document.getElementById('resultsCount');
+  if (q) {
+    countEl.textContent = `找到 ${items.length} 个 Emoji`;
+  } else {
+    countEl.textContent = '';
+  }
+
+  const grid = document.getElementById('emojiGrid');
+  grid.innerHTML = items.map((item, i) =>
+    `<div class="emoji-cell ${i === focusedIdx ? 'focused' : ''}"
+          tabindex="0" role="gridcell" aria-label="${item.l}"
+          draggable="true"
+          ondragstart="onDragStart(event,'${item.e}','${item.l}')"
+          onclick="onCellClick('${item.e}','${item.l}')"
+          ondblclick="onCellDblClick('${item.e}','${item.l}')"
+          onkeydown="onCellKey(event,'${item.e}','${item.l}',${i})">
+      <span class="ec-emoji">${item.e}</span>
+      <span class="ec-label">${item.l}</span>
+    </div>`
+  ).join('');
+}
+
+// Search
+function onSearch() {
+  const v = document.getElementById('searchInput').value;
+  document.getElementById('searchClear').classList.toggle('show', v.length > 0);
+  focusedIdx = -1;
+  renderGrid();
+}
+
+function onSearchKey(e) {
+  if (e.key === 'Escape') { clearSearch(); return; }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    focusedIdx = Math.min(focusedIdx + 1, visibleEmojis.length - 1);
+    renderGrid();
+    scrollToFocused();
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    focusedIdx = Math.max(focusedIdx - 1, 0);
+    renderGrid();
+    scrollToFocused();
+  }
+  if (e.key === 'Enter' && focusedIdx >= 0 && focusedIdx < visibleEmojis.length) {
+    const item = visibleEmojis[focusedIdx];
+    copyEmoji(item.e, item.l);
+  }
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').classList.remove('show');
+  focusedIdx = -1;
+  renderGrid();
+  document.getElementById('searchInput').focus();
+}
+
+function scrollToFocused() {
+  const focused = document.querySelector('.emoji-cell.focused');
+  if (focused) focused.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// Cell interactions
+function onCellClick(e, l) {
+  copyEmoji(e, l);
+  addToCompose(e);
+}
+
+function onCellDblClick(e, l) {
+  addFavorite(e, l);
+}
+
+function onCellKey(event, e, l, idx) {
+  const cols = Math.floor(document.getElementById('emojiGrid').offsetWidth / 88);
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    copyEmoji(e, l);
+    addToCompose(e);
+  }
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    focusedIdx = Math.min(idx + 1, visibleEmojis.length - 1);
+    renderGrid(); scrollToFocused();
+    document.querySelectorAll('.emoji-cell')[focusedIdx]?.focus();
+  }
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    focusedIdx = Math.max(idx - 1, 0);
+    renderGrid(); scrollToFocused();
+    document.querySelectorAll('.emoji-cell')[focusedIdx]?.focus();
+  }
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    focusedIdx = Math.min(idx + cols, visibleEmojis.length - 1);
+    renderGrid(); scrollToFocused();
+    document.querySelectorAll('.emoji-cell')[focusedIdx]?.focus();
+  }
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    focusedIdx = Math.max(idx - cols, 0);
+    renderGrid(); scrollToFocused();
+    document.querySelectorAll('.emoji-cell')[focusedIdx]?.focus();
+  }
+  if (event.key === 'f' || event.key === 'F') {
+    addFavorite(e, l);
+  }
+}
+
+// Copy
+function copyEmoji(e, l) {
+  navigator.clipboard.writeText(e).then(() => {
+    showToast(`已复制 ${e} ${l}`, 'copy');
+  }).catch(() => {
+    showToast(`选择 ${e} ${l}`, 'info');
+  });
+}
+
+// Drag & Drop Favorites
+function onDragStart(ev, e, l) {
+  ev.dataTransfer.setData('text/plain', JSON.stringify({ e, l }));
+  ev.target.classList.add('dragging');
+  setTimeout(() => ev.target.classList.remove('dragging'), 200);
+}
+
+function onFavDragOver(ev) {
+  ev.preventDefault();
+  document.getElementById('favZone').classList.add('drag-over');
+}
+
+function onFavDragLeave(ev) {
+  document.getElementById('favZone').classList.remove('drag-over');
+}
+
+function onFavDrop(ev) {
+  ev.preventDefault();
+  document.getElementById('favZone').classList.remove('drag-over');
+  try {
+    const data = JSON.parse(ev.dataTransfer.getData('text/plain'));
+    addFavorite(data.e, data.l);
+  } catch(err) {}
+}
+
+function addFavorite(e, l) {
+  if (favorites.find(f => f.e === e)) {
+    showToast(`${e} 已在收藏中`, 'info');
+    return;
+  }
+  favorites.push({ e, l });
+  renderFavorites();
+  showToast(`${e} 已添加到收藏`, 'success');
+}
+
+function removeFavorite(e) {
+  favorites = favorites.filter(f => f.e !== e);
+  renderFavorites();
+}
+
+function renderFavorites() {
+  const list = document.getElementById('favList');
+  const empty = document.getElementById('favEmpty');
+  if (favorites.length === 0) {
+    empty.style.display = '';
+    list.querySelectorAll('.fav-item').forEach(el => el.remove());
+    return;
+  }
+  empty.style.display = 'none';
+  list.innerHTML = favorites.map(f =>
+    `<div class="fav-item" draggable="true">
+      <span class="fi-emoji">${f.e}</span> ${f.l}
+      <button class="fi-remove" onclick="removeFavorite('${f.e}')" title="移除">&times;</button>
+    </div>`
+  ).join('');
+}
+
+// Composition tool
+function addToCompose(e) {
+  if (composeSlots[activeSlot] !== null) {
+    for (let i = 0; i < 5; i++) {
+      if (composeSlots[i] === null) { activeSlot = i; break; }
+    }
+    if (composeSlots.every(s => s !== null)) return;
+  }
+  composeSlots[activeSlot] = e;
+  renderCompose();
+  // Move to next empty slot
+  for (let i = 0; i < 5; i++) {
+    if (composeSlots[i] === null) { activeSlot = i; break; }
+  }
+}
+
+function focusSlot(idx) { activeSlot = idx; renderCompose(); }
+
+function removeSlot(idx) {
+  composeSlots[idx] = null;
+  activeSlot = idx;
+  renderCompose();
+}
+
+function clearCompose() {
+  composeSlots = [null, null, null, null, null];
+  activeSlot = 0;
+  renderCompose();
+}
+
+function renderCompose() {
+  for (let i = 0; i < 5; i++) {
+    const slot = document.getElementById('slot' + i);
+    if (composeSlots[i]) {
+      slot.innerHTML = composeSlots[i] + '<button class="slot-remove" onclick="event.stopPropagation();removeSlot(' + i + ')">&times;</button>';
+      slot.classList.add('filled');
+    } else {
+      slot.innerHTML = '';
+      slot.classList.remove('filled');
+    }
+    if (i === activeSlot) {
+      slot.style.borderColor = 'var(--accent)';
+      slot.style.boxShadow = '0 0 10px var(--accent-glow)';
+    } else {
+      slot.style.borderColor = '';
+      slot.style.boxShadow = '';
+    }
+  }
+  const preview = composeSlots.filter(Boolean).join('');
+  document.getElementById('composePreview').textContent = preview || ' ';
+}
+
+function copyComposition() {
+  const emojis = composeSlots.filter(Boolean).join('');
+  const text = document.getElementById('composeText').value;
+  const result = emojis + (text ? ' ' + text : '');
+  if (!emojis) { showToast('请先添加 Emoji', 'info'); return; }
+  navigator.clipboard.writeText(result).then(() => {
+    showToast(`已复制: ${result}`, 'copy');
+  }).catch(() => {
+    showToast(`组合: ${result}`, 'info');
+  });
+}
+
+function addToTimeline() {
+  const emojis = composeSlots.filter(Boolean).join('');
+  if (!emojis) { showToast('请先添加 Emoji', 'info'); return; }
+  showToast(`${emojis} 已添加到时间线`, 'success');
+}
+
+// Toast
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast toast-${type} show`;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Global keyboard
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== document.getElementById('searchInput')) {
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+  }
+});
+
+init();
+</script>
+</body>
+</html>

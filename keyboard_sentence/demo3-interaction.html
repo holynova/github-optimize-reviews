@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keyboard Sentence - Live Typing Demo</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0e17;--surface:#111827;--border:#1e293b;
+    --text:#e2e8f0;--muted:#64748b;--accent:#22d3ee;
+    --glow:rgba(34,211,238,.45);--green:#34d399;--amber:#fbbf24;
+    --red:#f87171;--purple:#a78bfa;
+    font-family:'SF Mono','Cascadia Code','Fira Code',monospace;
+  }
+  html{font-size:15px}
+  body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+
+  header{padding:1.2rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+  header h1{font-size:1.1rem;font-weight:600;color:var(--accent);letter-spacing:.5px;white-space:nowrap}
+  .stats{display:flex;gap:1.2rem;flex-wrap:wrap}
+  .stat{display:flex;flex-direction:column;align-items:center}
+  .stat-val{font-size:1.4rem;font-weight:700;color:var(--accent)}
+  .stat-label{font-size:.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+
+  .template-bar{padding:.8rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+  .template-bar label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .template-bar select{
+    background:var(--surface);color:var(--text);border:1px solid var(--border);
+    padding:.4rem .8rem;border-radius:6px;font-family:inherit;font-size:.8rem;cursor:pointer;
+  }
+  .template-bar select:focus{outline:none;border-color:var(--accent)}
+
+  main{flex:1;display:flex;flex-direction:column;padding:1.5rem;gap:1.2rem;max-width:900px;width:100%;margin:0 auto}
+
+  .target-area{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem 1.5rem;min-height:5rem;position:relative}
+  .target-area h2{font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:.6rem}
+  #target-text{font-size:1.15rem;line-height:1.7;word-break:break-word}
+  #target-text .char{transition:color .1s}
+  #target-text .char.correct{color:var(--green)}
+  #target-text .char.incorrect{color:var(--red);text-decoration:underline}
+  #target-text .char.current{color:var(--accent);position:relative}
+  #target-text .char.current::after{
+    content:'';position:absolute;left:-1px;top:0;bottom:0;width:2px;
+    background:var(--accent);box-shadow:0 0 8px var(--glow),0 0 20px var(--glow);
+    animation:blink 1s step-end infinite;
+  }
+  #target-text .char.pending{color:var(--muted)}
+  @keyframes blink{50%{opacity:0}}
+
+  .input-area{position:relative}
+  #type-input{
+    width:100%;background:var(--surface);border:2px solid var(--border);border-radius:10px;
+    color:var(--text);font-family:inherit;font-size:1.05rem;padding:1rem 1.2rem;
+    caret-color:transparent;
+  }
+  #type-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+  #type-input::placeholder{color:var(--muted);opacity:.5}
+
+  .suggestion-box{
+    position:absolute;left:1.2rem;top:100%;margin-top:4px;z-index:50;
+    background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    min-width:200px;max-width:340px;box-shadow:0 12px 40px rgba(0,0,0,.6);
+    display:none;overflow:hidden;
+  }
+  .suggestion-box.open{display:block;animation:dropIn .15s ease-out}
+  @keyframes dropIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+  .suggestion-box .suggestion-header{
+    padding:.45rem .8rem;font-size:.65rem;text-transform:uppercase;letter-spacing:1px;
+    color:var(--muted);border-bottom:1px solid var(--border);
+  }
+  .suggestion-item{
+    padding:.55rem .8rem;cursor:pointer;font-size:.9rem;display:flex;align-items:center;gap:.6rem;
+    transition:background .1s;
+  }
+  .suggestion-item:hover,.suggestion-item.active{background:rgba(34,211,238,.1)}
+  .suggestion-item .key-hint{
+    font-size:.6rem;background:var(--border);color:var(--muted);padding:1px 5px;
+    border-radius:3px;margin-left:auto;
+  }
+  .suggestion-item.active .key-hint{background:var(--accent);color:var(--bg)}
+
+  .controls{display:flex;gap:.8rem;flex-wrap:wrap}
+  .btn{
+    font-family:inherit;font-size:.8rem;padding:.55rem 1.2rem;border-radius:8px;
+    border:1px solid var(--border);background:var(--surface);color:var(--text);
+    cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:.4rem;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+  .btn.primary:hover{box-shadow:0 0 14px var(--glow)}
+
+  .progress-wrap{height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+  #progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0%;transition:width .2s;border-radius:4px}
+
+  .result-overlay{
+    position:fixed;inset:0;background:rgba(10,14,23,.92);z-index:100;
+    display:none;align-items:center;justify-content:center;
+  }
+  .result-overlay.show{display:flex;animation:fadeIn .3s}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .result-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    padding:2.5rem;text-align:center;max-width:380px;width:90%;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .result-card h2{font-size:1.3rem;color:var(--accent);margin-bottom:1.2rem}
+  .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+  .result-item .val{font-size:1.8rem;font-weight:700;color:var(--text)}
+  .result-item .lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .result-card .btn{margin-top:.5rem}
+
+  footer{padding:.8rem 1.5rem;border-top:1px solid var(--border);text-align:center;font-size:.7rem;color:var(--muted)}
+
+  @media(max-width:600px){
+    html{font-size:14px}
+    header{padding:1rem}
+    .stats{gap:.8rem}
+    main{padding:1rem}
+    .target-area{padding:1rem}
+    #target-text{font-size:1rem}
+    .result-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#9000; Keyboard Sentence</h1>
+  <div class="stats">
+    <div class="stat"><span class="stat-val" id="wpm-val">0</span><span class="stat-label">WPM</span></div>
+    <div class="stat"><span class="stat-val" id="acc-val">100%</span><span class="stat-label">Accuracy</span></div>
+    <div class="stat"><span class="stat-val" id="time-val">0s</span><span class="stat-label">Time</span></div>
+  </div>
+</header>
+
+<div class="template-bar">
+  <label for="template-select">Template:</label>
+  <select id="template-select">
+    <option value="0">Pangrams</option>
+    <option value="1">Programming</option>
+    <option value="2">Literature</option>
+    <option value="3">Science</option>
+  </select>
+</div>
+
+<div class="progress-wrap"><div id="progress-bar"></div></div>
+
+<main>
+  <div class="target-area">
+    <h2>Target</h2>
+    <div id="target-text"></div>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="type-input" placeholder="Start typing here..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div class="suggestion-box" id="suggestion-box">
+      <div class="suggestion-header">Suggestions &middot; Tab to accept</div>
+      <div id="suggestion-list"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="btn-start">&#9654; Start</button>
+    <button class="btn" id="btn-reset">&#8634; Reset</button>
+    <button class="btn" id="btn-random">&#9861; Random</button>
+  </div>
+</main>
+
+<div class="result-overlay" id="result-overlay">
+  <div class="result-card">
+    <h2>&#127942; Session Complete</h2>
+    <div class="result-grid">
+      <div class="result-item"><div class="val" id="r-wpm">0</div><div class="lbl">WPM</div></div>
+      <div class="result-item"><div class="val" id="r-acc">0%</div><div class="lbl">Accuracy</div></div>
+      <div class="result-item"><div class="val" id="r-time">0s</div><div class="lbl">Time</div></div>
+      <div class="result-item"><div class="val" id="r-chars">0</div><div class="lbl">Characters</div></div>
+    </div>
+    <button class="btn primary" id="btn-close-result">Try Again</button>
+  </div>
+</div>
+
+<footer>Keyboard Sentence &middot; Interactive Typing Demo &middot; Tab to accept suggestions</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  var TEMPLATES = [
+    [
+      "The quick brown fox jumps over the lazy dog",
+      "Pack my box with five dozen liquor jugs",
+      "How vexingly quick daft zebras jump",
+      "Sphinx of black quartz judge my vow",
+      "Two driven jocks help fax my big quiz"
+    ],
+    [
+      "const handleSubmit = async (data) => await api.post('/submit', data)",
+      "function mergeSort(arr) { if (arr.length <= 1) return arr }",
+      "import React, { useState, useEffect } from 'react'",
+      "docker compose up --build --detach && sleep 5",
+      "SELECT users.name, COUNT(orders.id) FROM users LEFT JOIN orders"
+    ],
+    [
+      "It was the best of times, it was the worst of times",
+      "All that is gold does not glitter, not all those who wander are lost",
+      "In the beginning was the Word, and the Word was with God",
+      "Call me Ishmael. Some years ago, never mind how long precisely",
+      "It is a truth universally acknowledged that a single man in possession of a good fortune must be in want of a wife"
+    ],
+    [
+      "Energy equals mass times the speed of light squared",
+      "The mitochondria is the powerhouse of the cell",
+      "Water expands when it freezes, which is unusual for most substances",
+      "DNA contains the genetic instructions for the development of all living organisms",
+      "Photosynthesis converts carbon dioxide and water into glucose using sunlight"
+    ]
+  ];
+
+  var DICTIONARY = [
+    "the","quick","brown","fox","jumps","over","lazy","dog","pack","my","box","with","five","dozen",
+    "liquor","jugs","how","vexingly","daft","zebras","jump","sphinx","of","black","quartz","judge","vow",
+    "two","driven","jocks","help","fax","big","quiz","const","async","data","await","post","submit",
+    "function","merge","sort","arr","length","return","import","react","useState","useEffect","from",
+    "docker","compose","build","detach","sleep","select","users","name","count","orders","left","join",
+    "best","times","worst","gold","does","not","glitter","those","who","wander","are","lost",
+    "beginning","was","word","and","god","call","ishmael","some","years","ago","never","mind","long",
+    "precisely","truth","universally","acknowledged","that","single","man","possession","good","fortune",
+    "must","want","wife","energy","equals","mass","speed","light","squared","mitochondria","powerhouse",
+    "cell","water","expands","freezes","which","unusual","most","substances","dna","contains","genetic",
+    "instructions","development","all","living","organisms","photosynthesis","converts","carbon","dioxide",
+    "into","glucose","using","sunlight","a","an","in","on","at","to","for","is","it","be","have","has",
+    "do","did","will","would","could","should","may","might","shall","can","need","dare","ought","used",
+    "this","these","those","they","them","their","he","she","him","her","his","its","we","our","you","your",
+    "about","after","again","also","always","because","before","between","but","every","first","get","give",
+    "go","here","if","just","keep","let","like","make","more","much","new","now","old","only","other","out",
+    "own","part","say","see","so","still","such","take","than","there","think","time","up","very","way","when",
+    "where","while","why","work","year","one","people","use","find","day","thing","come","know","back","look",
+    "even","hand","high","keep","last","life","long","play","run","small","start","turn","move","right","try",
+    "need","house","change","different","action","line","read","form","large","too","off","number","no","great",
+    "little","world","under","point","home","page","set","next","both","each","tell","ask","well","group",
+    "early","general","same","leave","system","program","head","record","during","interest","plan","problem",
+    "real","seem","government","often","lead","however","include","public"
+  ].sort();
+
+  var targetEl    = document.getElementById('target-text');
+  var inputEl     = document.getElementById('type-input');
+  var sugBox      = document.getElementById('suggestion-box');
+  var sugList     = document.getElementById('suggestion-list');
+  var wpmEl       = document.getElementById('wpm-val');
+  var accEl       = document.getElementById('acc-val');
+  var timeEl      = document.getElementById('time-val');
+  var progBar     = document.getElementById('progress-bar');
+  var tplSelect   = document.getElementById('template-select');
+  var btnStart    = document.getElementById('btn-start');
+  var btnReset    = document.getElementById('btn-reset');
+  var btnRandom   = document.getElementById('btn-random');
+  var resultOv    = document.getElementById('result-overlay');
+  var btnCloseRes = document.getElementById('btn-close-result');
+
+  var sentence     = '';
+  var charEls      = [];
+  var cursor       = 0;
+  var errors       = 0;
+  var started      = false;
+  var startTime    = 0;
+  var timer        = null;
+  var suggestions  = [];
+  var sugIndex     = -1;
+
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)] }
+
+  function getSuggestions(prefix){
+    if(!prefix) return [];
+    var p = prefix.toLowerCase();
+    var matches = DICTIONARY.filter(function(w){ return w.startsWith(p) && w !== p });
+    return matches.slice(0,5);
+  }
+
+  function renderSuggestions(list){
+    suggestions = list;
+    sugIndex = -1;
+    if(!list.length){ sugBox.classList.remove('open'); return }
+    sugList.innerHTML = list.map(function(w,i){
+      return '<div class="suggestion-item" data-idx="'+i+'">'+w+'<span class="key-hint">Tab</span></div>';
+    }).join('');
+    sugBox.classList.add('open');
+  }
+
+  function acceptSuggestion(word){
+    var val = inputEl.value;
+    var lastSpace = val.lastIndexOf(' ');
+    var before = lastSpace >= 0 ? val.slice(0, lastSpace+1) : '';
+    inputEl.value = before + word + ' ';
+    sugBox.classList.remove('open');
+    suggestions = [];
+    sugIndex = -1;
+    updateChars();
+  }
+
+  function loadSentence(idx){
+    var tpl = TEMPLATES[idx] || TEMPLATES[0];
+    sentence = pick(tpl);
+    cursor = 0; errors = 0; started = false;
+    clearInterval(timer); timer = null;
+    startTime = 0;
+    wpmEl.textContent = '0'; accEl.textContent = '100%'; timeEl.textContent = '0s'; progBar.style.width = '0%';
+    inputEl.value = '';
+    renderTarget();
+    inputEl.focus();
+  }
+
+  function renderTarget(){
+    charEls = [];
+    targetEl.innerHTML = '';
+    for(var i=0;i<sentence.length;i++){
+      var span = document.createElement('span');
+      span.className = 'char' + (i===0?' current':' pending');
+      span.textContent = sentence[i]===' ' ? ' ' : sentence[i];
+      targetEl.appendChild(span);
+      charEls.push(span);
+    }
+  }
+
+  function updateChars(){
+    var val = inputEl.value;
+    cursor = val.length;
+    errors = 0;
+    for(var i=0;i<charEls.length;i++){
+      charEls[i].className = 'char';
+      if(i < val.length){
+        if(val[i] === sentence[i]){
+          charEls[i].classList.add('correct');
+        } else {
+          charEls[i].classList.add('incorrect');
+          errors++;
+        }
+      } else if(i === val.length){
+        charEls[i].classList.add('current');
+      } else {
+        charEls[i].classList.add('pending');
+      }
+    }
+    var pct = Math.min(100, Math.round(val.length / sentence.length * 100));
+    progBar.style.width = pct + '%';
+    var acc = val.length ? Math.max(0, Math.round((1 - errors/val.length)*100)) : 100;
+    accEl.textContent = acc + '%';
+    if(val.length >= sentence.length){
+      finishSession();
+    }
+  }
+
+  function startTimer(){
+    if(started) return;
+    started = true;
+    startTime = Date.now();
+    timer = setInterval(function(){
+      var elapsed = (Date.now()-startTime)/1000;
+      timeEl.textContent = Math.round(elapsed) + 's';
+      var words = inputEl.value.length / 5;
+      var wpm = elapsed > 0 ? Math.round(words / (elapsed/60)) : 0;
+      wpmEl.textContent = wpm;
+    },200);
+  }
+
+  function finishSession(){
+    clearInterval(timer);
+    var elapsed = (Date.now()-startTime)/1000;
+    var words = sentence.length / 5;
+    var wpm = elapsed > 0 ? Math.round(words/(elapsed/60)) : 0;
+    var acc = Math.max(0, Math.round((1-errors/sentence.length)*100));
+    document.getElementById('r-wpm').textContent = wpm;
+    document.getElementById('r-acc').textContent = acc+'%';
+    document.getElementById('r-time').textContent = Math.round(elapsed)+'s';
+    document.getElementById('r-chars').textContent = sentence.length;
+    resultOv.classList.add('show');
+  }
+
+  inputEl.addEventListener('input', function(){
+    if(!started) startTimer();
+    updateChars();
+    var val = inputEl.value;
+    var lastSpace = val.lastIndexOf(' ');
+    var currentWord = lastSpace >= 0 ? val.slice(lastSpace+1) : val;
+    renderSuggestions(getSuggestions(currentWord));
+  });
+
+  inputEl.addEventListener('keydown', function(e){
+    if(e.key === 'Tab' && suggestions.length){
+      e.preventDefault();
+      var idx = sugIndex >= 0 ? sugIndex : 0;
+      acceptSuggestion(suggestions[idx]);
+    } else if(e.key === 'ArrowDown' && suggestions.length){
+      e.preventDefault();
+      sugIndex = (sugIndex+1) % suggestions.length;
+      highlightSuggestion();
+    } else if(e.key === 'ArrowUp' && suggestions.length){
+      e.preventDefault();
+      sugIndex = sugIndex <= 0 ? suggestions.length-1 : sugIndex-1;
+      highlightSuggestion();
+    }
+  });
+
+  function highlightSuggestion(){
+    var items = document.querySelectorAll('.suggestion-item');
+    for(var i=0;i<items.length;i++){
+      items[i].classList.toggle('active', i===sugIndex);
+    }
+  }
+
+  sugList.addEventListener('click', function(e){
+    var item = e.target.closest('.suggestion-item');
+    if(!item) return;
+    acceptSuggestion(suggestions[+item.dataset.idx]);
+  });
+
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('.input-area')){
+      sugBox.classList.remove('open');
+    }
+  });
+
+  tplSelect.addEventListener('change', function(){ loadSentence(+tplSelect.value) });
+  btnStart.addEventListener('click', function(){ inputEl.focus() });
+  btnReset.addEventListener('click', function(){ loadSentence(+tplSelect.value) });
+  btnRandom.addEventListener('click', function(){
+    var idx = Math.floor(Math.random()*TEMPLATES.length);
+    tplSelect.value = idx;
+    loadSentence(idx);
+  });
+  btnCloseRes.addEventListener('click', function(){
+    resultOv.classList.remove('show');
+    loadSentence(+tplSelect.value);
+  });
+
+  loadSentence(0);
+})();
+</script>
+</body>
+</html>

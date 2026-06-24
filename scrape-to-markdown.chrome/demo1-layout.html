@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrape to Markdown — Layout Demo</title>
+<style>
+  :root {
+    --blue: #4285F4;
+    --blue-light: #E8F0FE;
+    --green: #34A853;
+    --green-light: #E6F4EA;
+    --yellow: #FBBC04;
+    --yellow-light: #FEF7E0;
+    --red: #EA4335;
+    --red-light: #FCE8E6;
+    --gray-50: #F8F9FA;
+    --gray-100: #F1F3F4;
+    --gray-200: #E8EAED;
+    --gray-300: #DADCE0;
+    --gray-500: #9AA0A6;
+    --gray-700: #5F6368;
+    --gray-900: #202124;
+    --radius: 12px;
+    --shadow-low: 0 1px 2px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.1);
+    --shadow-med: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+    --shadow-high: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: var(--gray-100);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 24px;
+    color: var(--gray-900);
+  }
+  .sidepanel {
+    width: 380px;
+    min-height: 640px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: var(--shadow-high);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* Header */
+  .header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--gray-200);
+    background: #fff;
+  }
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .header-title .icon {
+    width: 28px;
+    height: 28px;
+    background: var(--blue);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .header-title h1 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--gray-900);
+  }
+  /* URL Input */
+  .url-input-group {
+    display: flex;
+    gap: 8px;
+  }
+  .url-input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1.5px solid var(--gray-300);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--gray-900);
+    outline: none;
+    transition: border-color 0.2s;
+    background: var(--gray-50);
+  }
+  .url-input:focus {
+    border-color: var(--blue);
+    background: #fff;
+  }
+  .url-input::placeholder { color: var(--gray-500); }
+  .btn-grab {
+    padding: 8px 16px;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-grab:hover { background: #3367D6; }
+  .btn-grab:active { transform: scale(0.97); }
+  /* Format Selector */
+  .format-bar {
+    display: flex;
+    gap: 6px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--gray-200);
+    background: var(--gray-50);
+  }
+  .format-chip {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--gray-300);
+    background: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gray-700);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .format-chip:hover { border-color: var(--blue); color: var(--blue); }
+  .format-chip.active {
+    background: var(--blue-light);
+    border-color: var(--blue);
+    color: var(--blue);
+    font-weight: 600;
+  }
+  /* Options Section */
+  .options-section {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .options-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gray-500);
+    margin-bottom: 10px;
+  }
+  .option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+  }
+  .option-label {
+    font-size: 13px;
+    color: var(--gray-700);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .option-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--green-light);
+    color: var(--green);
+    font-weight: 600;
+  }
+  .toggle {
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    background: var(--gray-300);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--blue); }
+  .toggle::after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: #fff;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle.on::after { transform: translateX(16px); }
+  /* Preview Section */
+  .preview-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .preview-tabs {
+    display: flex;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--gray-200);
+    background: #fff;
+  }
+  .preview-tab {
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gray-500);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .preview-tab:hover { color: var(--gray-700); }
+  .preview-tab.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+    font-weight: 600;
+  }
+  .preview-content {
+    flex: 1;
+    padding: 16px 20px;
+    overflow-y: auto;
+    background: #fff;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--gray-900);
+  }
+  .preview-content .md-h1 { color: var(--blue); font-size: 18px; font-weight: 700; margin: 8px 0 4px; font-family: 'Segoe UI', sans-serif; }
+  .preview-content .md-h2 { color: #1A73E8; font-size: 15px; font-weight: 600; margin: 6px 0 3px; font-family: 'Segoe UI', sans-serif; }
+  .preview-content .md-bold { font-weight: 700; color: var(--gray-900); }
+  .preview-content .md-link { color: var(--blue); text-decoration: none; }
+  .preview-content .md-code { background: var(--gray-100); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .preview-content .md-codeblock {
+    background: #1E1E1E;
+    color: #D4D4D4;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+  .preview-content .md-codeblock .kw { color: #569CD6; }
+  .preview-content .md-codeblock .str { color: #CE9178; }
+  .preview-content .md-codeblock .cm { color: #6A9955; }
+  .preview-content .md-codeblock .fn { color: #DCDCAA; }
+  .preview-content .md-img { color: #C2185B; }
+  .preview-content .md-list { color: var(--gray-700); padding-left: 16px; }
+  .preview-content .md-hr { border: none; border-top: 1px solid var(--gray-200); margin: 10px 0; }
+  /* Footer Actions */
+  .footer {
+    display: flex;
+    gap: 8px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--gray-200);
+    background: var(--gray-50);
+  }
+  .btn {
+    flex: 1;
+    padding: 10px 0;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--blue);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #3367D6; box-shadow: var(--shadow-med); }
+  .btn-secondary {
+    background: #fff;
+    color: var(--gray-700);
+    border: 1.5px solid var(--gray-300);
+  }
+  .btn-secondary:hover { border-color: var(--gray-500); background: var(--gray-50); }
+  .btn-success {
+    background: var(--green);
+    color: #fff;
+  }
+  .btn-success:hover { background: #2D8E47; box-shadow: var(--shadow-med); }
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--gray-900);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow-high);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast .check {
+    width: 18px;
+    height: 18px;
+    background: var(--green);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+  }
+  /* Badge on header */
+  .header-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    background: var(--blue-light);
+    color: var(--blue);
+    border-radius: 10px;
+    font-weight: 600;
+    margin-left: auto;
+  }
+  /* Word count bar */
+  .word-count {
+    padding: 4px 20px;
+    font-size: 11px;
+    color: var(--gray-500);
+    background: var(--gray-50);
+    border-top: 1px solid var(--gray-200);
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="sidepanel">
+  <!-- Header with URL input -->
+  <div class="header">
+    <div class="header-title">
+      <div class="icon">S</div>
+      <h1>Scrape to Markdown</h1>
+      <span class="header-badge">v1.1.6</span>
+    </div>
+    <div class="url-input-group">
+      <input type="text" class="url-input" value="https://example.com/article/building-chrome-extensions" readonly>
+      <button class="btn-grab" onclick="scrapePage()">Grab</button>
+    </div>
+  </div>
+
+  <!-- Format Selector -->
+  <div class="format-bar">
+    <span class="format-chip active" onclick="selectFormat(this)">Markdown</span>
+    <span class="format-chip" onclick="selectFormat(this)">HTML</span>
+    <span class="format-chip" onclick="selectFormat(this)">Plain Text</span>
+  </div>
+
+  <!-- Options Toggles -->
+  <div class="options-section">
+    <div class="options-title">Export Options</div>
+    <div class="option-row">
+      <span class="option-label">Preserve Images <span class="option-badge">Smart</span></span>
+      <div class="toggle on" onclick="toggleSwitch(this)"></div>
+    </div>
+    <div class="option-row">
+      <span class="option-label">Keep Links</span>
+      <div class="toggle on" onclick="toggleSwitch(this)"></div>
+    </div>
+    <div class="option-row">
+      <span class="option-label">Remove Ads &amp; Navigation</span>
+      <div class="toggle on" onclick="toggleSwitch(this)"></div>
+    </div>
+    <div class="option-row">
+      <span class="option-label">Include Front Matter</span>
+      <div class="toggle" onclick="toggleSwitch(this)"></div>
+    </div>
+  </div>
+
+  <!-- Preview Panel -->
+  <div class="preview-section">
+    <div class="preview-tabs">
+      <div class="preview-tab active" onclick="switchTab(this, 'source')">Source</div>
+      <div class="preview-tab" onclick="switchTab(this, 'rendered')">Rendered</div>
+    </div>
+    <div class="preview-content" id="previewSource">
+      <div class="md-h1"># Building Chrome Extensions</div>
+      <p style="margin:4px 0 8px;color:var(--gray-700);font-size:12px;">A comprehensive guide to modern extension development.</p>
+      <div class="md-h2">## Introduction</div>
+      <p style="margin:4px 0">Chrome extensions are powerful tools that extend the browser's functionality. In this guide, we'll explore <span class="md-bold">Manifest V3</span> and build a production-ready extension.</p>
+      <div class="md-h2">## Getting Started</div>
+      <p style="margin:4px 0">First, create a <span class="md-code">manifest.json</span> file:</p>
+      <div class="md-codeblock"><span class="cm">// manifest.json</span>
+{
+  <span class="str">"manifest_version"</span>: <span class="kw">3</span>,
+  <span class="str">"name"</span>: <span class="str">"My Extension"</span>,
+  <span class="str">"version"</span>: <span class="str">"1.0.0"</span>,
+  <span class="str">"action"</span>: {
+    <span class="str">"default_popup"</span>: <span class="str">"popup.html"</span>
+  }
+}</div>
+      <div class="md-h2">## Key Features</div>
+      <div class="md-list">
+        <p>- Side Panel API for persistent UI</p>
+        <p>- Service Workers for background tasks</p>
+        <p>- Content Scripts for page interaction</p>
+        <p>- <span class="md-link">Chrome Storage API</span> for data persistence</p>
+      </div>
+      <hr class="md-hr">
+      <p class="md-img">![Architecture Diagram](./diagram.png)</p>
+      <div class="md-h2">## Resources</div>
+      <p style="margin:4px 0">See the <span class="md-link">official documentation</span> for more details.</p>
+    </div>
+    <div class="preview-content" id="previewRendered" style="display:none;">
+      <h1 style="font-size:20px;font-weight:700;color:var(--gray-900);margin-bottom:8px;">Building Chrome Extensions</h1>
+      <p style="color:var(--gray-700);font-size:13px;margin-bottom:12px;">A comprehensive guide to modern extension development.</p>
+      <h2 style="font-size:16px;font-weight:600;color:#1A73E8;margin:12px 0 6px;">Introduction</h2>
+      <p style="font-size:13px;line-height:1.7;margin-bottom:8px;">Chrome extensions are powerful tools that extend the browser's functionality. In this guide, we'll explore <strong>Manifest V3</strong> and build a production-ready extension.</p>
+      <h2 style="font-size:16px;font-weight:600;color:#1A73E8;margin:12px 0 6px;">Getting Started</h2>
+      <p style="font-size:13px;line-height:1.7;margin-bottom:8px;">First, create a <code style="background:var(--gray-100);padding:1px 5px;border-radius:4px;font-size:12px;">manifest.json</code> file:</p>
+      <div style="background:#1E1E1E;color:#D4D4D4;padding:12px;border-radius:8px;margin:8px 0;font-size:12px;font-family:Consolas,monospace;line-height:1.6;">// manifest.json<br>{<br>&nbsp;&nbsp;"manifest_version": 3,<br>&nbsp;&nbsp;"name": "My Extension",<br>&nbsp;&nbsp;"version": "1.0.0"<br>}</div>
+      <h2 style="font-size:16px;font-weight:600;color:#1A73E8;margin:12px 0 6px;">Key Features</h2>
+      <ul style="padding-left:20px;font-size:13px;line-height:2;">
+        <li>Side Panel API for persistent UI</li>
+        <li>Service Workers for background tasks</li>
+        <li>Content Scripts for page interaction</li>
+        <li><a href="#" style="color:var(--blue);">Chrome Storage API</a> for data persistence</li>
+      </ul>
+      <hr style="border:none;border-top:1px solid var(--gray-200);margin:12px 0;">
+      <p style="font-size:13px;color:var(--gray-500);font-style:italic;">[Architecture Diagram]</p>
+      <h2 style="font-size:16px;font-weight:600;color:#1A73E8;margin:12px 0 6px;">Resources</h2>
+      <p style="font-size:13px;line-height:1.7;">See the <a href="#" style="color:var(--blue);">official documentation</a> for more details.</p>
+    </div>
+  </div>
+
+  <!-- Word count -->
+  <div class="word-count">
+    <span>342 words</span>
+    <span>1,847 characters</span>
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="footer">
+    <button class="btn btn-primary" onclick="copyMarkdown()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      Copy
+    </button>
+    <button class="btn btn-success" onclick="downloadFile()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download
+    </button>
+    <button class="btn btn-secondary" onclick="shareLink()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      Share
+    </button>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast">
+  <span class="check">&#10003;</span>
+  <span id="toastMsg">Copied to clipboard!</span>
+</div>
+
+<script>
+function selectFormat(el) {
+  document.querySelectorAll('.format-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+function toggleSwitch(el) {
+  el.classList.toggle('on');
+}
+function switchTab(el, mode) {
+  document.querySelectorAll('.preview-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('previewSource').style.display = mode === 'source' ? 'block' : 'none';
+  document.getElementById('previewRendered').style.display = mode === 'rendered' ? 'block' : 'none';
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function scrapePage() {
+  const btn = document.querySelector('.btn-grab');
+  btn.textContent = 'Grabbing...';
+  btn.style.background = '#9AA0A6';
+  setTimeout(() => {
+    btn.textContent = 'Grab';
+    btn.style.background = '';
+    showToast('Page scraped successfully!');
+  }, 1500);
+}
+function copyMarkdown() { showToast('Copied to clipboard!'); }
+function downloadFile() { showToast('Downloaded article.md'); }
+function shareLink() { showToast('Share link copied!'); }
+</script>
+
+</body>
+</html>

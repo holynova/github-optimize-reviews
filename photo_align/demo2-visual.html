@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 2 - Visual Design: Portrait Timeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg-start:#1a1a2e;--bg-end:#16213e;
+    --surface:rgba(255,255,255,0.04);--surface-hover:rgba(255,255,255,0.08);
+    --card-bg:rgba(255,255,255,0.03);--card-border:rgba(255,255,255,0.06);
+    --text:#eae8e4;--text2:#8b8a88;--text3:#5a5957;
+    --accent:#e8a87c;--accent2:#d4a574;--accent-glow:rgba(232,168,124,0.25);
+    --success:#6bcb77;--warn:#f0c929;--danger:#ef5350;
+    --radius:16px;--radius-sm:10px;
+    --shadow-card:0 4px 24px rgba(0,0,0,0.25),0 1px 4px rgba(0,0,0,0.15);
+    --shadow-hover:0 12px 40px rgba(0,0,0,0.35),0 4px 12px rgba(0,0,0,0.2);
+    --transition:0.4s ease-out;
+    --font-serif:'Playfair Display',Georgia,'Times New Roman',serif;
+    --font-sans:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  }
+  html{font-size:15px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  body{
+    font-family:var(--font-sans);
+    background:linear-gradient(145deg,var(--bg-start),var(--bg-end));
+    color:var(--text);min-height:100vh;
+    background-attachment:fixed;
+  }
+
+  /* Subtle grain overlay */
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    opacity:0.5;
+  }
+
+  .page{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:32px 24px 64px}
+
+  /* ── Header ── */
+  .header{text-align:center;margin-bottom:48px}
+  .header h1{
+    font-family:var(--font-serif);font-size:clamp(2rem,5vw,3.2rem);
+    font-weight:600;letter-spacing:-0.5px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2),#c9956a);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;line-height:1.2;margin-bottom:12px;
+  }
+  .header p{
+    font-size:1rem;color:var(--text2);max-width:520px;margin:0 auto;line-height:1.6;
+  }
+  .header .accent-line{
+    width:48px;height:3px;border-radius:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    margin:20px auto 0;
+  }
+
+  /* ── Filter Tabs ── */
+  .filter-bar{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    margin-bottom:36px;flex-wrap:wrap;
+  }
+  .filter-tab{
+    padding:8px 20px;border-radius:24px;border:1px solid var(--card-border);
+    background:var(--surface);color:var(--text2);
+    font-family:var(--font-sans);font-size:0.82rem;font-weight:500;
+    cursor:pointer;transition:var(--transition);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    letter-spacing:0.2px;
+  }
+  .filter-tab:hover{
+    background:var(--surface-hover);color:var(--text);border-color:rgba(255,255,255,0.12);
+  }
+  .filter-tab.active{
+    background:linear-gradient(135deg,rgba(232,168,124,0.15),rgba(212,165,116,0.1));
+    color:var(--accent);border-color:rgba(232,168,124,0.35);
+    box-shadow:0 0 16px rgba(232,168,124,0.1);
+  }
+  .filter-count{
+    font-size:0.72rem;padding:2px 7px;border-radius:10px;
+    background:rgba(255,255,255,0.06);color:var(--text3);
+    margin-left:6px;font-weight:600;
+  }
+  .filter-tab.active .filter-count{background:rgba(232,168,124,0.2);color:var(--accent)}
+
+  /* ── Stats Bar ── */
+  .stats-bar{
+    display:flex;justify-content:center;gap:32px;margin-bottom:40px;flex-wrap:wrap;
+  }
+  .stat-item{text-align:center}
+  .stat-value{
+    font-family:var(--font-serif);font-size:1.8rem;font-weight:600;color:var(--text);
+    line-height:1;
+  }
+  .stat-value.accent{color:var(--accent)}
+  .stat-value.success{color:var(--success)}
+  .stat-value.warn{color:var(--warn)}
+  .stat-label{font-size:0.75rem;color:var(--text3);margin-top:4px;text-transform:uppercase;letter-spacing:1px;font-weight:500}
+
+  /* ── Gallery Grid ── */
+  .gallery{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:24px;
+  }
+
+  /* ── Photo Card ── */
+  .photo-card{
+    position:relative;border-radius:var(--radius);overflow:hidden;
+    background:var(--card-bg);border:1px solid var(--card-border);
+    box-shadow:var(--shadow-card);
+    transition:transform var(--transition),box-shadow var(--transition),border-color var(--transition);
+    cursor:pointer;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  .photo-card:hover{
+    transform:translateY(-6px);
+    box-shadow:var(--shadow-hover);
+    border-color:rgba(232,168,124,0.25);
+  }
+  .photo-card:hover .photo-overlay{opacity:1}
+  .photo-card:hover .photo-img img,
+  .photo-card:hover .photo-img canvas{transform:scale(1.04)}
+
+  .photo-img{
+    position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;
+    background:linear-gradient(135deg,hsl(25,20%,15%),hsl(35,15%,12%));
+  }
+  .photo-img img,
+  .photo-img canvas{
+    width:100%;height:100%;object-fit:cover;display:block;
+    transition:transform 0.6s ease-out;
+  }
+
+  /* Status dot */
+  .status-indicator{
+    position:absolute;top:14px;right:14px;z-index:3;
+    display:flex;align-items:center;gap:6px;
+    padding:4px 10px 4px 8px;border-radius:16px;
+    background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    font-size:0.68rem;font-weight:600;color:#fff;letter-spacing:0.3px;
+  }
+  .status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .status-dot.green{background:var(--success);box-shadow:0 0 6px rgba(107,203,119,0.5)}
+  .status-dot.yellow{background:var(--warn);box-shadow:0 0 6px rgba(240,201,41,0.5)}
+  .status-dot.red{background:var(--danger);box-shadow:0 0 6px rgba(239,83,80,0.5)}
+
+  /* Hover overlay */
+  .photo-overlay{
+    position:absolute;inset:0;z-index:2;
+    background:linear-gradient(to top,rgba(0,0,0,0.65) 0%,rgba(0,0,0,0.1) 40%,transparent 100%);
+    opacity:0;transition:opacity 0.35s ease;display:flex;
+    align-items:flex-end;padding:20px;
+  }
+  .overlay-actions{
+    display:flex;gap:8px;position:absolute;top:14px;left:14px;
+  }
+  .overlay-btn{
+    width:34px;height:34px;border-radius:50%;border:none;
+    background:rgba(0,0,0,0.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    color:#fff;font-size:0.85rem;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background 0.25s;
+  }
+  .overlay-btn:hover{background:rgba(232,168,124,0.4)}
+
+  /* Date overlay on photo */
+  .photo-date{
+    position:absolute;bottom:0;left:0;right:0;z-index:2;
+    padding:28px 20px 18px;
+    background:linear-gradient(to top,rgba(0,0,0,0.55) 0%,transparent 100%);
+    pointer-events:none;
+  }
+  .photo-date-text{
+    font-family:var(--font-serif);font-size:1.05rem;font-weight:500;
+    color:rgba(255,255,255,0.9);
+    text-shadow:0 1px 8px rgba(0,0,0,0.6),0 0 2px rgba(0,0,0,0.3);
+    letter-spacing:0.3px;
+  }
+  .photo-date-sub{
+    font-family:var(--font-sans);font-size:0.72rem;
+    color:rgba(255,255,255,0.5);margin-top:3px;
+    text-shadow:0 1px 4px rgba(0,0,0,0.5);
+    font-weight:400;
+  }
+
+  /* Card bottom info */
+  .photo-info{
+    padding:14px 16px;display:flex;align-items:center;justify-content:space-between;
+  }
+  .photo-name{
+    font-size:0.82rem;font-weight:500;color:var(--text);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:65%;
+  }
+  .photo-meta{
+    display:flex;align-items:center;gap:8px;
+  }
+  .photo-score{
+    font-size:0.7rem;font-weight:600;padding:3px 8px;border-radius:8px;
+  }
+  .photo-score.high{background:rgba(107,203,119,0.1);color:var(--success)}
+  .photo-score.medium{background:rgba(240,201,41,0.1);color:var(--warn)}
+  .photo-faces{
+    font-size:0.7rem;color:var(--text3);display:flex;align-items:center;gap:3px;
+  }
+  .photo-faces svg{width:12px;height:12px;opacity:0.5}
+
+  /* ── Stagger animation ── */
+  .photo-card{
+    opacity:0;transform:translateY(24px);
+    animation:fadeUp 0.5s ease-out forwards;
+  }
+  .photo-card:nth-child(1){animation-delay:0.05s}
+  .photo-card:nth-child(2){animation-delay:0.1s}
+  .photo-card:nth-child(3){animation-delay:0.15s}
+  .photo-card:nth-child(4){animation-delay:0.2s}
+  .photo-card:nth-child(5){animation-delay:0.25s}
+  .photo-card:nth-child(6){animation-delay:0.3s}
+  .photo-card:nth-child(7){animation-delay:0.35s}
+  .photo-card:nth-child(8){animation-delay:0.4s}
+  .photo-card:nth-child(9){animation-delay:0.45s}
+
+  @keyframes fadeUp{
+    to{opacity:1;transform:translateY(0)}
+  }
+
+  /* ── Empty State ── */
+  .empty-hint{
+    text-align:center;padding:60px 20px;color:var(--text3);display:none;
+  }
+  .empty-hint.show{display:block}
+  .empty-hint svg{width:48px;height:48px;opacity:0.3;margin-bottom:12px}
+  .empty-hint p{font-size:0.9rem}
+
+  /* ── Responsive ── */
+  @media(max-width:768px){
+    .page{padding:20px 16px 48px}
+    .gallery{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .header h1{font-size:1.8rem}
+    .stats-bar{gap:20px}
+    .stat-value{font-size:1.4rem}
+  }
+  @media(max-width:480px){
+    .gallery{grid-template-columns:repeat(2,1fr);gap:12px}
+    .photo-info{padding:10px 12px}
+    .photo-name{font-size:0.75rem}
+    .photo-date-text{font-size:0.9rem}
+    .filter-tab{padding:6px 14px;font-size:0.75rem}
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="header">
+    <h1>Portrait Timeline</h1>
+    <p>A curated gallery of aligned portraits, organized by date. Every face perfectly centered, every moment preserved.</p>
+    <div class="accent-line"></div>
+  </header>
+
+  <!-- Filter Tabs -->
+  <nav class="filter-bar" id="filter-bar">
+    <button class="filter-tab active" data-filter="all">All<span class="filter-count">9</span></button>
+    <button class="filter-tab" data-filter="2024">2024<span class="filter-count">4</span></button>
+    <button class="filter-tab" data-filter="2023">2023<span class="filter-count">3</span></button>
+    <button class="filter-tab" data-filter="2022">2022<span class="filter-count">2</span></button>
+  </nav>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-value accent">9</div><div class="stat-label">Photos</div></div>
+    <div class="stat-item"><div class="stat-value success">7</div><div class="stat-label">Aligned</div></div>
+    <div class="stat-item"><div class="stat-value warn">2</div><div class="stat-label">Review</div></div>
+    <div class="stat-item"><div class="stat-value">3</div><div class="stat-label">Years</div></div>
+  </div>
+
+  <!-- Gallery -->
+  <div class="gallery" id="gallery"></div>
+  <div class="empty-hint" id="empty-hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    <p>No photos in this category</p>
+  </div>
+</div>
+
+<script>
+var photos = [
+  {id:0,name:'summer_01.jpg',date:'Jun 15, 2024',year:'2024',score:96,status:'aligned',faces:1,hue:25},
+  {id:1,name:'summer_02.jpg',date:'Jul 3, 2024',year:'2024',score:92,status:'aligned',faces:1,hue:200},
+  {id:2,name:'summer_03.jpg',date:'Aug 22, 2024',year:'2024',score:58,status:'review',faces:2,hue:340},
+  {id:3,name:'portrait_01.jpg',date:'Sep 10, 2024',year:'2024',score:88,status:'aligned',faces:1,hue:180},
+  {id:4,name:'winter_01.jpg',date:'Dec 25, 2023',year:'2023',score:94,status:'aligned',faces:1,hue:280},
+  {id:5,name:'newyear_01.jpg',date:'Jan 1, 2023',year:'2023',score:91,status:'aligned',faces:3,hue:45},
+  {id:6,name:'autumn_01.jpg',date:'Oct 18, 2023',year:'2023',score:47,status:'review',faces:1,hue:15},
+  {id:7,name:'beach_01.jpg',date:'Aug 12, 2022',year:'2022',score:95,status:'aligned',faces:1,hue:190},
+  {id:8,name:'family_01.jpg',date:'Nov 24, 2022',year:'2022',score:89,status:'aligned',faces:4,hue:330}
+];
+
+function drawPortrait(canvas, hue, size) {
+  var w = canvas.width, h = canvas.height;
+  var ctx = canvas.getContext('2d');
+
+  // Background gradient
+  var bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, 'hsl(' + hue + ', 25%, 22%)');
+  bg.addColorStop(0.5, 'hsl(' + (hue + 20) + ', 20%, 18%)');
+  bg.addColorStop(1, 'hsl(' + (hue + 40) + ', 18%, 14%)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft light patch
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  var lg = ctx.createRadialGradient(w * 0.35, h * 0.25, 0, w * 0.35, h * 0.25, w * 0.6);
+  lg.addColorStop(0, 'hsl(' + hue + ', 40%, 60%)');
+  lg.addColorStop(1, 'transparent');
+  ctx.fillStyle = lg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  // Head
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = 'hsl(' + hue + ', 18%, 40%)';
+  ctx.beginPath();
+  ctx.ellipse(w * 0.5, h * 0.3, w * 0.19, h * 0.16, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body / shoulders
+  ctx.beginPath();
+  ctx.ellipse(w * 0.5, h * 0.72, w * 0.3, h * 0.24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Eyes
+  ctx.fillStyle = 'hsl(' + hue + ', 50%, 60%)';
+  ctx.globalAlpha = 0.8;
+  ctx.beginPath();
+  ctx.arc(w * 0.43, h * 0.28, Math.max(2, w * 0.012), 0, Math.PI * 2);
+  ctx.arc(w * 0.57, h * 0.28, Math.max(2, w * 0.012), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Subtle eye alignment guides
+  if (size !== 'thumb') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(232,168,124,0.15)';
+    ctx.lineWidth = 0.5;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.28);
+    ctx.lineTo(w, h * 0.28);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+}
+
+function buildGallery(filter) {
+  var gallery = document.getElementById('gallery');
+  var empty = document.getElementById('empty-hint');
+  gallery.innerHTML = '';
+
+  var filtered = filter === 'all' ? photos : photos.filter(function(p) { return p.year === filter; });
+
+  if (filtered.length === 0) {
+    empty.classList.add('show');
+    return;
+  }
+  empty.classList.remove('show');
+
+  filtered.forEach(function(photo, idx) {
+    var card = document.createElement('div');
+    card.className = 'photo-card';
+    card.setAttribute('data-year', photo.year);
+    card.style.animationDelay = (idx * 0.06) + 's';
+
+    var statusLabel = photo.status === 'aligned' ? 'Aligned' : 'Review';
+    var statusClass = photo.status === 'aligned' ? 'green' : 'yellow';
+    var scoreClass = photo.score >= 80 ? 'high' : 'medium';
+
+    card.innerHTML =
+      '<div class="photo-img">' +
+        '<canvas width="400" height="500" data-hue="' + photo.hue + '"></canvas>' +
+        '<div class="status-indicator">' +
+          '<span class="status-dot ' + statusClass + '"></span>' + statusLabel +
+        '</div>' +
+        '<div class="photo-overlay">' +
+          '<div class="overlay-actions">' +
+            '<button class="overlay-btn" title="View">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>' +
+            '</button>' +
+            '<button class="overlay-btn" title="Align">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/></svg>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="photo-date">' +
+          '<div class="photo-date-text">' + photo.date + '</div>' +
+          '<div class="photo-date-sub">' + photo.name + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="photo-info">' +
+        '<span class="photo-name">' + photo.name + '</span>' +
+        '<div class="photo-meta">' +
+          '<span class="photo-score ' + scoreClass + '">' + photo.score + '</span>' +
+          '<span class="photo-faces">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' +
+            photo.faces +
+          '</span>' +
+        '</div>' +
+      '</div>';
+
+    gallery.appendChild(card);
+
+    // Draw portrait on the canvas
+    var canvas = card.querySelector('canvas');
+    drawPortrait(canvas, photo.hue, 'full');
+  });
+}
+
+// Filter tab interaction
+document.getElementById('filter-bar').addEventListener('click', function(e) {
+  var tab = e.target.closest('.filter-tab');
+  if (!tab) return;
+
+  document.querySelectorAll('.filter-tab').forEach(function(t) { t.classList.remove('active'); });
+  tab.classList.add('active');
+
+  var filter = tab.getAttribute('data-filter');
+  buildGallery(filter);
+});
+
+// Initial build
+buildGallery('all');
+</script>
+
+</body>
+</html>

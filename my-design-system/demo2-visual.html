@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual Design Showcase</title>
+<style>
+/* ═══════════════════ RESET ═══════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+  color: var(--text-1);
+  background: var(--bg-page);
+  line-height: 1.6;
+}
+
+/* ═══════════════════ TOKENS ═══════════════════ */
+:root {
+  --bg-page: #f5f5f7;
+  --bg-surface: #ffffff;
+  --border-color: #e5e5ea;
+  --border-hover: #d1d1d6;
+  --text-1: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #aeaeb2;
+  --accent: #0066cc;
+  --accent-hover: #0077ed;
+  --accent-light: rgba(0, 102, 204, 0.08);
+  --success: #34c759;
+  --warning: #ff9f0a;
+  --danger: #ff3b30;
+  --info: #5ac8fa;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+  --shadow-xl: 0 24px 60px rgba(0,0,0,0.16);
+  --transition: 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  --header-height: 56px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-page: #1c1c1e;
+    --bg-surface: #2c2c2e;
+    --border-color: #3a3a3c;
+    --border-hover: #48484a;
+    --text-1: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #636366;
+    --accent: #2997ff;
+    --accent-hover: #40a9ff;
+    --accent-light: rgba(41, 151, 255, 0.12);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.3);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.4);
+    --shadow-xl: 0 24px 60px rgba(0,0,0,0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ═══════════════════ LAYOUT ═══════════════════ */
+.page-header {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(20px);
+  background: rgba(255,255,255,0.85);
+}
+@media (prefers-color-scheme: dark) {
+  .page-header { background: rgba(28,28,30,0.85); }
+}
+.page-header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.page-header h1 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-header h1 .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(0,102,204,0.4);
+}
+.page-header nav { display: flex; gap: 4px; }
+.page-header nav a {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-decoration: none;
+  transition: all var(--transition);
+}
+.page-header nav a:hover { background: var(--accent-light); color: var(--accent); }
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+}
+
+.section {
+  margin-bottom: 64px;
+}
+
+.section-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.section-desc {
+  font-size: 15px;
+  color: var(--text-2);
+  margin-bottom: 32px;
+  max-width: 600px;
+}
+
+/* ═══════════════════ COLOR PALETTE ═══════════════════ */
+.color-group {
+  margin-bottom: 32px;
+}
+
+.color-group-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  margin-bottom: 16px;
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.color-swatch {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.color-swatch:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.swatch-color {
+  height: 80px;
+  position: relative;
+}
+
+.swatch-color .copy-btn {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(255,255,255,0.9);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition);
+  font-family: inherit;
+  color: #333;
+}
+.swatch-color:hover .copy-btn { opacity: 1; }
+.copy-btn.copied { background: var(--success); color: #fff; }
+
+.swatch-info {
+  padding: 12px 14px;
+}
+.swatch-name {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.swatch-hex {
+  font-size: 12px;
+  color: var(--text-2);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+.swatch-usage {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 4px;
+}
+
+/* ═══════════════════ TYPOGRAPHY ═══════════════════ */
+.type-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.type-row {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.type-row:last-child { border-bottom: none; }
+
+.type-meta {
+  flex-shrink: 0;
+  width: 140px;
+}
+.type-meta-name {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.type-meta-detail {
+  font-size: 11px;
+  color: var(--text-3);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  margin-top: 2px;
+}
+
+.type-sample {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-1);
+}
+
+.type-display { font-size: 48px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.type-h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.type-h2 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.type-h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.3; }
+.type-h4 { font-size: 16px; font-weight: 600; line-height: 1.4; }
+.type-body { font-size: 15px; font-weight: 400; line-height: 1.6; }
+.type-body-sm { font-size: 13px; font-weight: 400; line-height: 1.5; }
+.type-caption { font-size: 11px; font-weight: 500; line-height: 1.4; letter-spacing: 0.02em; }
+
+/* ═══════════════════ SPACING ═══════════════════ */
+.spacing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px;
+}
+
+.spacing-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.spacing-item:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.spacing-visual {
+  margin-bottom: 12px;
+  height: 48px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.spacing-block {
+  background: var(--accent);
+  border-radius: 4px;
+  opacity: 0.8;
+  transition: opacity var(--transition);
+}
+.spacing-item:hover .spacing-block { opacity: 1; }
+
+.spacing-label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.spacing-value {
+  font-size: 12px;
+  color: var(--text-2);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+.spacing-token {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+
+/* ═══════════════════ SHADOWS ═══════════════════ */
+.shadow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 24px;
+}
+
+.shadow-card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  text-align: center;
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.shadow-card[data-level="sm"] { box-shadow: var(--shadow-sm); }
+.shadow-card[data-level="md"] { box-shadow: var(--shadow-md); }
+.shadow-card[data-level="lg"] { box-shadow: var(--shadow-lg); }
+.shadow-card[data-level="xl"] { box-shadow: var(--shadow-xl); }
+
+.shadow-card:hover {
+  transform: translateY(-4px);
+}
+.shadow-card[data-level="sm"]:hover { box-shadow: var(--shadow-md); }
+.shadow-card[data-level="md"]:hover { box-shadow: var(--shadow-lg); }
+.shadow-card[data-level="lg"]:hover { box-shadow: var(--shadow-xl); }
+.shadow-card[data-level="xl"]:hover { box-shadow: 0 32px 80px rgba(0,0,0,0.22); }
+
+.shadow-label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.shadow-token {
+  font-size: 12px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: var(--text-2);
+}
+.shadow-desc {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-top: 8px;
+}
+
+/* ═══════════════════ BORDER RADIUS ═══════════════════ */
+.radius-grid {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.radius-item {
+  text-align: center;
+}
+
+.radius-sample {
+  width: 80px;
+  height: 80px;
+  background: var(--accent-light);
+  border: 2px solid var(--accent);
+  margin-bottom: 12px;
+  transition: background var(--transition);
+}
+.radius-sample:hover {
+  background: rgba(0, 102, 204, 0.15);
+}
+
+.radius-sample[data-r="sm"] { border-radius: var(--radius-sm); }
+.radius-sample[data-r="md"] { border-radius: var(--radius-md); }
+.radius-sample[data-r="lg"] { border-radius: var(--radius-lg); }
+.radius-sample[data-r="pill"] { border-radius: var(--radius-pill); }
+
+.radius-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.radius-value {
+  font-size: 12px;
+  color: var(--text-2);
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+/* ═══════════════════ RESPONSIVE ═══════════════════ */
+@media (max-width: 768px) {
+  .container { padding: 24px 16px 60px; }
+  .section-title { font-size: 22px; }
+  .type-row { flex-direction: column; gap: 8px; }
+  .type-meta { width: auto; }
+  .type-sample { white-space: normal; }
+  .color-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .spacing-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .shadow-grid { grid-template-columns: 1fr; }
+  .radius-grid { gap: 16px; }
+  .page-header nav { display: none; }
+}
+
+/* ═══════════════════ FOCUS ═══════════════════ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="page-header-inner">
+    <h1><span class="dot"></span> Visual Design</h1>
+    <nav>
+      <a href="#colors">Colors</a>
+      <a href="#typography">Typography</a>
+      <a href="#spacing">Spacing</a>
+      <a href="#shadows">Shadows</a>
+      <a href="#radius">Radius</a>
+    </nav>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ═══════════════ COLORS ═══════════════ -->
+  <section class="section" id="colors">
+    <h2 class="section-title">Color Palette</h2>
+    <p class="section-desc">Core color tokens used across the design system. Click any swatch to copy its hex value.</p>
+
+    <div class="color-group">
+      <div class="color-group-label">Primary</div>
+      <div class="color-grid">
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#0066cc"><button class="copy-btn" onclick="copyHex(this,'#0066cc')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Accent</div><div class="swatch-hex">#0066CC</div><div class="swatch-usage">Primary actions, links</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#0077ed"><button class="copy-btn" onclick="copyHex(this,'#0077ed')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Accent Hover</div><div class="swatch-hex">#0077ED</div><div class="swatch-usage">Hover state</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:rgba(0,102,204,0.08);border-bottom:1px solid var(--border-color)"><button class="copy-btn" onclick="copyHex(this,'rgba(0,102,204,0.08)')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Accent Light</div><div class="swatch-hex">rgba(0,102,204,0.08)</div><div class="swatch-usage">Light backgrounds</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#2997ff"><button class="copy-btn" onclick="copyHex(this,'#2997ff')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Accent (Dark)</div><div class="swatch-hex">#2997FF</div><div class="swatch-usage">Dark mode primary</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="color-group">
+      <div class="color-group-label">Semantic</div>
+      <div class="color-grid">
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#34c759"><button class="copy-btn" onclick="copyHex(this,'#34c759')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Success</div><div class="swatch-hex">#34C759</div><div class="swatch-usage">Positive, confirmations</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#ff9f0a"><button class="copy-btn" onclick="copyHex(this,'#ff9f0a')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Warning</div><div class="swatch-hex">#FF9F0A</div><div class="swatch-usage">Caution, alerts</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#ff3b30"><button class="copy-btn" onclick="copyHex(this,'#ff3b30')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Danger</div><div class="swatch-hex">#FF3B30</div><div class="swatch-usage">Errors, destructive</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#5ac8fa"><button class="copy-btn" onclick="copyHex(this,'#5ac8fa')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Info</div><div class="swatch-hex">#5AC8FA</div><div class="swatch-usage">Informational</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="color-group">
+      <div class="color-group-label">Neutral</div>
+      <div class="color-grid">
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#1d1d1f"><button class="copy-btn" style="color:#fff" onclick="copyHex(this,'#1d1d1f')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Text Primary</div><div class="swatch-hex">#1D1D1F</div><div class="swatch-usage">Headings, body text</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#6e6e73"><button class="copy-btn" style="color:#fff" onclick="copyHex(this,'#6e6e73')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Text Secondary</div><div class="swatch-hex">#6E6E73</div><div class="swatch-usage">Descriptions, hints</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#aeaeb2"><button class="copy-btn" onclick="copyHex(this,'#aeaeb2')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Text Tertiary</div><div class="swatch-hex">#AEAEB2</div><div class="swatch-usage">Placeholders, disabled</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#e5e5ea;border-bottom:1px solid var(--border-color)"><button class="copy-btn" onclick="copyHex(this,'#e5e5ea')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Border</div><div class="swatch-hex">#E5E5EA</div><div class="swatch-usage">Dividers, outlines</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#f5f5f7;border-bottom:1px solid var(--border-color)"><button class="copy-btn" onclick="copyHex(this,'#f5f5f7')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Background</div><div class="swatch-hex">#F5F5F7</div><div class="swatch-usage">Page background</div></div>
+        </div>
+        <div class="color-swatch">
+          <div class="swatch-color" style="background:#ffffff;border-bottom:1px solid var(--border-color)"><button class="copy-btn" onclick="copyHex(this,'#ffffff')">Copy</button></div>
+          <div class="swatch-info"><div class="swatch-name">Surface</div><div class="swatch-hex">#FFFFFF</div><div class="swatch-usage">Cards, panels</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ TYPOGRAPHY ═══════════════ -->
+  <section class="section" id="typography">
+    <h2 class="section-title">Typography Scale</h2>
+    <p class="section-desc">Type scale from display down to caption. All sizes use the system font stack with optimized line heights and letter spacing.</p>
+
+    <div style="background:var(--bg-surface);border:1px solid var(--border-color);border-radius:var(--radius-lg);overflow:hidden;">
+      <div class="type-scale">
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Display</div><div class="type-meta-detail">48px / 700</div></div>
+          <div class="type-sample type-display">Design System</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Heading 1</div><div class="type-meta-detail">34px / 700</div></div>
+          <div class="type-sample type-h1">Page Title</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Heading 2</div><div class="type-meta-detail">26px / 700</div></div>
+          <div class="type-sample type-h2">Section Heading</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Heading 3</div><div class="type-meta-detail">20px / 600</div></div>
+          <div class="type-sample type-h3">Subsection Title</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Heading 4</div><div class="type-meta-detail">16px / 600</div></div>
+          <div class="type-sample type-h4">Card Title or Label</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Body</div><div class="type-meta-detail">15px / 400</div></div>
+          <div class="type-sample type-body">The quick brown fox jumps over the lazy dog.</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Body Small</div><div class="type-meta-detail">13px / 400</div></div>
+          <div class="type-sample type-body-sm">Secondary text for descriptions and metadata.</div>
+        </div>
+        <div class="type-row">
+          <div class="type-meta"><div class="type-meta-name">Caption</div><div class="type-meta-detail">11px / 500</div></div>
+          <div class="type-sample type-caption">OVERLINE OR CAPTION TEXT</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ SPACING ═══════════════ -->
+  <section class="section" id="spacing">
+    <h2 class="section-title">Spacing System</h2>
+    <p class="section-desc">Consistent spacing scale based on a 4px unit. Use these tokens for margins, padding, and gaps.</p>
+
+    <div class="spacing-grid">
+      <div class="spacing-item">
+        <div class="spacing-visual"><div class="spacing-block" style="width:4px;height:4px;"></div></div>
+        <div class="spacing-label">4px</div>
+        <div class="spacing-value">4px</div>
+        <div class="spacing-token">--space-1</div>
+      </div>
+      <div class="spacing-item">
+        <div class="spacing-visual"><div class="spacing-block" style="width:8px;height:8px;"></div></div>
+        <div class="spacing-label">8px</div>
+        <div class="spacing-value">8px</div>
+        <div class="spacing-token">--space-2</div>
+      </div>
+      <div class="spacing-item">
+        <div class="spacing-visual"><div class="spacing-block" style="width:12px;height:12px;"></div></div>
+        <div class="spacing-label">12px</div>
+        <div class="spacing-value">12px</div>
+        <div class="spacing-token">--space-3</div>
+      </div>
+      <div class="spacing-item">
+        <div class="spacing-visual"><div class="spacing-block" style="width:16px;height:16px;"></div></div>
+        <div class="spacing-label">16px</div>
+        <div class="spacing-value">16px</div>
+        <div class="spacing-token">--space-4</div>
+      </div>
+      <div class="spacing-item">
+        <div class="spacing-visual"><div class="spacing-block" style="width:24px;height:24px;"></div></div>
+        <div class="spacing-label">24px</div>
+        <div class="spacing-value">24px</div>
+        <div class="spacing-token">--space-6</div>
+      </div>
+      <div class="spacing-item">
+        <div class="spacing-visual"><div class="spacing-block" style="width:32px;height:32px;"></div></div>
+        <div class="spacing-label">32px</div>
+        <div class="spacing-value">32px</div>
+        <div class="spacing-token">--space-8</div>
+      </div>
+      <div class="spacing-item">
+        <div class="spacing-visual"><div class="spacing-block" style="width:48px;height:48px;"></div></div>
+        <div class="spacing-label">48px</div>
+        <div class="spacing-value">48px</div>
+        <div class="spacing-token">--space-12</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ SHADOWS ═══════════════ -->
+  <section class="section" id="shadows">
+    <h2 class="section-title">Elevation &amp; Shadows</h2>
+    <p class="section-desc">Shadow tokens to create depth and visual hierarchy. Hover each card to see the elevated state.</p>
+
+    <div class="shadow-grid">
+      <div class="shadow-card" data-level="sm">
+        <div class="shadow-label">Small</div>
+        <div class="shadow-token">--shadow-sm</div>
+        <div class="shadow-desc">Subtle lift for cards and list items</div>
+      </div>
+      <div class="shadow-card" data-level="md">
+        <div class="shadow-label">Medium</div>
+        <div class="shadow-token">--shadow-md</div>
+        <div class="shadow-desc">Hover states and floating elements</div>
+      </div>
+      <div class="shadow-card" data-level="lg">
+        <div class="shadow-label">Large</div>
+        <div class="shadow-token">--shadow-lg</div>
+        <div class="shadow-desc">Modals, popovers, and dropdowns</div>
+      </div>
+      <div class="shadow-card" data-level="xl">
+        <div class="shadow-label">X-Large</div>
+        <div class="shadow-token">--shadow-xl</div>
+        <div class="shadow-desc">Top-level overlays and dialogs</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ BORDER RADIUS ═══════════════ -->
+  <section class="section" id="radius">
+    <h2 class="section-title">Border Radius</h2>
+    <p class="section-desc">Four radius presets for consistent rounded corners across components.</p>
+
+    <div class="radius-grid">
+      <div class="radius-item">
+        <div class="radius-sample" data-r="sm"></div>
+        <div class="radius-label">Small</div>
+        <div class="radius-value">8px</div>
+      </div>
+      <div class="radius-item">
+        <div class="radius-sample" data-r="md"></div>
+        <div class="radius-label">Medium</div>
+        <div class="radius-value">12px</div>
+      </div>
+      <div class="radius-item">
+        <div class="radius-sample" data-r="lg"></div>
+        <div class="radius-label">Large</div>
+        <div class="radius-value">16px</div>
+      </div>
+      <div class="radius-item">
+        <div class="radius-sample" data-r="pill"></div>
+        <div class="radius-label">Pill</div>
+        <div class="radius-value">999px</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+function copyHex(btn, hex) {
+  navigator.clipboard.writeText(hex).then(function() {
+    btn.textContent = 'Copied';
+    btn.classList.add('copied');
+    setTimeout(function() {
+      btn.textContent = 'Copy';
+      btn.classList.remove('copied');
+    }, 1500);
+  });
+}
+</script>
+</body>
+</html>

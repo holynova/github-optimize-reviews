@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Path Tracer — Raytracing Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --panel-w:300px;
+  --panel-collapsed:48px;
+  --header-h:48px;
+  --bottom-h:48px;
+  --bg:#0a0a0f;
+  --panel-bg:rgba(15,15,25,0.9);
+  --panel-bg-solid:rgb(15,15,25);
+  --border:rgba(0,200,255,0.1);
+  --border-hover:rgba(0,200,255,0.25);
+  --text:#e0e8f0;
+  --text2:#7a8a9a;
+  --accent:#00c8ff;
+  --accent-dim:rgba(0,200,255,0.12);
+  --accent-glow:rgba(0,200,255,0.3);
+  --warning:#ff3366;
+  --success:#00ff88;
+  --bottom-bg:rgba(18,18,28,0.95);
+  --transition:300ms ease-out;
+}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ─── HEADER ─── */
+.header{
+  height:var(--header-h);
+  background:var(--panel-bg);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 16px;
+  flex-shrink:0;
+  z-index:200;
+}
+.header-left{display:flex;align-items:center;gap:12px}
+.header-toggle{
+  width:32px;height:32px;
+  background:none;border:1px solid var(--border);
+  border-radius:6px;color:var(--text2);
+  font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--transition);
+}
+.header-toggle:hover{color:var(--accent);border-color:var(--border-hover)}
+.header-title{
+  font-size:15px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--text);
+}
+.header-title span{color:var(--accent);font-weight:700}
+.header-right{display:flex;align-items:center;gap:8px}
+.header-fps{
+  font-size:12px;font-weight:500;
+  font-variant-numeric:tabular-nums;
+  color:var(--success);
+  padding:4px 10px;
+  background:rgba(0,255,136,0.08);
+  border:1px solid rgba(0,255,136,0.15);
+  border-radius:4px;
+}
+.header-btn{
+  width:32px;height:32px;
+  background:none;border:1px solid var(--border);
+  border-radius:6px;color:var(--text2);
+  font-size:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all var(--transition);
+}
+.header-btn:hover{color:var(--accent);border-color:var(--border-hover)}
+
+/* ─── MAIN LAYOUT ─── */
+.main{flex:1;display:flex;overflow:hidden;position:relative}
+
+/* ─── LEFT PANEL ─── */
+.panel{
+  width:var(--panel-w);
+  background:var(--panel-bg);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+  overflow:hidden;
+  transition:width var(--transition);
+  z-index:100;
+}
+.panel.collapsed{width:var(--panel-collapsed)}
+.panel.collapsed .panel-sections{opacity:0;pointer-events:none}
+.panel.collapsed .panel-section-header span,
+.panel.collapsed .panel-section-header .chevron,
+.panel.collapsed .panel-body,
+.panel.collapsed .panel-scroll-label{display:none}
+.panel.collapsed .panel-icon-strip{display:flex}
+.panel-icon-strip{display:none;flex-direction:column;align-items:center;padding-top:8px;gap:4px}
+.panel-icon-strip .strip-icon{
+  width:36px;height:36px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);font-size:16px;
+  border-radius:6px;cursor:pointer;
+  transition:all var(--transition);
+}
+.panel-icon-strip .strip-icon:hover{background:var(--accent-dim);color:var(--accent)}
+.panel-sections{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  transition:opacity var(--transition);
+  scrollbar-width:thin;
+  scrollbar-color:rgba(0,200,255,0.15) transparent;
+}
+.panel-sections::-webkit-scrollbar{width:4px}
+.panel-sections::-webkit-scrollbar-track{background:transparent}
+.panel-sections::-webkit-scrollbar-thumb{background:rgba(0,200,255,0.15);border-radius:2px}
+
+/* Accordion sections */
+.panel-section{border-bottom:1px solid var(--border)}
+.panel-section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;
+  font-size:11px;font-weight:600;
+  text-transform:uppercase;letter-spacing:0.8px;
+  color:var(--text2);cursor:pointer;user-select:none;
+  transition:color var(--transition);
+}
+.panel-section-header:hover{color:var(--text)}
+.chevron{
+  width:16px;height:16px;
+  transition:transform var(--transition);
+  display:flex;align-items:center;justify-content:center;
+}
+.chevron svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.panel-section.collapsed .chevron{transform:rotate(-90deg)}
+.panel-section.collapsed .panel-body{display:none}
+.panel-body{padding:4px 16px 16px}
+
+/* Controls */
+.ctrl-row{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:4px;
+}
+.ctrl-label{font-size:12px;color:var(--text2);line-height:1.4}
+.ctrl-value{
+  font-size:12px;color:var(--accent);
+  font-variant-numeric:tabular-nums;
+  min-width:44px;text-align:right;
+  font-weight:500;
+}
+.ctrl-group{margin-bottom:14px}
+.ctrl-group:last-child{margin-bottom:0}
+
+/* Toggle switches */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.toggle-row:last-child{margin-bottom:0}
+.toggle-vis{
+  width:24px;height:24px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text2);font-size:13px;
+  cursor:pointer;opacity:0.5;
+  transition:all var(--transition);
+  border-radius:4px;
+}
+.toggle-vis:hover{opacity:1;color:var(--accent)}
+.toggle-vis.hidden-vis{opacity:0.3}
+.toggle{
+  position:relative;width:36px;height:20px;
+  background:rgba(40,44,56,0.8);border-radius:10px;
+  cursor:pointer;flex-shrink:0;
+  transition:background var(--transition);
+  border:1px solid rgba(255,255,255,0.05);
+}
+.toggle.on{background:var(--accent);border-color:transparent}
+.toggle::after{
+  content:'';position:absolute;
+  width:14px;height:14px;background:#fff;
+  border-radius:50%;top:2px;left:3px;
+  transition:left var(--transition);
+  box-shadow:0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle.on::after{left:19px}
+.toggle-label{font-size:12px;color:var(--text);flex:1}
+
+/* Select dropdown */
+.ctrl-select{
+  width:100%;height:32px;
+  background:rgba(25,25,40,0.8);
+  border:1px solid var(--border);
+  border-radius:6px;color:var(--text);
+  font-size:12px;padding:0 10px;
+  font-family:inherit;
+  cursor:pointer;appearance:none;
+  -webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6' fill='none' stroke='%237a8a9a' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 10px center;
+  transition:border-color var(--transition);
+}
+.ctrl-select:hover,.ctrl-select:focus{border-color:var(--accent);outline:none}
+.ctrl-select option{background:var(--panel-bg-solid);color:var(--text)}
+
+/* Range sliders */
+input[type=range]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:2px;
+  background:rgba(40,44,56,0.8);
+  border-radius:1px;
+  margin:6px 0 2px;
+  outline:none;
+  cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;
+  background:var(--accent);
+  border-radius:50%;
+  cursor:pointer;
+  box-shadow:0 0 8px var(--accent-glow);
+  transition:box-shadow var(--transition);
+}
+input[type=range]::-webkit-slider-thumb:hover{
+  box-shadow:0 0 14px var(--accent-glow),0 0 4px var(--accent);
+}
+input[type=range]::-moz-range-thumb{
+  width:14px;height:14px;
+  background:var(--accent);
+  border:none;border-radius:50%;
+  cursor:pointer;
+  box-shadow:0 0 8px var(--accent-glow);
+}
+
+/* Color presets */
+.color-presets{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.color-circle{
+  width:24px;height:24px;
+  border-radius:50%;cursor:pointer;
+  border:2px solid transparent;
+  transition:all var(--transition);
+  position:relative;
+}
+.color-circle:hover{transform:scale(1.15)}
+.color-circle.active{
+  border-color:var(--accent);
+  box-shadow:0 0 8px var(--accent-glow);
+}
+
+/* Button */
+.ctrl-btn{
+  width:100%;height:34px;
+  background:var(--accent-dim);
+  border:1px solid rgba(0,200,255,0.2);
+  border-radius:6px;color:var(--accent);
+  font-size:12px;font-weight:500;
+  font-family:inherit;cursor:pointer;
+  transition:all var(--transition);
+  margin-top:8px;
+}
+.ctrl-btn:hover{background:rgba(0,200,255,0.18);border-color:rgba(0,200,255,0.35)}
+
+/* Quality presets */
+.preset-group{display:flex;gap:6px;margin-top:8px}
+.preset-btn{
+  flex:1;padding:7px 0;
+  font-size:11px;font-weight:600;
+  border:1px solid var(--border);
+  border-radius:6px;
+  background:transparent;color:var(--text2);
+  cursor:pointer;text-align:center;
+  font-family:inherit;
+  transition:all var(--transition);
+}
+.preset-btn:hover{border-color:var(--border-hover);color:var(--text)}
+.preset-btn.active{
+  border-color:var(--accent);
+  color:var(--accent);
+  background:var(--accent-dim);
+  box-shadow:0 0 8px rgba(0,200,255,0.08);
+}
+
+/* ─── CENTER CANVAS ─── */
+.canvas-wrap{
+  flex:1;position:relative;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+canvas#renderCanvas{
+  width:100%;height:100%;
+  display:block;
+}
+.canvas-hint{
+  position:absolute;
+  bottom:24px;left:50%;
+  transform:translateX(-50%);
+  font-size:12px;font-weight:400;
+  color:var(--text2);
+  background:rgba(10,10,15,0.7);
+  padding:8px 20px;
+  border-radius:20px;
+  border:1px solid var(--border);
+  pointer-events:none;
+  transition:opacity 1s ease;
+  white-space:nowrap;
+  backdrop-filter:blur(8px);
+}
+.canvas-hint.hidden{opacity:0}
+.canvas-select-overlay{
+  position:absolute;
+  pointer-events:none;
+  border:2px solid var(--accent);
+  border-radius:8px;
+  box-shadow:0 0 12px var(--accent-glow),inset 0 0 12px rgba(0,200,255,0.05);
+  display:none;
+  transition:all 200ms ease;
+}
+
+/* ─── BOTTOM STATUS BAR ─── */
+.bottombar{
+  height:var(--bottom-h);
+  background:var(--bottom-bg);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:0 20px;gap:20px;
+  flex-shrink:0;z-index:200;
+}
+.bb-left{display:flex;align-items:center;gap:12px}
+.bb-center{flex:1;display:flex;align-items:center;gap:12px}
+.bb-right{display:flex;align-items:center;gap:16px}
+.bb-sep{width:1px;height:24px;background:var(--border)}
+
+/* Progress ring */
+.progress-ring{
+  position:relative;
+  width:32px;height:32px;
+  flex-shrink:0;
+}
+.progress-ring svg{transform:rotate(-90deg)}
+.progress-ring-track{
+  fill:none;
+  stroke:rgba(40,44,56,0.6);
+  stroke-width:3;
+}
+.progress-ring-fill{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:3;
+  stroke-linecap:round;
+  stroke-dasharray:81.68;
+  stroke-dashoffset:81.68;
+  transition:stroke-dashoffset 0.3s ease;
+  filter:drop-shadow(0 0 3px var(--accent-glow));
+}
+.progress-ring-text{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  font-size:8px;font-weight:700;
+  color:var(--accent);
+  font-variant-numeric:tabular-nums;
+}
+
+/* Sample bar */
+.sample-wrap{flex:1;display:flex;align-items:center;gap:10px}
+.sample-label{font-size:11px;color:var(--text2);white-space:nowrap;min-width:70px}
+.sample-bar{
+  flex:1;height:4px;
+  background:rgba(40,44,56,0.6);
+  border-radius:2px;overflow:hidden;
+}
+.sample-fill{
+  height:100%;width:0%;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--accent),var(--success));
+  transition:width 0.3s ease;
+  box-shadow:0 0 6px var(--accent-glow);
+}
+
+/* Stats */
+.bb-stat{display:flex;align-items:center;gap:5px}
+.bb-stat-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px}
+.bb-stat-value{
+  font-size:12px;font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.bb-stat-value.fps-val{color:var(--success)}
+.bb-stat-value.res-val{color:var(--text)}
+.bb-stat-value.mem-val{color:#ffd740}
+
+/* ─── MOBILE DRAWER OVERLAY ─── */
+.drawer-overlay{
+  display:none;position:fixed;
+  top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.5);
+  z-index:99;
+  opacity:0;transition:opacity var(--transition);
+}
+.drawer-overlay.visible{opacity:1}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:1024px){
+  .panel{width:var(--panel-collapsed)}
+  .panel .panel-sections{opacity:0;pointer-events:none}
+  .panel .panel-section-header span,
+  .panel .panel-section-header .chevron,
+  .panel .panel-body,
+  .panel .panel-scroll-label{display:none}
+  .panel .panel-icon-strip{display:flex}
+  .panel.expanded{width:var(--panel-w)}
+  .panel.expanded .panel-sections{opacity:1;pointer-events:auto}
+  .panel.expanded .panel-section-header span,
+  .panel.expanded .panel-section-header .chevron,
+  .panel.expanded .panel-body{display:flex}
+  .panel.expanded .panel-body{display:block}
+  .panel.expanded .panel-icon-strip{display:none}
+}
+@media(max-width:768px){
+  .panel{
+    position:fixed;
+    top:var(--header-h);
+    left:0;bottom:var(--bottom-h);
+    width:280px;
+    transform:translateX(-100%);
+    transition:transform var(--transition),width 0ms;
+    z-index:150;
+    box-shadow:4px 0 30px rgba(0,0,0,0.5);
+    background:var(--panel-bg-solid);
+  }
+  .panel.mobile-open{
+    transform:translateX(0);
+    width:280px;
+  }
+  .panel.mobile-open .panel-sections{opacity:1;pointer-events:auto}
+  .panel.mobile-open .panel-section-header span,
+  .panel.mobile-open .panel-section-header .chevron,
+  .panel.mobile-open .panel-body{display:flex}
+  .panel.mobile-open .panel-body{display:block}
+  .panel.mobile-open .panel-icon-strip{display:none}
+  .panel .panel-icon-strip{display:none}
+  .drawer-overlay.active{display:block}
+  .bottombar{gap:10px;padding:0 10px}
+  .bb-sep{display:none}
+  .bb-stat-label{display:none}
+  .sample-label{display:none}
+  .progress-ring{width:28px;height:28px}
+  .header-fps{font-size:11px;padding:3px 8px}
+}
+
+/* Scrollbar global */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(0,200,255,0.1);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,200,255,0.2)}
+</style>
+</head>
+<body>
+
+<!-- ═══════ HEADER ═══════ -->
+<div class="header">
+  <div class="header-left">
+    <button class="header-toggle" id="panelToggle" title="Toggle Panel">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/>
+      </svg>
+    </button>
+    <div class="header-title"><span>Path</span> Tracer</div>
+  </div>
+  <div class="header-right">
+    <div class="header-fps" id="headerFps">60 FPS</div>
+    <button class="header-btn" id="fullscreenBtn" title="Fullscreen">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1,5 1,1 5,1"/><polyline points="9,1 13,1 13,5"/><polyline points="13,9 13,13 9,13"/><polyline points="5,13 1,13 1,9"/>
+      </svg>
+    </button>
+    <button class="header-btn" id="helpBtn" title="Help">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <circle cx="7" cy="7" r="6"/><path d="M5 5.5a2 2 0 1 1 2.5 1.9c-.5.2-.5.6-.5 1.1"/><circle cx="7" cy="11" r="0.3" fill="currentColor"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════ MAIN ═══════ -->
+<div class="main">
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+
+  <!-- LEFT PANEL -->
+  <aside class="panel" id="sidePanel">
+    <div class="panel-icon-strip">
+      <div class="strip-icon" title="场景对象">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>
+        </svg>
+      </div>
+      <div class="strip-icon" title="材质属性">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="8" cy="8" r="5"/><path d="M5 8h6"/>
+        </svg>
+      </div>
+      <div class="strip-icon" title="相机控制">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1 4l4-3h6l4 3v8l-4 3H5L1 12z"/>
+        </svg>
+      </div>
+      <div class="strip-icon" title="渲染设置">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5L13 13M3 13l1.5-1.5M11.5 4.5L13 3"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="panel-sections">
+      <!-- Scene Objects -->
+      <div class="panel-section">
+        <div class="panel-section-header" onclick="toggleSection(this)">
+          <span>场景对象</span>
+          <div class="chevron"><svg viewBox="0 0 10 10"><polyline points="2,3 5,7 8,3"/></svg></div>
+        </div>
+        <div class="panel-body">
+          <div class="toggle-row">
+            <div class="toggle-vis" onclick="toggleVis(this)" title="Toggle visibility">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 7s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z"/><circle cx="7" cy="7" r="2"/></svg>
+            </div>
+            <div class="toggle on" onclick="toggleSwitch(this)"></div>
+            <span class="toggle-label">房间 (Room)</span>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-vis" onclick="toggleVis(this)" title="Toggle visibility">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 7s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z"/><circle cx="7" cy="7" r="2"/></svg>
+            </div>
+            <div class="toggle on" onclick="toggleSwitch(this)"></div>
+            <span class="toggle-label">钻石 (Diamond)</span>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-vis" onclick="toggleVis(this)" title="Toggle visibility">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 7s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z"/><circle cx="7" cy="7" r="2"/></svg>
+            </div>
+            <div class="toggle on" onclick="toggleSwitch(this)"></div>
+            <span class="toggle-label">灯光 (Light)</span>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-vis" onclick="toggleVis(this)" title="Toggle visibility">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M1 7s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z"/><circle cx="7" cy="7" r="2"/></svg>
+            </div>
+            <div class="toggle on" onclick="toggleSwitch(this)"></div>
+            <span class="toggle-label">球体阵列 (Sphere Array)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Material Properties -->
+      <div class="panel-section">
+        <div class="panel-section-header" onclick="toggleSection(this)">
+          <span>材质属性</span>
+          <div class="chevron"><svg viewBox="0 0 10 10"><polyline points="2,3 5,7 8,3"/></svg></div>
+        </div>
+        <div class="panel-body">
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">材质类型</span></div>
+            <select class="ctrl-select">
+              <option>漫反射 (Diffuse)</option>
+              <option>金属 (Metal)</option>
+              <option selected>玻璃 (Glass)</option>
+              <option>钻石 (Diamond)</option>
+            </select>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">粗糙度</span><span class="ctrl-value" id="valRoughness">0.20</span></div>
+            <input type="range" min="0" max="100" value="20" data-target="valRoughness" data-format="0.00">
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">金属度</span><span class="ctrl-value" id="valMetalness">0.50</span></div>
+            <input type="range" min="0" max="100" value="50" data-target="valMetalness" data-format="0.00">
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">IOR</span><span class="ctrl-value" id="valIOR">1.50</span></div>
+            <input type="range" min="100" max="250" value="150" data-target="valIOR" data-format="0.0">
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">颜色</span></div>
+            <div class="color-presets">
+              <div class="color-circle active" style="background:#e0e8f0" onclick="pickColor(this)"></div>
+              <div class="color-circle" style="background:#ff3366" onclick="pickColor(this)"></div>
+              <div class="color-circle" style="background:#00c8ff" onclick="pickColor(this)"></div>
+              <div class="color-circle" style="background:#00ff88" onclick="pickColor(this)"></div>
+              <div class="color-circle" style="background:#ffd740" onclick="pickColor(this)"></div>
+              <div class="color-circle" style="background:#a855f7" onclick="pickColor(this)"></div>
+              <div class="color-circle" style="background:#ff8c00" onclick="pickColor(this)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="panel-section">
+        <div class="panel-section-header" onclick="toggleSection(this)">
+          <span>相机控制</span>
+          <div class="chevron"><svg viewBox="0 0 10 10"><polyline points="2,3 5,7 8,3"/></svg></div>
+        </div>
+        <div class="panel-body">
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">FOV</span><span class="ctrl-value" id="valFOV">60</span></div>
+            <input type="range" min="30" max="120" value="60" data-target="valFOV" data-format="int">
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">焦距</span><span class="ctrl-value" id="valFocal">2.00</span></div>
+            <input type="range" min="10" max="500" value="200" data-target="valFocal" data-format="0.00">
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">焦点距离</span><span class="ctrl-value" id="valFocusDist">5.00</span></div>
+            <input type="range" min="50" max="2000" value="500" data-target="valFocusDist" data-format="0.00">
+          </div>
+          <button class="ctrl-btn" onclick="resetCamera()">重置相机</button>
+        </div>
+      </div>
+
+      <!-- Render Settings -->
+      <div class="panel-section">
+        <div class="panel-section-header" onclick="toggleSection(this)">
+          <span>渲染设置</span>
+          <div class="chevron"><svg viewBox="0 0 10 10"><polyline points="2,3 5,7 8,3"/></svg></div>
+        </div>
+        <div class="panel-body">
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">质量预设</span></div>
+            <div class="preset-group">
+              <button class="preset-btn" onclick="setPreset(this)">快速</button>
+              <button class="preset-btn active" onclick="setPreset(this)">均衡</button>
+              <button class="preset-btn" onclick="setPreset(this)">高质量</button>
+            </div>
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">弹射次数</span><span class="ctrl-value" id="valBounces">5</span></div>
+            <input type="range" min="1" max="10" value="5" data-target="valBounces" data-format="int">
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">采样速度</span><span class="ctrl-value" id="valSPP">4</span></div>
+            <input type="range" min="1" max="8" value="4" data-target="valSPP" data-format="int">
+          </div>
+          <div class="ctrl-group">
+            <div class="ctrl-row"><span class="ctrl-label">曝光</span><span class="ctrl-value" id="valExposure">1.00</span></div>
+            <input type="range" min="-200" max="300" value="100" data-target="valExposure" data-format="0.00">
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER CANVAS -->
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="renderCanvas"></canvas>
+    <div class="canvas-hint" id="canvasHint">拖拽旋转 · 滚轮缩放</div>
+    <div class="canvas-select-overlay" id="selectOverlay"></div>
+  </div>
+</div>
+
+<!-- ═══════ BOTTOM STATUS BAR ═══════ -->
+<div class="bottombar">
+  <div class="bb-left">
+    <div class="progress-ring" id="progressRing">
+      <svg width="32" height="32" viewBox="0 0 32 32">
+        <circle class="progress-ring-track" cx="16" cy="16" r="13"/>
+        <circle class="progress-ring-fill" id="ringFill" cx="16" cy="16" r="13"/>
+      </svg>
+      <div class="progress-ring-text" id="ringText">0%</div>
+    </div>
+    <div class="sample-wrap">
+      <span class="sample-label" id="sampleLabel">采样: 0/1024</span>
+      <div class="sample-bar">
+        <div class="sample-fill" id="sampleFill"></div>
+      </div>
+    </div>
+  </div>
+  <div class="bb-sep"></div>
+  <div class="bb-right">
+    <div class="bb-stat">
+      <span class="bb-stat-label">FPS</span>
+      <span class="bb-stat-value fps-val" id="fpsValue">60</span>
+    </div>
+    <div class="bb-stat">
+      <span class="bb-stat-label">分辨率</span>
+      <span class="bb-stat-value res-val" id="resValue">1920x1080</span>
+    </div>
+    <div class="bb-stat">
+      <span class="bb-stat-label">内存</span>
+      <span class="bb-stat-value mem-val" id="memValue">128 MB</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── Panel toggle ─── */
+const panel = document.getElementById('sidePanel');
+const panelToggle = document.getElementById('panelToggle');
+const drawerOverlay = document.getElementById('drawerOverlay');
+
+function isMobile(){return window.innerWidth<=768}
+function isTablet(){return window.innerWidth>768&&window.innerWidth<=1024}
+
+panelToggle.addEventListener('click',()=>{
+  if(isMobile()){
+    panel.classList.toggle('mobile-open');
+    drawerOverlay.classList.toggle('active');
+    requestAnimationFrame(()=>drawerOverlay.classList.toggle('visible'));
+  }else{
+    panel.classList.toggle('collapsed');
+    if(isTablet()) panel.classList.toggle('expanded');
+  }
+});
+drawerOverlay.addEventListener('click',()=>{
+  panel.classList.remove('mobile-open');
+  drawerOverlay.classList.remove('visible');
+  setTimeout(()=>drawerOverlay.classList.remove('active'),300);
+});
+
+/* Icon strip click expands */
+document.querySelectorAll('.strip-icon').forEach(icon=>{
+  icon.addEventListener('click',()=>{
+    if(isTablet()){
+      panel.classList.add('expanded');
+      panel.classList.remove('collapsed');
+    }else if(!isMobile()){
+      panel.classList.remove('collapsed');
+    }
+  });
+});
+
+/* ─── Accordion ─── */
+function toggleSection(header){
+  header.parentElement.classList.toggle('collapsed');
+}
+
+/* ─── Toggle switch ─── */
+function toggleSwitch(el){el.classList.toggle('on')}
+
+/* ─── Visibility toggle ─── */
+function toggleVis(el){el.classList.toggle('hidden-vis')}
+
+/* ─── Color picker ─── */
+function pickColor(el){
+  el.parentElement.querySelectorAll('.color-circle').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ─── Quality preset ─── */
+function setPreset(el){
+  el.parentElement.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ─── Reset camera ─── */
+function resetCamera(){
+  const btn=document.querySelector('.ctrl-btn');
+  btn.style.background='rgba(0,255,136,0.15)';
+  btn.style.borderColor='rgba(0,255,136,0.3)';
+  btn.style.color='#00ff88';
+  btn.textContent='已重置';
+  setTimeout(()=>{
+    btn.style.background='';
+    btn.style.borderColor='';
+    btn.style.color='';
+    btn.textContent='重置相机';
+  },1200);
+}
+
+/* ─── Slider value binding ─── */
+document.querySelectorAll('input[type=range]').forEach(slider=>{
+  const targetId=slider.dataset.target;
+  const format=slider.dataset.format;
+  if(!targetId)return;
+  const display=document.getElementById(targetId);
+  if(!display)return;
+  function update(){
+    const v=parseFloat(slider.value);
+    if(format==='int') display.textContent=Math.round(v);
+    else if(format==='0.0') display.textContent=(v/100).toFixed(1);
+    else if(format==='0.00') display.textContent=(v/100).toFixed(2);
+    else display.textContent=v;
+  }
+  update();
+  slider.addEventListener('input',update);
+});
+
+/* ─── Fullscreen ─── */
+document.getElementById('fullscreenBtn').addEventListener('click',()=>{
+  if(!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+
+/* ─── Canvas Scene Drawing ─── */
+const canvas=document.getElementById('renderCanvas');
+const ctx=canvas.getContext('2d');
+let cW,cH;
+
+function resizeCanvas(){
+  const rect=canvas.parentElement.getBoundingClientRect();
+  canvas.width=rect.width*devicePixelRatio;
+  canvas.height=rect.height*devicePixelRatio;
+  cW=canvas.width;cH=canvas.height;
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  drawScene();
+}
+window.addEventListener('resize',resizeCanvas);
+
+function drawScene(){
+  const w=cW/devicePixelRatio;
+  const h=cH/devicePixelRatio;
+  ctx.save();
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+
+  // Background gradient
+  const bgGrad=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*0.7);
+  bgGrad.addColorStop(0,'#141520');
+  bgGrad.addColorStop(1,'#0a0a0f');
+  ctx.fillStyle=bgGrad;
+  ctx.fillRect(0,0,w,h);
+
+  // Back wall
+  const wallL=w*0.15,wallR=w*0.85,wallT=h*0.12,wallB=h*0.62;
+  const wallGrad=ctx.createLinearGradient(wallL,wallT,wallL,wallB);
+  wallGrad.addColorStop(0,'#1a1b28');
+  wallGrad.addColorStop(1,'#0f1018');
+  ctx.fillStyle=wallGrad;
+  ctx.beginPath();
+  ctx.moveTo(wallL,wallT);ctx.lineTo(wallR,wallT);ctx.lineTo(wallR,wallB);ctx.lineTo(wallL,wallB);
+  ctx.closePath();ctx.fill();
+
+  // Wall edge lines
+  ctx.strokeStyle='rgba(0,200,255,0.06)';
+  ctx.lineWidth=1;
+  ctx.stroke();
+
+  // Floor (trapezoid)
+  const floorGrad=ctx.createLinearGradient(0,wallB,0,h*0.92);
+  floorGrad.addColorStop(0,'#181924');
+  floorGrad.addColorStop(1,'#0d0e15');
+  ctx.fillStyle=floorGrad;
+  ctx.beginPath();
+  ctx.moveTo(wallL,wallB);
+  ctx.lineTo(wallR,wallB);
+  ctx.lineTo(w*0.95,h*0.92);
+  ctx.lineTo(w*0.05,h*0.92);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle='rgba(0,200,255,0.04)';
+  ctx.stroke();
+
+  // Floor grid lines
+  ctx.strokeStyle='rgba(0,200,255,0.03)';
+  ctx.lineWidth=0.5;
+  for(let i=1;i<=6;i++){
+    const t=i/7;
+    const y=wallB+(h*0.92-wallB)*t;
+    const xL=wallL+(w*0.05-wallL)*t;
+    const xR=wallR+(w*0.95-wallR)*t;
+    ctx.beginPath();ctx.moveTo(xL,y);ctx.lineTo(xR,y);ctx.stroke();
+  }
+  for(let i=0;i<=8;i++){
+    const t=i/8;
+    const topX=wallL+(wallR-wallL)*t;
+    const botX=w*0.05+(w*0.95-w*0.05)*t;
+    ctx.beginPath();ctx.moveTo(topX,wallB);ctx.lineTo(botX,h*0.92);ctx.stroke();
+  }
+
+  // Light source indicator
+  const lightX=w*0.5,lightY=h*0.06;
+  const lightGrad=ctx.createRadialGradient(lightX,lightY,0,lightX,lightY,50);
+  lightGrad.addColorStop(0,'rgba(255,240,200,0.9)');
+  lightGrad.addColorStop(0.3,'rgba(255,220,150,0.4)');
+  lightGrad.addColorStop(1,'rgba(255,200,100,0)');
+  ctx.fillStyle=lightGrad;
+  ctx.beginPath();ctx.arc(lightX,lightY,50,0,Math.PI*2);ctx.fill();
+
+  // Light rays
+  ctx.strokeStyle='rgba(255,220,150,0.08)';
+  ctx.lineWidth=1;
+  for(let i=0;i<8;i++){
+    const angle=(Math.PI*2/8)*i+Date.now()*0.0003;
+    const len=35+Math.sin(Date.now()*0.002+i)*8;
+    ctx.beginPath();
+    ctx.moveTo(lightX+Math.cos(angle)*12,lightY+Math.sin(angle)*12);
+    ctx.lineTo(lightX+Math.cos(angle)*len,lightY+Math.sin(angle)*len);
+    ctx.stroke();
+  }
+  // Light center
+  ctx.fillStyle='rgba(255,240,200,0.95)';
+  ctx.beginPath();ctx.arc(lightX,lightY,8,0,Math.PI*2);ctx.fill();
+
+  // ─── Spheres ───
+  drawSphere(ctx,w*0.32,h*0.48,38,'#ff3366','#cc1144','rgba(255,51,102,0.08)');
+  drawSphere(ctx,w*0.52,h*0.42,45,'#00c8ff','#0090cc','rgba(0,200,255,0.08)');
+  drawSphere(ctx,w*0.7,h*0.5,32,'#00ff88','#00cc66','rgba(0,255,136,0.08)');
+
+  // Diamond (octahedron shape)
+  drawDiamond(ctx,w*0.42,h*0.55,28);
+
+  // Shadow on floor under spheres
+  ctx.fillStyle='rgba(0,0,0,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(w*0.32,h*0.64,30,6,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(w*0.52,h*0.6,38,7,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(w*0.7,h*0.62,26,5,0,0,Math.PI*2);
+  ctx.fill();
+
+  // Ambient glow from spheres
+  const glowR=ctx.createRadialGradient(w*0.52,h*0.42,0,w*0.52,h*0.42,120);
+  glowR.addColorStop(0,'rgba(0,200,255,0.04)');
+  glowR.addColorStop(1,'rgba(0,200,255,0)');
+  ctx.fillStyle=glowR;
+  ctx.fillRect(0,0,w,h);
+
+  const glowG=ctx.createRadialGradient(w*0.7,h*0.5,0,w*0.7,h*0.5,100);
+  glowG.addColorStop(0,'rgba(0,255,136,0.03)');
+  glowG.addColorStop(1,'rgba(0,255,136,0)');
+  ctx.fillStyle=glowG;
+  ctx.fillRect(0,0,w,h);
+
+  ctx.restore();
+}
+
+function drawSphere(ctx,x,y,r,light,dark,glowColor){
+  // Shadow
+  const shadowGrad=ctx.createRadialGradient(x+2,y+3,0,x+2,y+3,r*1.2);
+  shadowGrad.addColorStop(0,'rgba(0,0,0,0.3)');
+  shadowGrad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=shadowGrad;
+  ctx.beginPath();ctx.arc(x+2,y+3,r*1.2,0,Math.PI*2);ctx.fill();
+
+  // Body gradient
+  const grad=ctx.createRadialGradient(x-r*0.3,y-r*0.35,0,x,y,r);
+  grad.addColorStop(0,light);
+  grad.addColorStop(0.7,dark);
+  grad.addColorStop(1,'rgba(0,0,0,0.6)');
+  ctx.fillStyle=grad;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+
+  // Highlight
+  const hlGrad=ctx.createRadialGradient(x-r*0.25,y-r*0.3,0,x-r*0.25,y-r*0.3,r*0.5);
+  hlGrad.addColorStop(0,'rgba(255,255,255,0.6)');
+  hlGrad.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=hlGrad;
+  ctx.beginPath();ctx.arc(x-r*0.25,y-r*0.3,r*0.45,0,Math.PI*2);ctx.fill();
+
+  // Rim light
+  ctx.strokeStyle='rgba(255,255,255,0.08)';
+  ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(x,y,r-0.5,0,Math.PI*2);ctx.stroke();
+
+  // Glow
+  const gGrad=ctx.createRadialGradient(x,y,r*0.8,x,y,r*2);
+  gGrad.addColorStop(0,glowColor);
+  gGrad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=gGrad;
+  ctx.beginPath();ctx.arc(x,y,r*2,0,Math.PI*2);ctx.fill();
+}
+
+function drawDiamond(ctx,x,y,size){
+  // Diamond octahedron top
+  const grad=ctx.createLinearGradient(x-size,y,x+size,y);
+  grad.addColorStop(0,'rgba(180,220,255,0.6)');
+  grad.addColorStop(0.3,'rgba(255,255,255,0.9)');
+  grad.addColorStop(0.5,'rgba(140,200,255,0.7)');
+  grad.addColorStop(0.7,'rgba(255,255,255,0.85)');
+  grad.addColorStop(1,'rgba(160,210,255,0.5)');
+  ctx.fillStyle=grad;
+
+  // Top half
+  ctx.beginPath();
+  ctx.moveTo(x,y-size);
+  ctx.lineTo(x+size*0.7,y);
+  ctx.lineTo(x,y+size*0.2);
+  ctx.lineTo(x-size*0.7,y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bottom half (darker)
+  const gradB=ctx.createLinearGradient(x-size,y,x+size,y);
+  gradB.addColorStop(0,'rgba(100,150,200,0.4)');
+  gradB.addColorStop(0.5,'rgba(80,130,180,0.5)');
+  gradB.addColorStop(1,'rgba(100,150,200,0.3)');
+  ctx.fillStyle=gradB;
+  ctx.beginPath();
+  ctx.moveTo(x-size*0.7,y);
+  ctx.lineTo(x,y+size*0.2);
+  ctx.lineTo(x+size*0.7,y);
+  ctx.lineTo(x,y+size*1.0);
+  ctx.closePath();
+  ctx.fill();
+
+  // Facet lines
+  ctx.strokeStyle='rgba(200,230,255,0.15)';
+  ctx.lineWidth=0.5;
+  ctx.beginPath();
+  ctx.moveTo(x,y-size);ctx.lineTo(x,y+size*0.2);
+  ctx.moveTo(x-size*0.7,y);ctx.lineTo(x+size*0.7,y);
+  ctx.moveTo(x,y+size*0.2);ctx.lineTo(x,y+size*1.0);
+  ctx.stroke();
+
+  // Sparkle
+  const spk=ctx.createRadialGradient(x,y-size*0.2,0,x,y-size*0.2,size*0.8);
+  spk.addColorStop(0,'rgba(255,255,255,0.3)');
+  spk.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=spk;
+  ctx.beginPath();ctx.arc(x,y-size*0.2,size*0.8,0,Math.PI*2);ctx.fill();
+}
+
+/* ─── Canvas click for selection ─── */
+canvas.addEventListener('click',(e)=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left;
+  const my=e.clientY-rect.top;
+  const w=rect.width,h=rect.height;
+
+  // Check sphere hit areas
+  const spheres=[
+    {x:w*0.32,y:h*0.48,r:38,name:'Red Sphere'},
+    {x:w*0.52,y:h*0.42,r:45,name:'Blue Sphere'},
+    {x:w*0.7,y:h*0.5,r:32,name:'Green Sphere'},
+    {x:w*0.42,y:h*0.55,r:28,name:'Diamond'}
+  ];
+
+  const overlay=document.getElementById('selectOverlay');
+  let hit=false;
+  for(const s of spheres){
+    const dx=mx-s.x,dy=my-s.y;
+    if(dx*dx+dy*dy<s.r*s.r*1.5){
+      const pad=8;
+      overlay.style.display='block';
+      overlay.style.left=(s.x-s.r-pad)+'px';
+      overlay.style.top=(s.y-s.r-pad)+'px';
+      overlay.style.width=(s.r*2+pad*2)+'px';
+      overlay.style.height=(s.r*2+pad*2)+'px';
+      hit=true;break;
+    }
+  }
+  if(!hit) overlay.style.display='none';
+});
+
+/* ─── Hint fade out ─── */
+setTimeout(()=>{
+  document.getElementById('canvasHint').classList.add('hidden');
+},3000);
+
+/* ─── Animation loop: progress bar + FPS ─── */
+const totalSamples=1024;
+let progress=0;
+let startTime=performance.now();
+const ringCircumference=2*Math.PI*13; // ~81.68
+
+function animLoop(){
+  const now=performance.now();
+  const elapsed=(now-startTime)/1000;
+  progress=(elapsed/10)*100; // 10s full cycle
+  if(progress>=100){
+    progress=0;
+    startTime=now;
+  }
+
+  // Update ring
+  const pct=progress/100;
+  const offset=ringCircumference*(1-pct);
+  document.getElementById('ringFill').style.strokeDashoffset=offset;
+  document.getElementById('ringText').textContent=Math.floor(progress)+'%';
+
+  // Update sample bar
+  const currentSample=Math.floor(pct*totalSamples);
+  document.getElementById('sampleLabel').textContent='采样: '+currentSample+'/'+totalSamples;
+  document.getElementById('sampleFill').style.width=progress+'%';
+
+  // Update FPS (simulate)
+  const fps=55+Math.random()*10|0;
+  document.getElementById('fpsValue').textContent=fps;
+  document.getElementById('headerFps').textContent=fps+' FPS';
+
+  // Update resolution
+  const rW=canvas.parentElement.clientWidth;
+  const rH=canvas.parentElement.clientHeight;
+  document.getElementById('resValue').textContent=rW+'x'+rH;
+
+  // Update memory (simulate fluctuation)
+  const mem=120+Math.random()*20|0;
+  document.getElementById('memValue').textContent=mem+' MB';
+
+  // Light ray animation redraw (subtle)
+  drawScene();
+
+  requestAnimationFrame(animLoop);
+}
+
+resizeCanvas();
+requestAnimationFrame(animLoop);
+</script>
+</body>
+</html>

@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 1 - Card Gallery Layout</title>
+<style>
+@font-face {
+  font-family: "Cormorant";
+  src: url("https://fonts.gstatic.com/s/cormorantgaramond/v16/co3YmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2") format("woff2");
+  font-weight: 500 700;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root {
+  --ink: #10151c;
+  --mist: #eef4fb;
+  --warm: #f2d9ad;
+  --rose: #f0a6b4;
+  --green: #81a36c;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: #0e1117;
+  color: #e0e6ed;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Ambient Background ── */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(56, 120, 200, 0.12), transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(120, 60, 180, 0.10), transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(20, 30, 48, 1), transparent 100%);
+}
+
+.ambient-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,0.03) 1px, transparent 0);
+  background-size: 32px 32px;
+}
+
+/* ── Page Header ── */
+.page-header {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 48px 24px 24px;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeUp 0.8s var(--ease-smooth) 0.2s forwards;
+}
+
+.page-header h1 {
+  font-family: "Cormorant", Georgia, serif;
+  font-size: clamp(28px, 5vw, 48px);
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.page-header p {
+  font-size: clamp(13px, 1.8vw, 16px);
+  color: rgba(255,255,255,0.45);
+  max-width: 500px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* ── Category Tabs ── */
+.category-tabs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 24px 32px;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp 0.8s var(--ease-smooth) 0.4s forwards;
+}
+
+.tab-btn {
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 100px;
+  padding: 8px 20px;
+  background: rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.55);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s var(--ease-smooth);
+  letter-spacing: 0.02em;
+}
+
+.tab-btn:hover {
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.8);
+  border-color: rgba(255,255,255,0.2);
+}
+
+.tab-btn.active {
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+  border-color: rgba(255,255,255,0.3);
+}
+
+/* ── Card Gallery (Staggered Masonry) ── */
+.gallery {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  padding: 0 24px 60px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.gallery .card-wrapper:nth-child(2) {
+  margin-top: 48px;
+}
+
+.gallery .card-wrapper:nth-child(3) {
+  margin-top: 24px;
+}
+
+/* ── Card Wrapper ── */
+.card-wrapper {
+  position: relative;
+  perspective: 1400px;
+  perspective-origin: 50% 44%;
+  opacity: 0;
+  transform: translateY(40px) scale(0.95);
+  transition: transform 0.4s var(--ease-smooth), opacity 0.4s var(--ease-smooth);
+}
+
+.card-wrapper.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Gallery dim effect */
+.gallery.has-focus .card-wrapper:not(.is-focused) {
+  filter: brightness(0.5) blur(2px);
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+.card-wrapper.is-focused {
+  z-index: 10;
+}
+
+/* ── Card Scene ── */
+.card-scene {
+  --mx: 0; --my: 0; --rx: 0deg; --ry: 0deg;
+  position: relative;
+  border-radius: 16px;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.card-scene:focus-visible {
+  outline: 2px solid rgba(120, 180, 255, 0.7);
+  outline-offset: 4px;
+}
+
+/* ── Card Glow ── */
+.card-glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: 18px;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-smooth);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.tone-alpine .card-glow {
+  background: conic-gradient(from 0deg, rgba(80,160,255,0.4), rgba(120,200,255,0.2), rgba(80,160,255,0.4));
+  filter: blur(20px);
+}
+
+.tone-dark .card-glow {
+  background: conic-gradient(from 0deg, rgba(140,80,255,0.4), rgba(180,120,255,0.2), rgba(140,80,255,0.4));
+  filter: blur(20px);
+}
+
+.tone-forest .card-glow {
+  background: conic-gradient(from 0deg, rgba(80,200,120,0.4), rgba(120,255,160,0.2), rgba(80,200,120,0.4));
+  filter: blur(20px);
+}
+
+.card-scene:hover .card-glow {
+  opacity: 1;
+}
+
+/* ── Card Tilter ── */
+.card-tilter {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 547 / 756;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 160ms var(--ease-smooth);
+  border-radius: 14px;
+}
+
+/* ── Card Face ── */
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  box-shadow:
+    0 4px 8px rgba(0,0,0,0.2),
+    0 20px 40px rgba(0,0,0,0.3),
+    0 0 0 1px rgba(255,255,255,0.08);
+  transform: translateZ(0);
+}
+
+/* ── Image Layer ── */
+.card-image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.card-image .img-placeholder {
+  position: absolute;
+  inset: -20%;
+  width: 140%;
+  height: 140%;
+  transition: transform 160ms var(--ease-smooth);
+}
+
+.tone-alpine .img-placeholder {
+  background:
+    linear-gradient(135deg, #1a3a5c 0%, #2a5a8c 30%, #4a8abc 60%, #1a3a5c 100%);
+}
+
+.tone-dark .img-placeholder {
+  background:
+    linear-gradient(135deg, #0a0a1a 0%, #1a1040 30%, #2a1a5a 60%, #0a0a1a 100%);
+}
+
+.tone-forest .img-placeholder {
+  background:
+    linear-gradient(135deg, #0a2a1a 0%, #1a4a2a 30%, #2a6a3a 60%, #0a2a1a 100%);
+}
+
+/* Animated gradient shapes */
+.img-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(255,255,255,0.15) 0%, transparent 40%),
+    radial-gradient(circle at 70% 60%, rgba(255,255,255,0.1) 0%, transparent 35%);
+}
+
+.img-placeholder::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at calc(50% + var(--mx) * 30%) calc(40% + var(--my) * 20%), rgba(255,255,255,0.2), transparent 50%);
+  mix-blend-mode: overlay;
+}
+
+/* ── Paper Texture ── */
+.paper-texture {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.04) 0 1px, transparent 1px 3px);
+  opacity: 0.6;
+  transform: translateZ(12px);
+  pointer-events: none;
+}
+
+/* ── Foil Effect ── */
+.card-foil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: translateZ(22px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.tone-alpine .card-foil {
+  background:
+    linear-gradient(calc(112deg + var(--mx) * 20deg), transparent 20%, rgba(137,234,255,0.25) 35%, rgba(255,160,211,0.3) 45%, transparent 60%),
+    radial-gradient(circle at calc(60% + var(--mx) * 25%) calc(25% + var(--my) * 20%), rgba(255,246,141,0.35), transparent 30%);
+}
+
+.tone-dark .card-foil {
+  background:
+    linear-gradient(calc(128deg + var(--mx) * 20deg), transparent 20%, rgba(96,170,255,0.25) 35%, rgba(166,97,255,0.3) 45%, transparent 60%),
+    radial-gradient(circle at calc(60% + var(--mx) * 25%) calc(25% + var(--my) * 20%), rgba(202,226,255,0.35), transparent 30%);
+}
+
+.tone-forest .card-foil {
+  background:
+    linear-gradient(calc(104deg + var(--mx) * 20deg), transparent 20%, rgba(72,234,151,0.25) 35%, rgba(218,255,134,0.3) 45%, transparent 60%),
+    radial-gradient(circle at calc(60% + var(--mx) * 25%) calc(25% + var(--my) * 20%), rgba(154,255,205,0.35), transparent 30%);
+}
+
+.card-scene:hover .card-foil {
+  opacity: 0.7;
+}
+
+/* ── Border Frame ── */
+.card-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: translateZ(24px);
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.02));
+  box-shadow:
+    inset 0 0 0 3% rgba(255,255,255,0.2),
+    inset 0 0 0 calc(3% + 1px) rgba(255,255,255,0.08);
+}
+
+/* ── Copy Layer ── */
+.card-copy {
+  position: absolute;
+  left: 12%; right: 12%; bottom: 16%;
+  padding: 8% 6%;
+  border-radius: 12px;
+  text-align: center;
+  color: #fff;
+  background: rgba(0,0,0,0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transform: translate3d(calc(var(--mx) * 6px), calc(var(--my) * 4px), 34px);
+  transition: transform 160ms var(--ease-smooth);
+}
+
+.card-copy .eyebrow {
+  font-size: clamp(7px, 1.8vw, 10px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 6px;
+}
+
+.card-copy h2 {
+  font-family: "Cormorant", Georgia, serif;
+  font-size: clamp(20px, 4vw, 32px);
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 8px;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+
+.card-copy .subtitle {
+  font-size: clamp(9px, 1.5vw, 12px);
+  line-height: 1.5;
+  color: rgba(255,255,255,0.7);
+  font-style: italic;
+}
+
+/* ── Meta Badge ── */
+.card-meta {
+  position: absolute;
+  left: 8%; right: 8%; bottom: 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: clamp(9px, 1.3vw, 11px);
+  font-weight: 700;
+  color: rgba(255,255,255,0.8);
+  transform: translate3d(calc(var(--mx) * 5px), calc(var(--my) * 3px), 30px);
+  transition: transform 160ms var(--ease-smooth);
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 160ms var(--ease-smooth);
+}
+
+.card-scene:hover .card-meta {
+  opacity: 1;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* ── Sparkle Layer ── */
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--mx) * 10px), calc(var(--my) * 7px), 42px);
+  transition: transform 160ms var(--ease-smooth);
+}
+
+.sparkle-dot {
+  position: absolute;
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px #fff;
+  opacity: 0;
+  animation: sparkle 3s ease-in-out infinite;
+}
+
+.sparkle-dot:nth-child(1) { left: 15%; top: 12%; animation-delay: 0s; }
+.sparkle-dot:nth-child(2) { right: 18%; top: 22%; animation-delay: 0.8s; width: 3px; height: 3px; }
+.sparkle-dot:nth-child(3) { left: 22%; bottom: 30%; animation-delay: 1.6s; }
+.sparkle-dot:nth-child(4) { right: 12%; bottom: 25%; animation-delay: 2.4s; width: 5px; height: 5px; }
+.sparkle-dot:nth-child(5) { left: 50%; top: 8%; animation-delay: 0.4s; width: 3px; height: 3px; }
+
+/* ── Interaction Hint ── */
+.interaction-hint {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 0 24px 40px;
+  opacity: 0;
+  animation: fadeUp 0.8s var(--ease-smooth) 1s forwards;
+}
+
+.hint-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  font-size: 12px;
+  color: rgba(255,255,255,0.4);
+}
+
+.hint-icon {
+  display: inline-flex;
+  width: 18px; height: 18px;
+  border: 1.5px solid rgba(255,255,255,0.3);
+  border-radius: 4px;
+  position: relative;
+}
+
+.hint-icon::after {
+  content: "";
+  position: absolute;
+  width: 4px; height: 4px;
+  background: rgba(255,255,255,0.4);
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* ── Focus Overlay ── */
+.focus-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease-smooth);
+}
+
+.gallery.has-focus ~ .focus-overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Focus Close Button ── */
+.close-focus {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 20;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s var(--ease-smooth);
+}
+
+.gallery.has-focus ~ .close-focus {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.close-focus:hover {
+  background: rgba(255,255,255,0.2);
+  transform: scale(1.1);
+}
+
+/* ── Dynamic Shadow ── */
+.card-shadow {
+  position: absolute;
+  bottom: -10%;
+  left: 10%;
+  right: 10%;
+  height: 30%;
+  background: radial-gradient(ellipse, rgba(0,0,0,0.4), transparent 70%);
+  filter: blur(16px);
+  transform: translate3d(calc(var(--mx) * -15px), 0, -20px) scaleX(calc(1 + var(--my) * 0.1));
+  transition: transform 160ms var(--ease-smooth);
+  pointer-events: none;
+}
+
+/* ── Animations ── */
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.5); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+/* ── Responsive ── */
+@media (max-width: 960px) {
+  .gallery {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  .gallery .card-wrapper:nth-child(2) { margin-top: 32px; }
+  .gallery .card-wrapper:nth-child(3) { margin-top: 0; }
+}
+
+@media (max-width: 600px) {
+  .gallery {
+    grid-template-columns: 1fr;
+    max-width: 360px;
+    gap: 24px;
+  }
+  .gallery .card-wrapper:nth-child(2),
+  .gallery .card-wrapper:nth-child(3) { margin-top: 0; }
+
+  .page-header { padding: 32px 16px 16px; }
+  .category-tabs { padding: 0 16px 24px; }
+  .gallery { padding: 0 16px 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="ambient-bg"></div>
+
+<header class="page-header">
+  <h1>3D Card Collection</h1>
+  <p>Move your pointer over the cards to experience the parallax depth effect. Click to focus.</p>
+</header>
+
+<nav class="category-tabs" aria-label="Card categories">
+  <button class="tab-btn active" data-filter="all">All</button>
+  <button class="tab-btn" data-filter="alpine">Alpine</button>
+  <button class="tab-btn" data-filter="dark">Dark</button>
+  <button class="tab-btn" data-filter="forest">Forest</button>
+</nav>
+
+<div class="gallery" id="gallery">
+
+  <!-- Card 1: Alpine -->
+  <div class="card-wrapper tone-alpine" data-category="alpine">
+    <div class="card-scene" tabindex="0" role="button" aria-label="The Thinker card">
+      <div class="card-glow"></div>
+      <div class="card-tilter">
+        <div class="card-shadow"></div>
+        <div class="card-face">
+          <div class="card-image">
+            <div class="img-placeholder" style="--mx:0;--my:0"></div>
+          </div>
+          <div class="paper-texture"></div>
+          <div class="card-foil"></div>
+          <div class="card-border"></div>
+          <div class="card-copy">
+            <p class="eyebrow">Legendary Milestone</p>
+            <h2>The Thinker</h2>
+            <p class="subtitle">You are chipping away at the shell of your subconscious.</p>
+          </div>
+          <div class="card-meta">
+            <span class="rank-badge">L</span>
+            <span>+150 Tranquility</span>
+          </div>
+          <div class="sparkles">
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2: Dark -->
+  <div class="card-wrapper tone-dark" data-category="dark">
+    <div class="card-scene" tabindex="0" role="button" aria-label="Night Oracle card">
+      <div class="card-glow"></div>
+      <div class="card-tilter">
+        <div class="card-shadow"></div>
+        <div class="card-face">
+          <div class="card-image">
+            <div class="img-placeholder" style="--mx:0;--my:0"></div>
+          </div>
+          <div class="paper-texture"></div>
+          <div class="card-foil"></div>
+          <div class="card-border"></div>
+          <div class="card-copy">
+            <p class="eyebrow">Mythic Memory</p>
+            <h2>Night Oracle</h2>
+            <p class="subtitle">A quiet signal glows beneath the dark. Follow the thought.</p>
+          </div>
+          <div class="card-meta">
+            <span class="rank-badge" style="background:linear-gradient(135deg,#7c3aed,#c084fc)">M</span>
+            <span>+90 Clarity</span>
+          </div>
+          <div class="sparkles">
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: Forest -->
+  <div class="card-wrapper tone-forest" data-category="forest">
+    <div class="card-scene" tabindex="0" role="button" aria-label="Green Signal card">
+      <div class="card-glow"></div>
+      <div class="card-tilter">
+        <div class="card-shadow"></div>
+        <div class="card-face">
+          <div class="card-image">
+            <div class="img-placeholder" style="--mx:0;--my:0"></div>
+          </div>
+          <div class="paper-texture"></div>
+          <div class="card-foil"></div>
+          <div class="card-border"></div>
+          <div class="card-copy">
+            <p class="eyebrow">Rare Discovery</p>
+            <h2>Green Signal</h2>
+            <p class="subtitle">You found a living thread in the noise. Let it lead you.</p>
+          </div>
+          <div class="card-meta">
+            <span class="rank-badge" style="background:linear-gradient(135deg,#059669,#34d399)">R</span>
+            <span>+120 Vitality</span>
+          </div>
+          <div class="sparkles">
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+            <span class="sparkle-dot"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="focus-overlay" id="focusOverlay"></div>
+<button class="close-focus" id="closeFocus" aria-label="Close focus view">&times;</button>
+
+<div class="interaction-hint">
+  <span class="hint-text">
+    <span class="hint-icon"></span>
+    Hover to tilt &middot; Click to focus &middot; Double-click to flip
+  </span>
+</div>
+
+<script>
+// ── Pointer-driven 3D tilt ──
+function setPointer(scene, tilter, clientX, clientY) {
+  const rect = scene.getBoundingClientRect();
+  const px = (clientX - rect.left) / rect.width;
+  const py = (clientY - rect.top) / rect.height;
+  const mx = Math.max(-1, Math.min(1, (px - 0.5) * 2));
+  const my = Math.max(-1, Math.min(1, (py - 0.5) * 2));
+  const rotateY = mx * 15;
+  const rotateX = my * -12;
+
+  tilter.style.setProperty("--mx", mx.toFixed(4));
+  tilter.style.setProperty("--my", my.toFixed(4));
+  tilter.style.setProperty("--rx", `${rotateX.toFixed(3)}deg`);
+  tilter.style.setProperty("--ry", `${rotateY.toFixed(3)}deg`);
+
+  // Update all child elements that use --mx/--my
+  tilter.querySelectorAll(".img-placeholder, .card-foil, .card-copy, .card-meta, .sparkles, .card-shadow").forEach(el => {
+    el.style.setProperty("--mx", mx.toFixed(4));
+    el.style.setProperty("--my", my.toFixed(4));
+  });
+}
+
+function resetPointer(tilter) {
+  tilter.style.setProperty("--mx", "0");
+  tilter.style.setProperty("--my", "0");
+  tilter.style.setProperty("--rx", "0deg");
+  tilter.style.setProperty("--ry", "0deg");
+  tilter.querySelectorAll(".img-placeholder, .card-foil, .card-copy, .card-meta, .sparkles, .card-shadow").forEach(el => {
+    el.style.setProperty("--mx", "0");
+    el.style.setProperty("--my", "0");
+  });
+}
+
+// ── Attach pointer events to each card ──
+document.querySelectorAll(".card-scene").forEach(scene => {
+  const tilter = scene.querySelector(".card-tilter");
+
+  scene.addEventListener("pointermove", e => {
+    scene.setPointerCapture?.(e.pointerId);
+    setPointer(scene, tilter, e.clientX, e.clientY);
+  });
+
+  scene.addEventListener("pointerleave", () => {
+    resetPointer(tilter);
+  });
+
+  // Click to focus
+  scene.addEventListener("click", e => {
+    const wrapper = scene.closest(".card-wrapper");
+    const gallery = document.getElementById("gallery");
+    if (gallery.classList.contains("has-focus")) return;
+    wrapper.classList.add("is-focused");
+    gallery.classList.add("has-focus");
+  });
+});
+
+// ── Close focus mode ──
+document.getElementById("focusOverlay").addEventListener("click", closeFocusMode);
+document.getElementById("closeFocus").addEventListener("click", closeFocusMode);
+
+function closeFocusMode() {
+  const gallery = document.getElementById("gallery");
+  gallery.classList.remove("has-focus");
+  gallery.querySelectorAll(".card-wrapper").forEach(w => w.classList.remove("is-focused"));
+}
+
+// Escape key
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeFocusMode();
+});
+
+// ── Category tabs ──
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const filter = btn.dataset.filter;
+    document.querySelectorAll(".card-wrapper").forEach(wrapper => {
+      if (filter === "all" || wrapper.dataset.category === filter) {
+        wrapper.style.display = "";
+      } else {
+        wrapper.style.display = "none";
+      }
+    });
+  });
+});
+
+// ── Staggered entrance animation ──
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const delay = Array.from(document.querySelectorAll(".card-wrapper")).indexOf(entry.target) * 150;
+      setTimeout(() => entry.target.classList.add("visible"), delay);
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll(".card-wrapper").forEach(wrapper => observer.observe(wrapper));
+</script>
+
+</body>
+</html>

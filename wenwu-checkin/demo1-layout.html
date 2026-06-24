@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>文物打卡 — 文物卡片布局</title>
+<style>
+  :root {
+    --primary: #8B4513;
+    --primary-light: #A0522D;
+    --accent: #B8860B;
+    --bg: #F5F0E8;
+    --bg-card: #FFFDF7;
+    --text-dark: #2C1810;
+    --text-mid: #6B5B4F;
+    --text-light: #9A8B7A;
+    --border: #D4C5B2;
+    --checked: #2E7D32;
+    --shadow: rgba(44,24,16,0.08);
+    --radius: 12px;
+    --font-serif: "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+    --font-sans: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text-dark);
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ─── Status Bar ─── */
+  .status-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 20px; font-size: 12px; font-weight: 600;
+    background: var(--primary); color: #fff;
+  }
+
+  /* ─── Header ─── */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff; padding: 0 20px 20px; position: sticky; top: 0; z-index: 100;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; }
+  .header h1 { font-family: var(--font-serif); font-size: 22px; font-weight: 700; letter-spacing: 2px; }
+  .header-actions { display: flex; gap: 12px; }
+  .header-btn { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+
+  /* ─── Search ─── */
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.15); border-radius: 24px;
+    padding: 10px 16px; margin-top: 4px;
+  }
+  .search-box input {
+    flex: 1; background: none; border: none; color: #fff; font-size: 14px; outline: none;
+  }
+  .search-box input::placeholder { color: rgba(255,255,255,0.6); }
+  .search-icon { font-size: 16px; opacity: 0.7; }
+
+  /* ─── Progress Tracker ─── */
+  .progress-section {
+    background: linear-gradient(135deg, #FFFDF7 0%, #F5EFE0 100%);
+    margin: 16px; padding: 16px; border-radius: var(--radius);
+    box-shadow: 0 2px 12px var(--shadow); border: 1px solid var(--border);
+  }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .progress-title { font-family: var(--font-serif); font-size: 15px; font-weight: 600; color: var(--primary); }
+  .progress-count { font-size: 13px; color: var(--text-mid); }
+  .progress-count em { color: var(--accent); font-style: normal; font-weight: 700; font-size: 20px; }
+  .progress-bar-outer {
+    height: 10px; background: #E8DFD3; border-radius: 5px; overflow: hidden; position: relative;
+  }
+  .progress-bar-inner {
+    height: 100%; border-radius: 5px;
+    background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+    width: 0%; transition: width 1.2s cubic-bezier(0.25,1,0.5,1);
+    position: relative;
+  }
+  .progress-bar-inner::after {
+    content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 20px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3));
+    border-radius: 0 5px 5px 0;
+  }
+  .progress-stats { display: flex; gap: 12px; margin-top: 12px; }
+  .progress-stat {
+    flex: 1; text-align: center; padding: 8px 4px;
+    background: rgba(139,69,19,0.04); border-radius: 8px;
+  }
+  .progress-stat .num { font-size: 18px; font-weight: 700; color: var(--primary); }
+  .progress-stat .label { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+  /* ─── Category Tabs ─── */
+  .tabs-wrapper { padding: 12px 16px 0; }
+  .tabs-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 4px; }
+  .tabs-scroll::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--bg-card);
+    color: var(--text-mid); transition: all 0.25s ease;
+    white-space: nowrap; user-select: none;
+  }
+  .tab:hover { border-color: var(--primary); color: var(--primary); }
+  .tab.active {
+    background: var(--primary); color: #fff; border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(139,69,19,0.3);
+  }
+  .tab .tab-count { font-size: 11px; opacity: 0.7; margin-left: 4px; }
+
+  /* ─── Sub-tabs (Dynasty) ─── */
+  .sub-tabs { display: flex; gap: 6px; padding: 10px 16px 0; overflow-x: auto; scrollbar-width: none; }
+  .sub-tabs::-webkit-scrollbar { display: none; }
+  .sub-tab {
+    flex-shrink: 0; padding: 5px 12px; border-radius: 14px;
+    font-size: 12px; cursor: pointer;
+    background: transparent; color: var(--text-light);
+    border: 1px solid transparent; transition: all 0.2s;
+  }
+  .sub-tab.active { background: rgba(139,69,19,0.08); color: var(--primary); border-color: rgba(139,69,19,0.2); font-weight: 600; }
+
+  /* ─── Card List ─── */
+  .card-list { padding: 12px 16px 80px; display: flex; flex-direction: column; gap: 12px; }
+
+  .card {
+    background: var(--bg-card); border-radius: var(--radius);
+    box-shadow: 0 2px 12px var(--shadow); border: 1px solid var(--border);
+    overflow: hidden; cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex; gap: 0; position: relative;
+  }
+  .card:active { transform: scale(0.98); box-shadow: 0 1px 6px var(--shadow); }
+  .card.swiping-left { transform: translateX(-60px); transition: transform 0.3s ease; }
+  .card.swiping-right { transform: translateX(0); transition: transform 0.3s ease; }
+
+  .card-image {
+    width: 110px; min-height: 120px; flex-shrink: 0;
+    background-size: cover; background-position: center;
+    position: relative;
+  }
+  .card-image::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent 60%, rgba(0,0,0,0.03));
+  }
+  .card-badge {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(139,69,19,0.85); color: #fff;
+    font-size: 10px; padding: 2px 8px; border-radius: 10px;
+    backdrop-filter: blur(4px);
+  }
+
+  .card-body { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .card-dynasty { font-size: 11px; color: var(--accent); font-weight: 600; letter-spacing: 1px; margin-bottom: 4px; }
+  .card-name { font-family: var(--font-serif); font-size: 17px; font-weight: 700; color: var(--text-dark); line-height: 1.3; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-museum { font-size: 12px; color: var(--text-light); margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card-tag {
+    font-size: 10px; padding: 2px 8px; border-radius: 8px;
+    background: rgba(139,69,19,0.06); color: var(--text-mid);
+  }
+
+  .card-actions {
+    position: absolute; right: 12px; top: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .card-action-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: none;
+    background: rgba(255,253,247,0.9); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    transition: all 0.2s;
+  }
+  .card-action-btn.checked { background: var(--checked); color: #fff; }
+  .card-action-btn.faved { color: #E53935; }
+
+  /* ─── Swipe Hint ─── */
+  .swipe-hint {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 8px; font-size: 11px; color: var(--text-light);
+    animation: hintPulse 2s ease-in-out infinite;
+  }
+  @keyframes hintPulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+  /* ─── Bottom Nav ─── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: #FFFDF7; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; padding: 8px 0 env(safe-area-inset-bottom, 12px);
+    z-index: 200;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 10px; color: var(--text-light); cursor: pointer;
+    padding: 4px 12px; border: none; background: none; transition: color 0.2s;
+  }
+  .nav-item .nav-icon { font-size: 22px; }
+  .nav-item.active { color: var(--primary); }
+  .nav-item.active .nav-icon { transform: scale(1.1); }
+
+  /* ─── Floating Action ─── */
+  .fab {
+    position: fixed; bottom: 80px; right: 20px;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff; border: none; font-size: 24px;
+    box-shadow: 0 4px 16px rgba(139,69,19,0.35);
+    cursor: pointer; z-index: 150;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+  }
+  .fab:active { transform: scale(0.9); }
+
+  /* ─── Empty State ─── */
+  .empty-state {
+    text-align: center; padding: 60px 40px; color: var(--text-light);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
+  .empty-text { font-size: 14px; line-height: 1.6; }
+
+  /* ─── Animations ─── */
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .card { animation: slideUp 0.4s ease-out backwards; }
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.15s; }
+  .card:nth-child(4) { animation-delay: 0.2s; }
+  .card:nth-child(5) { animation-delay: 0.25s; }
+  .card:nth-child(6) { animation-delay: 0.3s; }
+
+  /* ─── Toast ─── */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: rgba(44,24,16,0.88); color: #fff;
+    padding: 10px 24px; border-radius: 24px; font-size: 13px;
+    backdrop-filter: blur(8px); z-index: 300;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Status Bar -->
+<div class="status-bar">
+  <span>9:41</span>
+  <span>5G &#9679;&#9679;&#9679; &#128267;</span>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-top">
+    <h1>文物打卡</h1>
+    <div class="header-actions">
+      <button class="header-btn" title="筛选">&#9776;</button>
+      <button class="header-btn" title="视图切换">&#9638;</button>
+    </div>
+  </div>
+  <div class="search-box">
+    <span class="search-icon">&#128269;</span>
+    <input type="text" placeholder="搜索文物名称、朝代或博物馆...">
+  </div>
+</div>
+
+<!-- Progress Tracker -->
+<div class="progress-section">
+  <div class="progress-header">
+    <span class="progress-title">打卡进度</span>
+    <span class="progress-count"><em id="checkedNum">27</em> / 195</span>
+  </div>
+  <div class="progress-bar-outer">
+    <div class="progress-bar-inner" id="progressBar"></div>
+  </div>
+  <div class="progress-stats">
+    <div class="progress-stat">
+      <div class="num">6</div>
+      <div class="label">朝代覆盖</div>
+    </div>
+    <div class="progress-stat">
+      <div class="num">4</div>
+      <div class="label">类别覆盖</div>
+    </div>
+    <div class="progress-stat">
+      <div class="num">12</div>
+      <div class="label">博物馆</div>
+    </div>
+    <div class="progress-stat">
+      <div class="num">8</div>
+      <div class="label">省份</div>
+    </div>
+  </div>
+</div>
+
+<!-- Category Tabs -->
+<div class="tabs-wrapper">
+  <div class="tabs-scroll" id="categoryTabs">
+    <div class="tab active" data-cat="all">全部<span class="tab-count">195</span></div>
+    <div class="tab" data-cat="bronze">青铜器<span class="tab-count">32</span></div>
+    <div class="tab" data-cat="ceramic">陶瓷<span class="tab-count">38</span></div>
+    <div class="tab" data-cat="painting">书画<span class="tab-count">29</span></div>
+    <div class="tab" data-cat="jade">玉器<span class="tab-count">21</span></div>
+    <div class="tab" data-cat="gold">金银器<span class="tab-count">18</span></div>
+    <div class="tab" data-cat="textile">织绣<span class="tab-count">12</span></div>
+    <div class="tab" data-cat="stone">石刻<span class="tab-count">15</span></div>
+    <div class="tab" data-cat="other">其他<span class="tab-count">30</span></div>
+  </div>
+</div>
+
+<!-- Dynasty Sub-tabs -->
+<div class="sub-tabs" id="dynastyTabs">
+  <div class="sub-tab active" data-dyn="all">全部</div>
+  <div class="sub-tab" data-dyn="shang">商</div>
+  <div class="sub-tab" data-dyn="zhou">周</div>
+  <div class="sub-tab" data-dyn="qin">秦</div>
+  <div class="sub-tab" data-dyn="han">汉</div>
+  <div class="sub-tab" data-dyn="sui">隋</div>
+  <div class="sub-tab" data-dyn="tang">唐</div>
+  <div class="sub-tab" data-dyn="song">宋</div>
+  <div class="sub-tab" data-dyn="yuan">元</div>
+  <div class="sub-tab" data-dyn="ming">明</div>
+  <div class="sub-tab" data-dyn="qing">清</div>
+</div>
+
+<!-- Swipe Hint -->
+<div class="swipe-hint">&#8592; 左滑查看操作 | 右滑快速打卡 &#8594;</div>
+
+<!-- Card List -->
+<div class="card-list" id="cardList">
+
+  <div class="card" data-id="1">
+    <div class="card-image" style="background-image:linear-gradient(135deg,#D4A574 0%,#8B6914 50%,#654321 100%);">
+      <div class="card-badge">第一批</div>
+    </div>
+    <div class="card-body">
+      <div class="card-dynasty">商代晚期</div>
+      <div class="card-name">后母戊鼎</div>
+      <div class="card-museum">&#127963; 中国国家博物馆</div>
+      <div class="card-tags">
+        <span class="card-tag">青铜器</span>
+        <span class="card-tag">河南安阳</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="card-action-btn checked" title="已打卡">&#10003;</button>
+      <button class="card-action-btn faved" title="已收藏">&#9829;</button>
+    </div>
+  </div>
+
+  <div class="card" data-id="2">
+    <div class="card-image" style="background-image:linear-gradient(135deg,#E8D5B7 0%,#C4956A 50%,#8B6F47 100%);">
+      <div class="card-badge">第一批</div>
+    </div>
+    <div class="card-body">
+      <div class="card-dynasty">商代晚期</div>
+      <div class="card-name">四羊方尊</div>
+      <div class="card-museum">&#127963; 中国国家博物馆</div>
+      <div class="card-tags">
+        <span class="card-tag">青铜器</span>
+        <span class="card-tag">湖南宁乡</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="card-action-btn checked" title="已打卡">&#10003;</button>
+      <button class="card-action-btn" title="收藏">&#9825;</button>
+    </div>
+  </div>
+
+  <div class="card" data-id="3">
+    <div class="card-image" style="background-image:linear-gradient(135deg,#F0E6D2 0%,#D4B896 50%,#A0845C 100%);">
+      <div class="card-badge">第一批</div>
+    </div>
+    <div class="card-body">
+      <div class="card-dynasty">西周</div>
+      <div class="card-name">利簋</div>
+      <div class="card-museum">&#127963; 中国国家博物馆</div>
+      <div class="card-tags">
+        <span class="card-tag">青铜器</span>
+        <span class="card-tag">陕西临潼</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="card-action-btn" title="打卡">&#10003;</button>
+      <button class="card-action-btn" title="收藏">&#9825;</button>
+    </div>
+  </div>
+
+  <div class="card" data-id="4">
+    <div class="card-image" style="background-image:linear-gradient(135deg,#E6DCC8 0%,#C9B896 50%,#9E8B6E 100%);">
+      <div class="card-badge">第一批</div>
+    </div>
+    <div class="card-body">
+      <div class="card-dynasty">春秋</div>
+      <div class="card-name">越王勾践剑</div>
+      <div class="card-museum">&#127963; 湖北省博物馆</div>
+      <div class="card-tags">
+        <span class="card-tag">青铜器</span>
+        <span class="card-tag">湖北江陵</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="card-action-btn" title="打卡">&#10003;</button>
+      <button class="card-action-btn faved" title="已收藏">&#9829;</button>
+    </div>
+  </div>
+
+  <div class="card" data-id="5">
+    <div class="card-image" style="background-image:linear-gradient(135deg,#F5EDE0 0%,#E0CBA8 50%,#BFA87A 100%);">
+      <div class="card-badge">第一批</div>
+    </div>
+    <div class="card-body">
+      <div class="card-dynasty">秦代</div>
+      <div class="card-name">秦始皇铜车马</div>
+      <div class="card-museum">&#127963; 秦始皇帝陵博物院</div>
+      <div class="card-tags">
+        <span class="card-tag">青铜器</span>
+        <span class="card-tag">陕西西安</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="card-action-btn" title="打卡">&#10003;</button>
+      <button class="card-action-btn" title="收藏">&#9825;</button>
+    </div>
+  </div>
+
+  <div class="card" data-id="6">
+    <div class="card-image" style="background-image:linear-gradient(135deg,#F8F0E3 0%,#E8D4B8 50%,#D0B890 100%);">
+      <div class="card-badge">第一批</div>
+    </div>
+    <div class="card-body">
+      <div class="card-dynasty">东汉</div>
+      <div class="card-name">马踏飞燕</div>
+      <div class="card-museum">&#127963; 甘肃省博物馆</div>
+      <div class="card-tags">
+        <span class="card-tag">青铜器</span>
+        <span class="card-tag">甘肃武威</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="card-action-btn" title="打卡">&#10003;</button>
+      <button class="card-action-btn" title="收藏">&#9825;</button>
+    </div>
+  </div>
+
+  <div class="card" data-id="7">
+    <div class="card-image" style="background-image:linear-gradient(135deg,#F0E8D8 0%,#D8C8A8 50%,#C0A878 100%);">
+      <div class="card-badge">第一批</div>
+    </div>
+    <div class="card-body">
+      <div class="card-dynasty">唐代</div>
+      <div class="card-name">三彩骆驼载乐俑</div>
+      <div class="card-museum">&#127963; 陕西历史博物馆</div>
+      <div class="card-tags">
+        <span class="card-tag">陶瓷</span>
+        <span class="card-tag">陕西西安</span>
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="card-action-btn checked" title="已打卡">&#10003;</button>
+      <button class="card-action-btn" title="收藏">&#9825;</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- FAB -->
+<button class="fab" title="扫码打卡">&#128247;</button>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+  <button class="nav-item">
+    <span class="nav-icon">&#127968;</span>
+    <span>首页</span>
+  </button>
+  <button class="nav-item active">
+    <span class="nav-icon">&#128218;</span>
+    <span>图鉴</span>
+  </button>
+  <button class="nav-item">
+    <span class="nav-icon">&#128506;</span>
+    <span>打卡</span>
+  </button>
+  <button class="nav-item">
+    <span class="nav-icon">&#127942;</span>
+    <span>成就</span>
+  </button>
+  <button class="nav-item">
+    <span class="nav-icon">&#128100;</span>
+    <span>我的</span>
+  </button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // Animate progress bar on load
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('progressBar').style.width = '13.8%';
+    }, 300);
+  });
+
+  // Category tab switching
+  document.getElementById('categoryTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    showToast(`已切换至：${tab.textContent.replace(/\d+/, '').trim()}`);
+  });
+
+  // Dynasty sub-tab switching
+  document.getElementById('dynastyTabs').addEventListener('click', e => {
+    const tab = e.target.closest('.sub-tab');
+    if (!tab) return;
+    document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+
+  // Card actions
+  document.getElementById('cardList').addEventListener('click', e => {
+    const btn = e.target.closest('.card-action-btn');
+    if (!btn) return;
+    e.stopPropagation();
+
+    if (btn.title === '打卡' || btn.textContent.trim() === '✓') {
+      btn.classList.toggle('checked');
+      if (btn.classList.contains('checked')) {
+        showToast('打卡成功！');
+        btn.title = '已打卡';
+      } else {
+        btn.title = '打卡';
+      }
+    } else if (btn.title === '收藏' || btn.title === '已收藏') {
+      btn.classList.toggle('faved');
+      if (btn.classList.contains('faved')) {
+        btn.innerHTML = '&#9829;';
+        btn.title = '已收藏';
+        showToast('已加入收藏');
+      } else {
+        btn.innerHTML = '&#9825;';
+        btn.title = '收藏';
+      }
+    }
+  });
+
+  // Swipe simulation on cards
+  let touchStartX = 0;
+  let currentCard = null;
+  document.getElementById('cardList').addEventListener('touchstart', e => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    touchStartX = e.touches[0].clientX;
+    currentCard = card;
+  });
+  document.getElementById('cardList').addEventListener('touchmove', e => {
+    if (!currentCard) return;
+    const diff = e.touches[0].clientX - touchStartX;
+    if (diff < -20) {
+      currentCard.style.transform = `translateX(${Math.max(diff, -80)}px)`;
+    } else if (diff > 20) {
+      currentCard.style.transform = `translateX(${Math.min(diff, 80)}px)`;
+    }
+  });
+  document.getElementById('cardList').addEventListener('touchend', e => {
+    if (!currentCard) return;
+    const diff = e.changedTouches[0].clientX - touchStartX;
+    if (diff < -60) {
+      showToast('左滑：查看文物详情');
+    } else if (diff > 60) {
+      showToast('右滑：快速打卡');
+    }
+    currentCard.style.transition = 'transform 0.3s ease';
+    currentCard.style.transform = 'translateX(0)';
+    setTimeout(() => { if (currentCard) currentCard.style.transition = ''; }, 300);
+    currentCard = null;
+  });
+
+  // Bottom nav
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+
+  // Toast
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+</script>
+</body>
+</html>

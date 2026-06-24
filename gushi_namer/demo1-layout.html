@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古诗文起名 - 布局改进演示</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=ZCOOL+XiaoWei&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #F7F3ED;
+    --bg-secondary: #FFFDF9;
+    --bg-card: #FFFFFF;
+    --text-primary: #2C2C2C;
+    --text-secondary: #6B6B6B;
+    --text-muted: #999;
+    --accent: #8B4513;
+    --accent-light: #D4A574;
+    --accent-bg: #FDF6EE;
+    --border: #E8E0D4;
+    --shadow: 0 2px 16px rgba(139,69,19,0.08);
+    --shadow-hover: 0 8px 32px rgba(139,69,19,0.15);
+    --radius: 12px;
+    --serif: 'Noto Serif SC', 'STSong', 'SimSun', serif;
+    --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --display: 'ZCOOL XiaoWei', 'KaiTi', 'STKaiti', serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* === Header === */
+  .header {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+    background: rgba(255,253,249,0.92);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    font-family: var(--display);
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .logo-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .btn-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .btn-icon:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .btn-icon .badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--accent);
+    color: white;
+    font-size: 0.65rem;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+
+  /* === Search Section === */
+  .search-section {
+    max-width: 720px;
+    margin: 48px auto 32px;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .search-title {
+    font-family: var(--display);
+    font-size: 2.2rem;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    letter-spacing: 4px;
+  }
+  .search-subtitle {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+  .search-bar {
+    display: flex;
+    gap: 0;
+    background: var(--bg-card);
+    border-radius: 60px;
+    box-shadow: var(--shadow);
+    border: 2px solid transparent;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    overflow: hidden;
+  }
+  .search-bar:focus-within {
+    border-color: var(--accent-light);
+    box-shadow: var(--shadow-hover);
+  }
+  .search-input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+  }
+  .search-input-wrap .label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    margin-right: 12px;
+    font-weight: 500;
+  }
+  .search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 1.1rem;
+    padding: 16px 0;
+    font-family: var(--serif);
+    background: transparent;
+    color: var(--text-primary);
+  }
+  .search-input::placeholder { color: #ccc; }
+  .search-divider {
+    width: 1px;
+    height: 32px;
+    background: var(--border);
+    align-self: center;
+  }
+  .book-select-wrap {
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 8px;
+  }
+  .book-select-wrap .label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .book-select {
+    border: none;
+    outline: none;
+    font-size: 0.95rem;
+    font-family: var(--sans);
+    color: var(--text-primary);
+    background: transparent;
+    cursor: pointer;
+    padding: 16px 0;
+    max-width: 120px;
+  }
+  .search-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 16px 32px;
+    font-size: 1rem;
+    font-family: var(--sans);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+  .search-btn:hover { background: #6B3410; }
+
+  /* === Quick Tags === */
+  .quick-tags {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tag:hover, .tag.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  /* === Stats Bar === */
+  .stats-bar {
+    max-width: 720px;
+    margin: 0 auto 24px;
+    padding: 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stats-text {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .stats-text strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .view-toggle {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 3px;
+    border: 1px solid var(--border);
+  }
+  .view-btn {
+    width: 32px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .view-btn.active {
+    background: var(--accent);
+    color: white;
+  }
+
+  /* === Name Cards Grid === */
+  .cards-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+  }
+
+  /* === Name Card === */
+  .name-card {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: transform 0.3s, box-shadow 0.3s;
+    cursor: pointer;
+    position: relative;
+  }
+  .name-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+  }
+  .card-accent {
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  }
+  .card-body {
+    padding: 28px 24px 24px;
+  }
+  .card-name-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .card-name {
+    font-family: var(--display);
+    font-size: 2.4rem;
+    color: var(--text-primary);
+    letter-spacing: 6px;
+    line-height: 1.2;
+  }
+  .card-pinyin {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 3px;
+    font-family: var(--sans);
+  }
+  .card-fav-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.3s;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-fav-btn:hover, .card-fav-btn.faved {
+    border-color: #E8A87C;
+    background: #FDF6EE;
+    color: #E8A87C;
+  }
+  .card-fav-btn.faved { color: #E8A87C; }
+
+  .card-poem {
+    background: var(--accent-bg);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    border-left: 3px solid var(--accent-light);
+  }
+  .card-poem-text {
+    font-family: var(--serif);
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    line-height: 1.8;
+    margin-bottom: 8px;
+  }
+  .card-poem-text em {
+    color: var(--accent);
+    font-style: normal;
+    font-weight: 600;
+    background: rgba(139,69,19,0.08);
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+  .card-source {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  .card-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-tag {
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+  .card-tag.book {
+    background: #EEF2E6;
+    color: #5A6B3A;
+  }
+  .card-tag.style {
+    background: #E8EFF6;
+    color: #3A5A8B;
+  }
+  .card-tag.gender {
+    background: #F6EEF2;
+    color: #8B3A5A;
+  }
+
+  /* === Favorites Drawer === */
+  .drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .drawer-overlay.open { opacity: 1; pointer-events: all; }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: -400px;
+    width: 380px;
+    max-width: 90vw;
+    height: 100vh;
+    background: var(--bg-secondary);
+    z-index: 201;
+    transition: right 0.35s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    flex-direction: column;
+    box-shadow: -4px 0 24px rgba(0,0,0,0.1);
+  }
+  .drawer.open { right: 0; }
+  .drawer-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-title {
+    font-family: var(--display);
+    font-size: 1.3rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .drawer-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .drawer-close:hover { background: var(--accent-bg); }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .fav-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    transition: transform 0.2s;
+  }
+  .fav-item:hover { transform: translateX(-2px); }
+  .fav-name {
+    font-family: var(--display);
+    font-size: 1.4rem;
+    color: var(--text-primary);
+    letter-spacing: 4px;
+    margin-right: 12px;
+    min-width: 72px;
+  }
+  .fav-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .fav-source {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fav-remove {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .fav-remove:hover { color: #C0392B; background: #FDEDEC; }
+  .drawer-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+  .drawer-footer button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    font-size: 0.8rem;
+    font-family: var(--sans);
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+  }
+  .drawer-footer button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .drawer-footer .primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .drawer-footer .primary:hover { background: #6B3410; }
+
+  /* === Empty State === */
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--text-muted);
+  }
+  .empty-icon {
+    font-size: 4rem;
+    margin-bottom: 16px;
+    opacity: 0.4;
+  }
+  .empty-text {
+    font-family: var(--serif);
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  /* === Loading Shimmer === */
+  .card-loading {
+    background: var(--bg-card);
+    border-radius: var(--radius);
+    height: 280px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-loading::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* === Responsive === */
+  @media (max-width: 768px) {
+    .search-section { margin-top: 32px; }
+    .search-title { font-size: 1.6rem; }
+    .search-bar {
+      flex-direction: column;
+      border-radius: 16px;
+    }
+    .search-divider {
+      width: 100%;
+      height: 1px;
+    }
+    .search-btn {
+      border-radius: 0 0 14px 14px;
+    }
+    .book-select-wrap {
+      padding: 12px 20px;
+    }
+    .cards-grid {
+      grid-template-columns: 1fr;
+    }
+    .card-name { font-size: 2rem; }
+    .header-actions { gap: 8px; }
+  }
+
+  @media (max-width: 480px) {
+    .search-title { font-size: 1.3rem; letter-spacing: 2px; }
+    .quick-tags { gap: 6px; }
+    .tag { padding: 5px 12px; font-size: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <div>
+      <div class="logo">古诗文起名</div>
+      <div class="logo-sub">翻阅经典，遇见好名字</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" title="刷新" onclick="generateNames()">&#x21BB;</button>
+      <button class="btn-icon" title="收藏夹" onclick="toggleDrawer()">
+        &#x2661;
+        <span class="badge" id="favCount">3</span>
+      </button>
+      <button class="btn-icon" title="关于">&#x22EF;</button>
+    </div>
+  </div>
+</header>
+
+<!-- Search Section -->
+<section class="search-section">
+  <h1 class="search-title">翻阅经典 遇见好名</h1>
+  <p class="search-subtitle">从《诗经》《楚辞》、唐诗宋词中，为您的孩子寻一个诗意的名字</p>
+
+  <div class="search-bar">
+    <div class="search-input-wrap">
+      <span class="label">姓氏</span>
+      <input class="search-input" type="text" placeholder="输入姓氏，如 李、王、陈" id="familyName" value="林" maxlength="4">
+    </div>
+    <div class="search-divider"></div>
+    <div class="book-select-wrap">
+      <span class="label">典籍</span>
+      <select class="book-select" id="bookSelect" onchange="generateNames()">
+        <option value="all">全部</option>
+        <option value="shijing" selected>诗经</option>
+        <option value="chuci">楚辞</option>
+        <option value="tangshi">唐诗</option>
+        <option value="songci">宋词</option>
+        <option value="yuefu">乐府</option>
+        <option value="gushi300">古诗三百首</option>
+        <option value="cifu">辞赋</option>
+      </select>
+    </div>
+    <button class="search-btn" onclick="generateNames()">取名</button>
+  </div>
+
+  <div class="quick-tags">
+    <span class="tag active">全部</span>
+    <span class="tag">诗经</span>
+    <span class="tag">楚辞</span>
+    <span class="tag">唐诗</span>
+    <span class="tag">宋词</span>
+    <span class="tag">乐府</span>
+    <span class="tag">辞赋</span>
+  </div>
+</section>
+
+<!-- Stats Bar -->
+<div class="stats-bar">
+  <span class="stats-text">已从 <strong>7 部典籍</strong> 中精选 <strong id="nameCount">6</strong> 个名字</span>
+  <div class="view-toggle">
+    <button class="view-btn active" title="网格">&#x2637;</button>
+    <button class="view-btn" title="列表">&#x2630;</button>
+  </div>
+</div>
+
+<!-- Name Cards -->
+<div class="cards-container">
+  <div class="cards-grid" id="cardsGrid">
+    <!-- Cards will be inserted by JS -->
+  </div>
+</div>
+
+<!-- Favorites Drawer -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <span class="drawer-title">收藏夹</span>
+    <button class="drawer-close" onclick="toggleDrawer()">&times;</button>
+  </div>
+  <div class="drawer-body" id="favList">
+    <!-- Favorites inserted by JS -->
+  </div>
+  <div class="drawer-footer">
+    <button onclick="exportFav()">导出 JSON</button>
+    <button class="primary" onclick="clearFav()">清空收藏</button>
+  </div>
+</div>
+
+<script>
+// === Data ===
+const nameData = [
+  {
+    name: '林知许',
+    pinyin: 'lín zhī xǔ',
+    poem: '知否知否，应是<em>绿肥红瘦</em>',
+    source: '—— 李清照《如梦令》',
+    book: '宋词',
+    style: '婉约',
+    gender: '中性'
+  },
+  {
+    name: '林思远',
+    pinyin: 'lín sī yuǎn',
+    poem: '慨当以慷，忧思难忘。何以解忧，唯有杜康。<em>青青子衿</em>，悠悠我心',
+    source: '—— 曹操《短歌行》',
+    book: '乐府',
+    style: '大气',
+    gender: '男孩'
+  },
+  {
+    name: '林清如',
+    pinyin: 'lín qīng rú',
+    poem: '<em>清</em>水出芙蓉，天然去雕饰',
+    source: '—— 李白《经乱离后天恩流夜郎忆旧游书怀赠江夏韦太守良宰》',
+    book: '唐诗',
+    style: '文雅',
+    gender: '女孩'
+  },
+  {
+    name: '林之恒',
+    pinyin: 'lín zhī héng',
+    poem: '如月之恒，如日之升。如南山之寿，不骞不崩',
+    source: '—— 《诗经·天保》',
+    book: '诗经',
+    style: '大气',
+    gender: '男孩'
+  },
+  {
+    name: '林若颜',
+    pinyin: 'lín ruò yán',
+    poem: '浴兰汤兮沐芳，华采衣兮<em>若英</em>',
+    source: '—— 屈原《九歌·云中君》',
+    book: '楚辞',
+    style: '灵动',
+    gender: '女孩'
+  },
+  {
+    name: '林霁月',
+    pinyin: 'lín jì yuè',
+    poem: '光风<em>霁月</em>，足以见其胸怀',
+    source: '—— 黄庭坚《濂溪诗序》',
+    book: '辞赋',
+    style: '文雅',
+    gender: '中性'
+  }
+];
+
+let favorites = [
+  { name: '林知许', source: '李清照《如梦令》' },
+  { name: '林霁月', source: '黄庭坚《濂溪诗序》' },
+  { name: '林思远', source: '曹操《短歌行》' }
+];
+
+// === Render Cards ===
+function renderCards() {
+  const grid = document.getElementById('cardsGrid');
+  grid.innerHTML = nameData.map((item, i) => `
+    <div class="name-card" style="animation: fadeInUp 0.4s ${i * 0.08}s both">
+      <div class="card-accent"></div>
+      <div class="card-body">
+        <div class="card-name-row">
+          <div>
+            <div class="card-name">${item.name.slice(1)}</div>
+            <div class="card-pinyin">${item.pinyin}</div>
+          </div>
+          <button class="card-fav-btn ${isFaved(item.name) ? 'faved' : ''}"
+                  onclick="toggleFav('${item.name}', '${item.source}')" title="收藏">
+            ${isFaved(item.name) ? '&#x2665;' : '&#x2661;'}
+          </button>
+        </div>
+        <div class="card-poem">
+          <div class="card-poem-text">${item.poem}</div>
+          <div class="card-source">${item.source}</div>
+        </div>
+        <div class="card-meta">
+          <span class="card-tag book">${item.book}</span>
+          <span class="card-tag style">${item.style}</span>
+          <span class="card-tag gender">${item.gender}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('nameCount').textContent = nameData.length;
+}
+
+// === Favorites ===
+function isFaved(name) {
+  return favorites.some(f => f.name === name);
+}
+
+function toggleFav(name, source) {
+  if (isFaved(name)) {
+    favorites = favorites.filter(f => f.name !== name);
+  } else {
+    favorites.push({ name, source });
+  }
+  renderCards();
+  renderFavorites();
+  updateBadge();
+}
+
+function renderFavorites() {
+  const list = document.getElementById('favList');
+  if (favorites.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">&#x2661;</div><div class="empty-text">还没有收藏的名字<br>点击卡片上的爱心即可收藏</div></div>';
+    return;
+  }
+  list.innerHTML = favorites.map(f => `
+    <div class="fav-item">
+      <div class="fav-name">${f.name.slice(1)}</div>
+      <div class="fav-info">
+        <div class="fav-source">${f.source}</div>
+      </div>
+      <button class="fav-remove" onclick="toggleFav('${f.name}', '')">&times;</button>
+    </div>
+  `).join('');
+}
+
+function updateBadge() {
+  document.getElementById('favCount').textContent = favorites.length;
+}
+
+function toggleDrawer() {
+  document.getElementById('drawer').classList.toggle('open');
+  document.getElementById('drawerOverlay').classList.toggle('open');
+}
+
+function exportFav() {
+  const blob = new Blob([JSON.stringify(favorites, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gushi_favorites.json';
+  a.click();
+}
+
+function clearFav() {
+  if (confirm('确定清空所有收藏？')) {
+    favorites = [];
+    renderCards();
+    renderFavorites();
+    updateBadge();
+  }
+}
+
+function generateNames() {
+  const grid = document.getElementById('cardsGrid');
+  grid.innerHTML = Array(6).fill('<div class="card-loading"></div>').join('');
+  setTimeout(() => renderCards(), 800);
+}
+
+// === Quick Tags ===
+document.querySelectorAll('.tag').forEach(tag => {
+  tag.addEventListener('click', function() {
+    document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    generateNames();
+  });
+});
+
+// === View Toggle ===
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// === CSS Animation ===
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+`;
+document.head.appendChild(style);
+
+// === Init ===
+renderCards();
+renderFavorites();
+updateBadge();
+</script>
+</body>
+</html>

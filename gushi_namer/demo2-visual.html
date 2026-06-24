@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古诗文起名 - 中国古典美学演示</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&family=KaiTi&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    /* 传统中国色 */
+    --zhusha: #FF461F;       /* 朱砂 */
+    --zhusha-dark: #C0392B;
+    --dianqing: #177CB0;     /* 靛青 */
+    --dianqing-light: #5DADE2;
+    --mohei: #3B3B3B;        /* 墨黑 */
+    --mohei-deep: #1A1A1A;
+    --ouhe: #ECC7C0;         /* 藕荷 */
+    --yuebai: #D6ECF0;       /* 月白 */
+    --ebai: #F5F0E6;         /* 鹅白 (纸色) */
+    --zhuqing: #789262;      /* 竹青 */
+    --songhua: #BCB382;      /* 松花 */
+    --yinhui: #A0A0A0;       /* 银灰 */
+    --qiuse: #8B6914;        /* 秋色 */
+
+    /* 功能色 */
+    --bg: #F5F0E6;
+    --bg-dark: #EDE5D5;
+    --card: #FFFDF7;
+    --text: #2C2C2C;
+    --text-light: #666;
+    --border: #D5C9B5;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+
+    /* 字体 */
+    --calligraphy: 'Ma Shan Zheng', 'STXingkai', 'FZShuTi', cursive;
+    --display: 'ZCOOL XiaoWei', 'KaiTi', 'STKaiti', serif;
+    --serif: 'Noto Serif SC', 'STSong', 'SimSun', serif;
+    --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* === Ink Wash Background Texture === */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 10% 20%, rgba(23,124,176,0.03) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 10%, rgba(139,105,20,0.04) 0%, transparent 40%),
+      radial-gradient(ellipse at 50% 80%, rgba(255,70,31,0.02) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 90%, rgba(120,146,98,0.03) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* === Ink Wash Decorative Spots === */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -100px;
+    right: -100px;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(59,59,59,0.015) 0%, rgba(59,59,59,0.008) 30%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; }
+
+  /* === Seal Stamp === */
+  .seal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--zhusha);
+    color: var(--zhusha);
+    font-family: var(--calligraphy);
+    padding: 4px 6px;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    line-height: 1;
+    transform: rotate(-3deg);
+    position: relative;
+  }
+  .seal::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: rgba(255,70,31,0.05);
+  }
+
+  /* === Header === */
+  .header {
+    background: linear-gradient(180deg, rgba(255,253,247,0.98) 0%, rgba(245,240,230,0.95) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(16px);
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-text {
+    font-family: var(--calligraphy);
+    font-size: 2rem;
+    color: var(--mohei-deep);
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  .logo-divider {
+    width: 1px;
+    height: 28px;
+    background: var(--border);
+  }
+  .logo-sub {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    color: var(--yinhui);
+    letter-spacing: 1px;
+  }
+  .header-nav {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+  .nav-link {
+    font-size: 0.88rem;
+    color: var(--text-light);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.2s;
+    font-family: var(--serif);
+    letter-spacing: 1px;
+  }
+  .nav-link:hover { color: var(--zhusha); }
+
+  /* === Hero Banner === */
+  .hero {
+    text-align: center;
+    padding: 64px 24px 48px;
+    position: relative;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(59,59,59,0.02) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .hero-title {
+    font-family: var(--calligraphy);
+    font-size: 3.5rem;
+    color: var(--mohei-deep);
+    letter-spacing: 12px;
+    margin-bottom: 12px;
+    position: relative;
+    display: inline-block;
+  }
+  .hero-title::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 2px;
+    background: var(--zhusha);
+    margin: 16px auto 0;
+  }
+  .hero-verse {
+    font-family: var(--serif);
+    font-size: 1rem;
+    color: var(--text-light);
+    line-height: 2;
+    max-width: 480px;
+    margin: 0 auto;
+    letter-spacing: 1px;
+  }
+  .hero-verse em {
+    color: var(--dianqing);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* === Search Area === */
+  .search-area {
+    max-width: 640px;
+    margin: 0 auto 20px;
+    padding: 0 24px;
+  }
+  .search-box {
+    display: flex;
+    align-items: stretch;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: border-color 0.3s;
+  }
+  .search-box:focus-within {
+    border-color: var(--dianqing);
+  }
+  .input-group {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 10px;
+  }
+  .input-label {
+    font-size: 0.8rem;
+    color: var(--yinhui);
+    font-family: var(--serif);
+    white-space: nowrap;
+    min-width: 32px;
+  }
+  .search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 1.1rem;
+    padding: 18px 0;
+    font-family: var(--display);
+    background: transparent;
+    color: var(--mohei-deep);
+    letter-spacing: 4px;
+  }
+  .search-input::placeholder { color: #ccc; font-family: var(--sans); letter-spacing: 0; }
+  .v-sep {
+    width: 1px;
+    background: var(--border);
+    align-self: center;
+    height: 28px;
+  }
+  .select-group {
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 8px;
+  }
+  .book-sel {
+    border: none;
+    outline: none;
+    font-size: 0.9rem;
+    font-family: var(--serif);
+    color: var(--mohei);
+    background: transparent;
+    cursor: pointer;
+    padding: 18px 0;
+    max-width: 100px;
+  }
+  .go-btn {
+    background: var(--mohei-deep);
+    color: var(--ebai);
+    border: none;
+    padding: 0 28px;
+    font-size: 0.95rem;
+    font-family: var(--serif);
+    cursor: pointer;
+    transition: background 0.3s;
+    letter-spacing: 4px;
+    white-space: nowrap;
+  }
+  .go-btn:hover { background: var(--zhusha-dark); }
+
+  /* === Book Tags === */
+  .book-tags {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 24px auto 40px;
+    flex-wrap: wrap;
+    max-width: 640px;
+    padding: 0 24px;
+  }
+  .btag {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-family: var(--serif);
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all 0.25s;
+    background: transparent;
+    letter-spacing: 1px;
+  }
+  .btag:hover, .btag.on {
+    border-color: var(--dianqing);
+    color: var(--dianqing);
+    background: rgba(23,124,176,0.05);
+  }
+  .btag.on {
+    position: relative;
+  }
+  .btag.on::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    background: var(--dianqing);
+  }
+
+  /* === Section Title === */
+  .section-title {
+    text-align: center;
+    margin-bottom: 36px;
+    position: relative;
+  }
+  .section-title h2 {
+    font-family: var(--calligraphy);
+    font-size: 1.6rem;
+    color: var(--mohei-deep);
+    letter-spacing: 6px;
+    display: inline-block;
+    position: relative;
+  }
+  .section-title h2::before,
+  .section-title h2::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 40px;
+    height: 1px;
+    background: var(--border);
+  }
+  .section-title h2::before { right: calc(100% + 16px); }
+  .section-title h2::after { left: calc(100% + 16px); }
+
+  /* === Name Cards === */
+  .cards-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 28px;
+  }
+
+  .ncard {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .ncard:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+  }
+  /* Ink wash top border */
+  .ncard::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      var(--mohei) 15%,
+      var(--mohei) 40%,
+      rgba(59,59,59,0.6) 60%,
+      rgba(59,59,59,0.3) 80%,
+      transparent 100%
+    );
+  }
+
+  .ncard-inner {
+    padding: 32px 28px 28px;
+  }
+
+  /* Name display - vertical style */
+  .ncard-name-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .ncard-chars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .ncard-char {
+    font-family: var(--calligraphy);
+    font-size: 2.8rem;
+    color: var(--mohei-deep);
+    line-height: 1.1;
+    position: relative;
+  }
+  .ncard-char::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: rgba(255,70,31,0.2);
+  }
+  .ncard-pinyin-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 8px;
+  }
+  .ncard-py {
+    font-size: 0.72rem;
+    color: var(--yinhui);
+    font-family: var(--sans);
+    letter-spacing: 1px;
+    height: 2.8rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .ncard-fav {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    color: var(--yinhui);
+  }
+  .ncard-fav:hover, .ncard-fav.on {
+    border-color: var(--zhusha);
+    color: var(--zhusha);
+    background: rgba(255,70,31,0.05);
+  }
+
+  /* Poem block */
+  .ncard-poem {
+    background: linear-gradient(135deg, rgba(23,124,176,0.04) 0%, rgba(139,105,20,0.03) 100%);
+    border-left: 2px solid var(--dianqing);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    border-radius: 0 4px 4px 0;
+  }
+  .ncard-poem-text {
+    font-family: var(--serif);
+    font-size: 0.88rem;
+    color: var(--mohei);
+    line-height: 2;
+    letter-spacing: 1px;
+  }
+  .ncard-poem-text em {
+    color: var(--zhusha);
+    font-style: normal;
+    font-weight: 700;
+    position: relative;
+  }
+  .ncard-poem-text em::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(255,70,31,0.25);
+    border-radius: 1px;
+  }
+  .ncard-source {
+    font-size: 0.75rem;
+    color: var(--yinhui);
+    text-align: right;
+    margin-top: 8px;
+    font-family: var(--serif);
+  }
+
+  /* Meta tags */
+  .ncard-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ncard-tag {
+    padding: 3px 10px;
+    font-size: 0.7rem;
+    font-family: var(--serif);
+    letter-spacing: 1px;
+    border-radius: 2px;
+  }
+  .ncard-tag.t-book {
+    background: rgba(23,124,176,0.08);
+    color: var(--dianqing);
+    border: 1px solid rgba(23,124,176,0.15);
+  }
+  .ncard-tag.t-style {
+    background: rgba(120,146,98,0.08);
+    color: var(--zhuqing);
+    border: 1px solid rgba(120,146,98,0.15);
+  }
+  .ncard-tag.t-gender {
+    background: rgba(255,70,31,0.05);
+    color: var(--zhusha-dark);
+    border: 1px solid rgba(255,70,31,0.12);
+  }
+
+  /* === Ink Splash Decoration === */
+  .ink-splash {
+    position: fixed;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .ink-1 {
+    bottom: -60px;
+    left: -80px;
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(ellipse, rgba(59,59,59,0.025) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .ink-2 {
+    top: 40%;
+    right: -100px;
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(23,124,176,0.02) 0%, transparent 65%);
+    border-radius: 50%;
+  }
+
+  /* === Vertical Text Decoration (side) === */
+  .side-text {
+    position: fixed;
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    font-family: var(--serif);
+    font-size: 0.72rem;
+    color: rgba(59,59,59,0.08);
+    letter-spacing: 8px;
+    pointer-events: none;
+    z-index: 0;
+    line-height: 2;
+  }
+
+  /* === Cloud Pattern Border === */
+  .cloud-border {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .cloud-border-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: center;
+  }
+  .cloud-line {
+    flex: 1;
+    max-width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+  }
+  .cloud-dot {
+    width: 4px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 50%;
+  }
+
+  /* === Footer === */
+  .footer {
+    text-align: center;
+    padding: 40px 24px;
+    border-top: 1px solid var(--border);
+    background: rgba(255,253,247,0.5);
+  }
+  .footer-text {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    color: var(--yinhui);
+    letter-spacing: 2px;
+    line-height: 2;
+  }
+  .footer-seal {
+    margin-top: 16px;
+    display: inline-block;
+  }
+
+  /* === Responsive === */
+  @media (max-width: 768px) {
+    .hero-title { font-size: 2.4rem; letter-spacing: 6px; }
+    .hero { padding: 40px 24px 32px; }
+    .search-box { flex-direction: column; border-radius: 8px; }
+    .v-sep { width: 100%; height: 1px; }
+    .go-btn { padding: 14px; border-radius: 0 0 7px 7px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .ncard-char { font-size: 2.2rem; }
+    .logo-text { font-size: 1.5rem; }
+    .header-nav { display: none; }
+    .side-text { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .hero-title { font-size: 1.8rem; }
+    .ncard-inner { padding: 24px 20px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Ink Decorations -->
+  <div class="ink-splash ink-1"></div>
+  <div class="ink-splash ink-2"></div>
+  <div class="side-text">关关雎鸠在河之洲窈窕淑女君子好逑</div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo-group">
+        <div class="logo-text">古诗文起名</div>
+        <div class="logo-divider"></div>
+        <div class="logo-sub">翻阅经典 遇见好名</div>
+      </div>
+      <nav class="header-nav">
+        <a class="nav-link">起名</a>
+        <a class="nav-link">收藏</a>
+        <a class="nav-link">关于</a>
+        <div class="seal">诗</div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1 class="hero-title">诗词取名</h1>
+    <p class="hero-verse">
+      <em>青青子衿</em>，悠悠我心<br>
+      从《诗经》《楚辞》、唐诗宋词中<br>
+      为您的孩子觅一个诗意的名字
+    </p>
+  </section>
+
+  <!-- Search -->
+  <div class="search-area">
+    <div class="search-box">
+      <div class="input-group">
+        <span class="input-label">姓氏</span>
+        <input class="search-input" type="text" placeholder="请输入姓氏" value="林" maxlength="4">
+      </div>
+      <div class="v-sep"></div>
+      <div class="select-group">
+        <span class="input-label">典籍</span>
+        <select class="book-sel">
+          <option>全部典籍</option>
+          <option selected>诗经</option>
+          <option>楚辞</option>
+          <option>唐诗</option>
+          <option>宋词</option>
+          <option>乐府</option>
+          <option>古诗三百首</option>
+          <option>辞赋</option>
+        </select>
+      </div>
+      <button class="go-btn">取 名</button>
+    </div>
+  </div>
+
+  <!-- Book Tags -->
+  <div class="book-tags">
+    <span class="btag on">全部</span>
+    <span class="btag">诗经</span>
+    <span class="btag">楚辞</span>
+    <span class="btag">唐诗</span>
+    <span class="btag">宋词</span>
+    <span class="btag">乐府</span>
+    <span class="btag">古诗三百首</span>
+    <span class="btag">辞赋</span>
+  </div>
+
+  <!-- Cloud Divider -->
+  <div class="cloud-border">
+    <div class="cloud-border-inner">
+      <div class="cloud-line"></div>
+      <div class="cloud-dot"></div>
+      <div class="cloud-dot"></div>
+      <div class="cloud-dot"></div>
+      <div class="cloud-line"></div>
+    </div>
+  </div>
+
+  <!-- Section Title -->
+  <div class="section-title">
+    <h2>精选佳名</h2>
+  </div>
+
+  <!-- Name Cards -->
+  <div class="cards-wrap">
+    <div class="cards-grid" id="grid"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-text">
+      古诗文起名 &middot; 翻阅经典，遇见好名字<br>
+      数据来源：诗经、楚辞、唐诗、宋词、乐府诗集、古诗三百首、辞赋
+    </div>
+    <div class="footer-seal">
+      <div class="seal" style="font-size:1.1rem; padding: 6px 8px;">古诗文起名</div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+const names = [
+  {
+    name: '林知许', pinyin: ['lín','zhī','xǔ'],
+    poem: '知否知否，应是<em>绿肥红瘦</em>',
+    source: '—— 李清照《如梦令》',
+    book: '宋词', style: '婉约', gender: '中性'
+  },
+  {
+    name: '林思远', pinyin: ['lín','sī','yuǎn'],
+    poem: '慨当以慷，忧思难忘。<em>青青子衿</em>，悠悠我心',
+    source: '—— 曹操《短歌行》',
+    book: '乐府', style: '大气', gender: '男孩'
+  },
+  {
+    name: '林清如', pinyin: ['lín','qīng','rú'],
+    poem: '<em>清</em>水出芙蓉，天然去雕饰',
+    source: '—— 李白《经乱离后天恩流夜郎忆旧游书怀》',
+    book: '唐诗', style: '文雅', gender: '女孩'
+  },
+  {
+    name: '林之恒', pinyin: ['lín','zhī','héng'],
+    poem: '如月<em>之恒</em>，如日之升。如南山之寿',
+    source: '—— 《诗经·天保》',
+    book: '诗经', style: '大气', gender: '男孩'
+  },
+  {
+    name: '林若颜', pinyin: ['lín','ruò','yán'],
+    poem: '浴兰汤兮沐芳，华采衣兮<em>若英</em>',
+    source: '—— 屈原《九歌·云中君》',
+    book: '楚辞', style: '灵动', gender: '女孩'
+  },
+  {
+    name: '林霁月', pinyin: ['lín','jì','yuè'],
+    poem: '光风<em>霁月</em>，足以见其胸怀',
+    source: '—— 黄庭坚《濂溪诗序》',
+    book: '辞赋', style: '文雅', gender: '中性'
+  }
+];
+
+let favSet = new Set(['林知许', '林霁月']);
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = names.map((n, i) => {
+    const chars = n.name.slice(1); // remove surname for display chars
+    const faved = favSet.has(n.name);
+    return `
+    <div class="ncard" style="animation: cardIn 0.5s ${i*0.1}s both">
+      <div class="ncard-inner">
+        <div class="ncard-name-wrap">
+          <div class="ncard-chars">
+            ${chars.split('').map(c => `<div class="ncard-char">${c}</div>`).join('')}
+          </div>
+          <div class="ncard-pinyin-col">
+            ${n.pinyin.slice(1).map(p => `<div class="ncard-py">${p}</div>`).join('')}
+          </div>
+        </div>
+        <button class="ncard-fav ${faved?'on':''}" onclick="toggleFav('${n.name}')" title="收藏">
+          ${faved ? '&#x2665;' : '&#x2661;'}
+        </button>
+        <div class="ncard-poem">
+          <div class="ncard-poem-text">${n.poem}</div>
+          <div class="ncard-source">${n.source}</div>
+        </div>
+        <div class="ncard-meta">
+          <span class="ncard-tag t-book">${n.book}</span>
+          <span class="ncard-tag t-style">${n.style}</span>
+          <span class="ncard-tag t-gender">${n.gender}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleFav(name) {
+  if (favSet.has(name)) favSet.delete(name);
+  else favSet.add(name);
+  render();
+}
+
+// Book tags
+document.querySelectorAll('.btag').forEach(t => {
+  t.addEventListener('click', function() {
+    document.querySelectorAll('.btag').forEach(x => x.classList.remove('on'));
+    this.classList.add('on');
+  });
+});
+
+// CSS
+const s = document.createElement('style');
+s.textContent = `@keyframes cardIn { from { opacity:0; transform:translateY(30px) scale(0.97); } to { opacity:1; transform:translateY(0) scale(1); } }`;
+document.head.appendChild(s);
+
+render();
+</script>
+</body>
+</html>

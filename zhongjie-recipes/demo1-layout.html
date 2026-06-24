@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中杰食谱 — 布局</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#faf8f5;--surface:#fff;--text:#2d2a26;--text2:#7a746b;--text3:#b0a99e;
+    --accent:#d4451a;--accent2:#e8734e;--green:#5a8f5a;--yellow:#d4a017;
+    --border:#e8e3dc;--radius:14px;--shadow:0 2px 16px rgba(45,42,38,.08)
+  }
+  body{font-family:"Georgia","Noto Serif SC",serif;background:var(--bg);color:var(--text);line-height:1.7}
+
+  /* Header */
+  .header{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 0;position:sticky;top:0;z-index:100}
+  .header-inner{max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .logo{font-size:24px;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:8px}
+  .logo span{font-family:-apple-system,sans-serif;font-size:13px;color:var(--text2);font-weight:400}
+  .search-wrap{flex:1;min-width:200px;position:relative}
+  .search-input{width:100%;padding:10px 16px 10px 40px;background:var(--bg);border:1px solid var(--border);border-radius:10px;font-size:14px;color:var(--text);font-family:inherit}
+  .search-input:focus{outline:none;border-color:var(--accent)}
+  .search-input::placeholder{color:var(--text3)}
+  .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3)}
+
+  /* Category Filters */
+  .filters{max-width:1200px;margin:0 auto;padding:16px 24px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filter-chip{padding:6px 16px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:13px;cursor:pointer;transition:all .2s;font-family:-apple-system,sans-serif}
+  .filter-chip:hover{border-color:var(--accent);color:var(--accent)}
+  .filter-chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .filter-label{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;font-family:-apple-system,sans-serif;margin-right:4px}
+
+  /* Masonry Grid */
+  .grid{max-width:1200px;margin:0 auto;padding:0 24px 40px;columns:3;column-gap:20px}
+  .recipe-card{break-inside:avoid;margin-bottom:20px;background:var(--surface);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);transition:all .3s;cursor:pointer;border:1px solid var(--border)}
+  .recipe-card:hover{transform:translateY(-4px);box-shadow:0 8px 32px rgba(45,42,38,.12)}
+
+  .recipe-photo{width:100%;display:block;object-fit:cover}
+  .recipe-photo-placeholder{width:100%;display:flex;align-items:center;justify-content:center;font-size:64px;min-height:160px}
+  .recipe-body{padding:16px}
+  .recipe-title{font-size:17px;font-weight:700;margin-bottom:6px;line-height:1.4}
+  .recipe-desc{font-size:13px;color:var(--text2);margin-bottom:10px;font-family:-apple-system,sans-serif;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  .recipe-tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+  .tag{font-size:11px;padding:3px 10px;border-radius:6px;background:var(--bg);color:var(--text2);font-family:-apple-system,sans-serif;font-weight:500}
+
+  .recipe-meta{display:flex;gap:12px;font-size:12px;color:var(--text3);font-family:-apple-system,sans-serif;align-items:center;flex-wrap:wrap}
+  .recipe-meta span{display:flex;align-items:center;gap:4px}
+  .difficulty{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+  .difficulty.easy{background:rgba(90,143,90,.12);color:var(--green)}
+  .difficulty.medium{background:rgba(212,160,23,.12);color:var(--yellow)}
+  .difficulty.hard{background:rgba(212,69,26,.1);color:var(--accent)}
+
+  @media(max-width:900px){.grid{columns:2}}
+  @media(max-width:560px){
+    .grid{columns:1}
+    .header-inner{flex-direction:column;align-items:stretch}
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">🍽 中杰食谱 <span>| 家的味道</span></div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input class="search-input" type="text" placeholder="搜索菜名、食材...">
+    </div>
+  </div>
+</header>
+
+<div class="filters">
+  <span class="filter-label">分类</span>
+  <button class="filter-chip active">全部</button>
+  <button class="filter-chip">家常菜</button>
+  <button class="filter-chip">川菜</button>
+  <button class="filter-chip">粤菜</button>
+  <button class="filter-chip">烘焙</button>
+  <button class="filter-chip">汤羹</button>
+  <button class="filter-chip">素食</button>
+  <button class="filter-chip">快手菜</button>
+</div>
+
+<main class="grid">
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#ff9a9e,#fad0c4);min-height:200px">🍲</div>
+    <div class="recipe-body">
+      <div class="recipe-title">红烧肉</div>
+      <div class="recipe-desc">经典家常菜，肥而不腻、入口即化。选用五花肉，小火慢炖两小时，让每一块都裹满浓郁酱汁。</div>
+      <div class="recipe-tags"><span class="tag">五花肉</span><span class="tag">酱油</span><span class="tag">冰糖</span><span class="tag">八角</span></div>
+      <div class="recipe-meta">
+        <span>🕐 120分钟</span>
+        <span>👤 4人份</span>
+        <span class="difficulty medium">中等</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb);min-height:240px">🥟</div>
+    <div class="recipe-body">
+      <div class="recipe-title">猪肉白菜水饺</div>
+      <div class="recipe-desc">皮薄馅大、鲜香多汁的传统水饺。和面、调馅、包制，每一步都是家的记忆。</div>
+      <div class="recipe-tags"><span class="tag">猪肉</span><span class="tag">白菜</span><span class="tag">面粉</span><span class="tag">葱姜</span></div>
+      <div class="recipe-meta">
+        <span>🕐 90分钟</span>
+        <span>👤 6人份</span>
+        <span class="difficulty medium">中等</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#ffecd2,#fcb69f);min-height:180px">🥗</div>
+    <div class="recipe-body">
+      <div class="recipe-title">凉拌黄瓜</div>
+      <div class="recipe-desc">清脆爽口的开胃小菜，五分钟搞定。蒜香浓郁，酸辣开胃。</div>
+      <div class="recipe-tags"><span class="tag">黄瓜</span><span class="tag">蒜</span><span class="tag">醋</span><span class="tag">辣椒油</span></div>
+      <div class="recipe-meta">
+        <span>🕐 5分钟</span>
+        <span>👤 2人份</span>
+        <span class="difficulty easy">简单</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#667eea,#764ba2);min-height:220px">🍰</div>
+    <div class="recipe-body">
+      <div class="recipe-title">戚风蛋糕</div>
+      <div class="recipe-desc">松软细腻的经典蛋糕。蛋白打发是关键，轻盈如云朵般的口感。</div>
+      <div class="recipe-tags"><span class="tag">鸡蛋</span><span class="tag">低筋面粉</span><span class="tag">牛奶</span><span class="tag">玉米油</span></div>
+      <div class="recipe-meta">
+        <span>🕐 75分钟</span>
+        <span>👤 8人份</span>
+        <span class="difficulty hard">困难</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#f093fb,#f5576c);min-height:190px">🍜</div>
+    <div class="recipe-body">
+      <div class="recipe-title">番茄鸡蛋面</div>
+      <div class="recipe-desc">酸甜可口的快手面条。番茄炒出沙、鸡蛋嫩滑，连汤都要喝光。</div>
+      <div class="recipe-tags"><span class="tag">番茄</span><span class="tag">鸡蛋</span><span class="tag">面条</span></div>
+      <div class="recipe-meta">
+        <span>🕐 20分钟</span>
+        <span>👤 2人份</span>
+        <span class="difficulty easy">简单</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#4facfe,#00f2fe);min-height:210px">🐟</div>
+    <div class="recipe-body">
+      <div class="recipe-title">清蒸鲈鱼</div>
+      <div class="recipe-desc">鲜嫩少刺的鲈鱼，大火蒸8分钟，淋上热油激发出葱姜的香气。年菜必备。</div>
+      <div class="recipe-tags"><span class="tag">鲈鱼</span><span class="tag">葱</span><span class="tag">姜</span><span class="tag">蒸鱼豉油</span></div>
+      <div class="recipe-meta">
+        <span>🕐 25分钟</span>
+        <span>👤 3人份</span>
+        <span class="difficulty easy">简单</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#43e97b,#38f9d7);min-height:170px">🥬</div>
+    <div class="recipe-body">
+      <div class="recipe-title">蒜蓉炒时蔬</div>
+      <div class="recipe-desc">大火快炒保持蔬菜脆嫩，蒜香四溢。应季蔬菜随心搭配。</div>
+      <div class="recipe-tags"><span class="tag">时蔬</span><span class="tag">蒜</span><span class="tag">盐</span></div>
+      <div class="recipe-meta">
+        <span>🕐 8分钟</span>
+        <span>👤 2人份</span>
+        <span class="difficulty easy">简单</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#fa709a,#fee140);min-height:250px">🥘</div>
+    <div class="recipe-body">
+      <div class="recipe-title">麻婆豆腐</div>
+      <div class="recipe-desc">麻辣鲜香的川菜经典。嫩豆腐配牛肉末，花椒的麻和辣椒的香完美融合。正宗做法需要郫县豆瓣酱。</div>
+      <div class="recipe-tags"><span class="tag">豆腐</span><span class="tag">牛肉末</span><span class="tag">郫县豆瓣</span><span class="tag">花椒</span><span class="tag">辣椒</span></div>
+      <div class="recipe-meta">
+        <span>🕐 30分钟</span>
+        <span>👤 3人份</span>
+        <span class="difficulty medium">中等</span>
+      </div>
+    </div>
+  </article>
+
+  <article class="recipe-card">
+    <div class="recipe-photo-placeholder" style="background:linear-gradient(135deg,#a8edea,#fed6e3);min-height:180px">🥣</div>
+    <div class="recipe-body">
+      <div class="recipe-title">皮蛋瘦肉粥</div>
+      <div class="recipe-desc">绵密顺滑的广式粥品。米粒煮至开花，皮蛋和瘦肉的鲜味完全融入粥底。</div>
+      <div class="recipe-tags"><span class="tag">大米</span><span class="tag">皮蛋</span><span class="tag">瘦肉</span><span class="tag">姜</span></div>
+      <div class="recipe-meta">
+        <span>🕐 60分钟</span>
+        <span>👤 4人份</span>
+        <span class="difficulty easy">简单</span>
+      </div>
+    </div>
+  </article>
+</main>
+
+<script>
+  // Filter toggle
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

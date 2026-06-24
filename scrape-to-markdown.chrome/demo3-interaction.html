@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrape to Markdown — Interaction Demo</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+  :root {
+    --blue: #4285F4;
+    --blue-50: #E8F0FE;
+    --blue-600: #1A73E8;
+    --blue-700: #1967D2;
+    --green: #34A853;
+    --green-50: #E6F4EA;
+    --yellow: #FBBC04;
+    --red: #EA4335;
+    --gray-50: #F8F9FA;
+    --gray-100: #F1F3F4;
+    --gray-200: #E8EAED;
+    --gray-300: #DADCE0;
+    --gray-400: #BDC1C6;
+    --gray-500: #9AA0A6;
+    --gray-600: #80868B;
+    --gray-700: #5F6368;
+    --gray-800: #3C4043;
+    --gray-900: #202124;
+    --radius: 12px;
+    --shadow-1: 0 1px 2px rgba(60,64,67,0.1), 0 1px 3px rgba(60,64,67,0.08);
+    --shadow-2: 0 2px 6px rgba(60,64,67,0.12), 0 1px 4px rgba(60,64,67,0.08);
+    --shadow-3: 0 4px 12px rgba(60,64,67,0.12), 0 2px 6px rgba(60,64,67,0.08);
+    --shadow-4: 0 8px 24px rgba(60,64,67,0.14), 0 4px 8px rgba(60,64,67,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    background: #F0F2F5;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 24px;
+    color: var(--gray-900);
+  }
+  .panel {
+    width: 420px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: var(--shadow-4);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 700px;
+  }
+  /* Header */
+  .header {
+    padding: 16px 20px;
+    background: #fff;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .header-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .logo {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--blue), var(--blue-600));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 15px;
+    box-shadow: 0 2px 8px rgba(66,133,244,0.3);
+  }
+  .header-title { font-size: 15px; font-weight: 700; }
+  .kbd-hint {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 4px;
+    font-size: 10px; color: var(--gray-500);
+    cursor: pointer;
+  }
+  .kbd {
+    padding: 1px 5px;
+    background: var(--gray-100);
+    border: 1px solid var(--gray-300);
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--gray-600);
+  }
+  /* URL Input + Scrape Button */
+  .scrape-row {
+    display: flex; gap: 8px;
+  }
+  .url-input {
+    flex: 1;
+    padding: 9px 12px;
+    background: var(--gray-50);
+    border: 1.5px solid var(--gray-300);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    color: var(--gray-900);
+    outline: none;
+    transition: all 0.2s;
+  }
+  .url-input:focus {
+    border-color: var(--blue);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(66,133,244,0.12);
+  }
+  .btn-scrape {
+    padding: 9px 20px;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(66,133,244,0.25);
+    position: relative;
+    overflow: hidden;
+    min-width: 100px;
+    justify-content: center;
+  }
+  .btn-scrape:hover { background: var(--blue-700); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(66,133,244,0.35); }
+  .btn-scrape:active { transform: translateY(0); }
+  .btn-scrape.loading {
+    background: var(--gray-600);
+    pointer-events: none;
+    box-shadow: none;
+  }
+  .btn-scrape.done {
+    background: var(--green);
+    box-shadow: 0 2px 8px rgba(52,168,83,0.3);
+  }
+  /* Spinner */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .btn-scrape.loading .spinner { display: block; }
+  .btn-scrape.loading .scrape-text { display: none; }
+  .btn-scrape .check-icon { display: none; }
+  .btn-scrape.done .check-icon { display: inline; }
+  .btn-scrape.done .scrape-text { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* Progress bar */
+  .progress-container {
+    height: 3px;
+    background: var(--gray-200);
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--blue-600));
+    transition: width 0.3s ease;
+    border-radius: 2px;
+  }
+  .progress-container.active .progress-bar {
+    animation: progressPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes progressPulse {
+    0% { width: 5%; opacity: 1; }
+    50% { width: 70%; opacity: 0.8; }
+    100% { width: 95%; opacity: 1; }
+  }
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--gray-50);
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--gray-600);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .tab:hover { color: var(--gray-800); }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+  /* Split preview */
+  .split-preview {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  .preview-left, .preview-right {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .preview-left {
+    background: var(--gray-50);
+    border-right: 1px solid var(--gray-200);
+  }
+  .preview-right {
+    background: #fff;
+  }
+  .preview-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--gray-500);
+    margin-bottom: 8px;
+  }
+  .preview-left .web-content {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--gray-700);
+  }
+  .preview-left .web-content .fake-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin-bottom: 6px;
+  }
+  .preview-left .web-content .fake-para {
+    margin-bottom: 8px;
+    background: var(--gray-200);
+    border-radius: 4px;
+    height: 12px;
+  }
+  .preview-left .web-content .fake-para.short { width: 60%; }
+  .preview-left .web-content .fake-img {
+    height: 60px;
+    background: linear-gradient(135deg, var(--blue-50), #D2E3FC);
+    border-radius: 6px;
+    margin: 8px 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--blue); font-weight: 500;
+  }
+  .preview-right .md-output {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--gray-800);
+  }
+  .preview-right .md-output .m-h1 { color: var(--blue); font-weight: 700; font-size: 14px; }
+  .preview-right .md-output .m-h2 { color: var(--blue-600); font-weight: 600; font-size: 12.5px; margin-top: 8px; }
+  .preview-right .md-output .m-bold { font-weight: 700; }
+  .preview-right .md-output .m-code { background: var(--gray-100); padding: 1px 4px; border-radius: 3px; }
+  .preview-right .md-output .m-link { color: var(--blue); }
+  .preview-right .md-output .m-blk {
+    background: #1E1E2E;
+    color: #CDD6F4;
+    padding: 10px;
+    border-radius: 6px;
+    margin: 6px 0;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .preview-right .md-output .m-blk .kw { color: #89B4FA; }
+  .preview-right .md-output .m-blk .str { color: #A6E3A1; }
+  /* Batch URLs */
+  .batch-section {
+    border-top: 1px solid var(--gray-200);
+    padding: 12px 16px;
+    background: var(--gray-50);
+  }
+  .batch-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .batch-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray-700);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .batch-count {
+    font-size: 10px;
+    padding: 1px 7px;
+    background: var(--blue-50);
+    color: var(--blue);
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .batch-textarea {
+    width: 100%;
+    height: 60px;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--gray-800);
+    resize: none;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+  .batch-textarea:focus { border-color: var(--blue); }
+  .batch-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .btn-batch {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .btn-batch:active { transform: scale(0.96); }
+  .btn-batch.primary { background: var(--blue); color: #fff; box-shadow: 0 1px 4px rgba(66,133,244,0.25); }
+  .btn-batch.primary:hover { background: var(--blue-700); }
+  .btn-batch.secondary { background: #fff; color: var(--gray-700); border: 1px solid var(--gray-300); }
+  .btn-batch.secondary:hover { border-color: var(--gray-400); }
+  /* Batch progress list */
+  .batch-list {
+    margin-top: 8px;
+    display: none;
+  }
+  .batch-list.show { display: block; }
+  .batch-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    font-size: 11px;
+    color: var(--gray-700);
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .batch-item:last-child { border-bottom: none; }
+  .batch-status {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    flex-shrink: 0;
+  }
+  .batch-status.pending { background: var(--gray-200); color: var(--gray-500); }
+  .batch-status.running { background: var(--blue-50); color: var(--blue); animation: pulse 1s infinite; }
+  .batch-status.done { background: var(--green-50); color: var(--green); }
+  .batch-status.error { background: #FCE8E6; color: var(--red); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .batch-url {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--gray-600);
+  }
+  /* Settings section */
+  .settings-section {
+    border-top: 1px solid var(--gray-200);
+    padding: 12px 16px;
+    background: #fff;
+  }
+  .settings-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .settings-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray-700);
+    display: flex; align-items: center; gap: 5px;
+  }
+  .settings-saved {
+    font-size: 10px;
+    color: var(--green);
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.3s;
+    display: flex; align-items: center; gap: 3px;
+  }
+  .settings-saved.show { opacity: 1; }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 0;
+  }
+  .setting-label {
+    font-size: 12px;
+    color: var(--gray-700);
+  }
+  .toggle {
+    width: 34px; height: 18px;
+    border-radius: 9px;
+    background: var(--gray-300);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .toggle.on { background: var(--blue); }
+  .toggle::after {
+    content: '';
+    width: 14px; height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px; left: 2px;
+    transition: transform 0.25s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle.on::after { transform: translateX(16px); }
+  /* Keyboard shortcuts overlay */
+  .shortcuts-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+  }
+  .shortcuts-overlay.show { display: flex; }
+  .shortcuts-card {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: var(--shadow-4);
+    padding: 24px;
+    width: 320px;
+    animation: slideUp 0.25s ease-out;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .shortcuts-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .shortcuts-close {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: var(--gray-100);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    color: var(--gray-600);
+    transition: background 0.15s;
+  }
+  .shortcuts-close:hover { background: var(--gray-200); }
+  .shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .shortcut-row:last-child { border-bottom: none; }
+  .shortcut-desc { font-size: 12.5px; color: var(--gray-700); }
+  .shortcut-keys {
+    display: flex; gap: 3px;
+  }
+  .shortcut-keys .kbd {
+    padding: 2px 7px;
+    background: var(--gray-100);
+    border: 1px solid var(--gray-300);
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray-700);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .shortcut-keys .plus { font-size: 11px; color: var(--gray-400); line-height: 22px; }
+  /* Footer */
+  .footer {
+    padding: 10px 16px;
+    background: var(--gray-50);
+    border-top: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .footer-left {
+    display: flex; gap: 12px;
+    font-size: 11px; color: var(--gray-500);
+  }
+  .footer-left .fv { color: var(--gray-700); font-weight: 600; }
+  .footer-right { display: flex; gap: 6px; }
+  .btn-action {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    display: flex; align-items: center; gap: 4px;
+    transition: all 0.15s;
+  }
+  .btn-action:active { transform: scale(0.96); }
+  .btn-action.copy { background: var(--blue); color: #fff; box-shadow: 0 1px 4px rgba(66,133,244,0.25); }
+  .btn-action.copy:hover { background: var(--blue-700); }
+  .btn-action.dl { background: var(--green); color: #fff; box-shadow: 0 1px 4px rgba(52,168,83,0.25); }
+  .btn-action.dl:hover { background: #2D8E47; }
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--gray-900);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: var(--shadow-4);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    z-index: 100;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast .toast-check {
+    width: 18px; height: 18px;
+    background: var(--green);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    color: #fff;
+  }
+  /* Loading skeleton */
+  .skeleton {
+    background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 50%, var(--gray-100) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 4px;
+    height: 12px;
+    margin-bottom: 8px;
+  }
+  .skeleton.w60 { width: 60%; }
+  .skeleton.w80 { width: 80%; }
+  .skeleton.w40 { width: 40%; }
+  .skeleton.h20 { height: 20px; width: 70%; margin-bottom: 12px; }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-row">
+      <div class="logo">S</div>
+      <div class="header-title">Scrape to Markdown</div>
+      <div class="kbd-hint" onclick="toggleShortcuts()">
+        <span class="kbd">?</span> Shortcuts
+      </div>
+    </div>
+    <div class="scrape-row">
+      <input type="text" class="url-input" id="urlInput" value="https://techblog.example.com/article" readonly>
+      <button class="btn-scrape" id="btnScrape" onclick="doScrape()">
+        <div class="spinner"></div>
+        <span class="scrape-text">Scrape</span>
+        <span class="check-icon">&#10003;</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-container" id="progressContainer">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchMainTab(this, 'preview')">Preview</div>
+    <div class="tab" onclick="switchMainTab(this, 'batch')">Batch Process</div>
+    <div class="tab" onclick="switchMainTab(this, 'settings')">Settings</div>
+  </div>
+
+  <!-- Preview: Split view -->
+  <div class="split-preview" id="tabPreview">
+    <div class="preview-left">
+      <div class="preview-label">Original Page</div>
+      <div class="web-content" id="webContent">
+        <div class="fake-title">Building Scalable APIs</div>
+        <div class="fake-para w80"></div>
+        <div class="fake-para"></div>
+        <div class="fake-para w60"></div>
+        <div class="fake-img">[ Hero Image ]</div>
+        <div class="fake-para"></div>
+        <div class="fake-para w80"></div>
+        <div class="fake-para w40"></div>
+      </div>
+    </div>
+    <div class="preview-right">
+      <div class="preview-label">Markdown Output</div>
+      <div class="md-output" id="mdOutput">
+        <div style="text-align:center;padding:20px 0;">
+          <div style="font-size:11px;color:var(--gray-500);">Click <strong>Scrape</strong> to extract content</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Process -->
+  <div class="batch-section" id="tabBatch" style="display:none;flex:1;">
+    <div class="batch-header">
+      <div class="batch-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Batch URLs
+        <span class="batch-count" id="batchCount">0</span>
+      </div>
+    </div>
+    <textarea class="batch-textarea" id="batchUrls" placeholder="Enter URLs, one per line..." oninput="updateBatchCount()">https://example.com/post-1
+https://example.com/post-2
+https://example.com/post-3</textarea>
+    <div class="batch-actions">
+      <button class="btn-batch primary" onclick="startBatch()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21"/></svg>
+        Process All
+      </button>
+      <button class="btn-batch secondary" onclick="clearBatch()">Clear</button>
+    </div>
+    <div class="batch-list" id="batchList">
+      <div class="batch-item" id="batchItem0"><div class="batch-status pending">&#9679;</div><div class="batch-url">https://example.com/post-1</div></div>
+      <div class="batch-item" id="batchItem1"><div class="batch-status pending">&#9679;</div><div class="batch-url">https://example.com/post-2</div></div>
+      <div class="batch-item" id="batchItem2"><div class="batch-status pending">&#9679;</div><div class="batch-url">https://example.com/post-3</div></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div id="tabSettings" style="display:none;flex:1;">
+    <div class="settings-section">
+      <div class="settings-header">
+        <div class="settings-title">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          Preferences
+        </div>
+        <div class="settings-saved" id="settingsSaved">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+          Saved
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Preserve images</span>
+        <div class="toggle on" data-key="images" onclick="saveSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Keep links</span>
+        <div class="toggle on" data-key="links" onclick="saveSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Remove ads</span>
+        <div class="toggle on" data-key="ads" onclick="saveSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Include front matter</span>
+        <div class="toggle" data-key="frontmatter" onclick="saveSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Auto-copy to clipboard</span>
+        <div class="toggle" data-key="autocopy" onclick="saveSetting(this)"></div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">Smart tab selection</span>
+        <div class="toggle on" data-key="smarttab" onclick="saveSetting(this)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="footer-left">
+      <span><span class="fv" id="wordCount">0</span> words</span>
+      <span><span class="fv" id="charCount">0</span> chars</span>
+      <span><span class="fv" id="scrapeTime">--</span></span>
+    </div>
+    <div class="footer-right">
+      <button class="btn-action copy" onclick="copyResult()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy
+      </button>
+      <button class="btn-action dl" onclick="downloadResult()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        .md
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcuts Overlay -->
+<div class="shortcuts-overlay" id="shortcutsOverlay" onclick="if(event.target===this)toggleShortcuts()">
+  <div class="shortcuts-card">
+    <div class="shortcuts-title">
+      Keyboard Shortcuts
+      <button class="shortcuts-close" onclick="toggleShortcuts()">&#10005;</button>
+    </div>
+    <div class="shortcut-row"><span class="shortcut-desc">Scrape current page</span><div class="shortcut-keys"><span class="kbd">Ctrl</span><span class="plus">+</span><span class="kbd">Enter</span></div></div>
+    <div class="shortcut-row"><span class="shortcut-desc">Copy markdown</span><div class="shortcut-keys"><span class="kbd">Ctrl</span><span class="plus">+</span><span class="kbd">C</span></div></div>
+    <div class="shortcut-row"><span class="shortcut-desc">Download .md file</span><div class="shortcut-keys"><span class="kbd">Ctrl</span><span class="plus">+</span><span class="kbd">S</span></div></div>
+    <div class="shortcut-row"><span class="shortcut-desc">Toggle source/rendered</span><div class="shortcut-keys"><span class="kbd">Ctrl</span><span class="plus">+</span><span class="kbd">\\</span></div></div>
+    <div class="shortcut-row"><span class="shortcut-desc">Switch to batch mode</span><div class="shortcut-keys"><span class="kbd">Ctrl</span><span class="plus">+</span><span class="kbd">B</span></div></div>
+    <div class="shortcut-row"><span class="shortcut-desc">Open settings</span><div class="shortcut-keys"><span class="kbd">Ctrl</span><span class="plus">+</span><span class="kbd">,</span></div></div>
+    <div class="shortcut-row"><span class="shortcut-desc">Show this help</span><div class="shortcut-keys"><span class="kbd">?</span></div></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-check">&#10003;</span>
+  <span id="toastMsg">Copied!</span>
+</div>
+
+<script>
+// State
+let settings = {};
+const STORAGE_KEY = 'scrape_settings';
+
+// Load settings from localStorage
+function loadSettings() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      settings = JSON.parse(saved);
+      document.querySelectorAll('.toggle[data-key]').forEach(t => {
+        const key = t.dataset.key;
+        if (settings[key] !== undefined) {
+          t.classList.toggle('on', settings[key]);
+        }
+      });
+    }
+  } catch(e) {}
+}
+
+// Save individual setting
+function saveSetting(el) {
+  el.classList.toggle('on');
+  settings[el.dataset.key] = el.classList.contains('on');
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  const saved = document.getElementById('settingsSaved');
+  saved.classList.add('show');
+  setTimeout(() => saved.classList.remove('show'), 1500);
+}
+
+// Tab switching
+function switchMainTab(el, tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tabPreview').style.display = tab === 'preview' ? 'flex' : 'none';
+  document.getElementById('tabBatch').style.display = tab === 'batch' ? 'block' : 'none';
+  document.getElementById('tabSettings').style.display = tab === 'settings' ? 'block' : 'none';
+}
+
+// Scrape simulation
+function doScrape() {
+  const btn = document.getElementById('btnScrape');
+  const progress = document.getElementById('progressContainer');
+  const bar = document.getElementById('progressBar');
+  btn.classList.add('loading');
+  progress.classList.add('active');
+  bar.style.width = '0%';
+
+  // Simulate progress
+  let pct = 0;
+  const interval = setInterval(() => {
+    pct += Math.random() * 15 + 5;
+    if (pct > 90) pct = 90;
+    bar.style.width = pct + '%';
+  }, 200);
+
+  setTimeout(() => {
+    clearInterval(interval);
+    bar.style.width = '100%';
+    progress.classList.remove('active');
+    btn.classList.remove('loading');
+    btn.classList.add('done');
+
+    // Show skeleton then content
+    const mdOut = document.getElementById('mdOutput');
+    mdOut.innerHTML = '<div class="skeleton h20"></div><div class="skeleton w80"></div><div class="skeleton"></div><div class="skeleton w60"></div><div class="skeleton w80"></div><div class="skeleton w40"></div>';
+
+    setTimeout(() => {
+      mdOut.innerHTML = `
+        <div class="m-h1"># Building Scalable APIs</div>
+        <p style="margin:4px 0;font-size:11.5px;">A practical guide to designing RESTful services that grow with your application.</p>
+        <div class="m-h2">## Architecture Principles</div>
+        <p style="margin:3px 0;font-size:11.5px;">When building APIs, <span class="m-bold">scalability</span> should be a first-class concern. Follow these principles:</p>
+        <ul style="padding-left:16px;font-size:11.5px;margin:4px 0;"><li>Stateless design</li><li>Horizontal scaling</li><li>Cache-first strategy</li></ul>
+        <div class="m-h2">## Implementation</div>
+        <div class="m-blk"><span class="kw">const</span> app = <span class="fn">express</span>();<br>app.<span class="fn">use</span>(<span class="str">'/api'</span>, rateLimiter);<br>app.<span class="fn">use</span>(<span class="str">'/api'</span>, corsMiddleware);</div>
+        <p style="margin:3px 0;font-size:11.5px;">See the <span class="m-link">full documentation</span> for details.</p>
+      `;
+      document.getElementById('wordCount').textContent = '847';
+      document.getElementById('charCount').textContent = '4,231';
+      document.getElementById('scrapeTime').textContent = '2.1s';
+    }, 600);
+
+    setTimeout(() => {
+      btn.classList.remove('done');
+      btn.querySelector('.scrape-text').style.display = '';
+      btn.querySelector('.check-icon').style.display = '';
+    }, 2500);
+  }, 1800);
+}
+
+// Batch processing
+function updateBatchCount() {
+  const urls = document.getElementById('batchUrls').value.trim().split('\n').filter(u => u.trim());
+  document.getElementById('batchCount').textContent = urls.length;
+}
+
+function clearBatch() {
+  document.getElementById('batchUrls').value = '';
+  document.getElementById('batchList').classList.remove('show');
+  updateBatchCount();
+}
+
+function startBatch() {
+  const list = document.getElementById('batchList');
+  const urls = document.getElementById('batchUrls').value.trim().split('\n').filter(u => u.trim());
+  if (urls.length === 0) return;
+
+  // Reset items
+  list.innerHTML = urls.map((url, i) => `
+    <div class="batch-item" id="batchItem${i}">
+      <div class="batch-status pending">&#9679;</div>
+      <div class="batch-url">${url}</div>
+    </div>
+  `).join('');
+  list.classList.add('show');
+
+  // Process sequentially
+  let idx = 0;
+  function processNext() {
+    if (idx >= urls.length) {
+      showToast('Batch complete! ' + urls.length + ' pages processed');
+      return;
+    }
+    const item = document.getElementById('batchItem' + idx);
+    const status = item.querySelector('.batch-status');
+    status.className = 'batch-status running';
+    status.innerHTML = '&#9679;';
+
+    setTimeout(() => {
+      status.className = 'batch-status done';
+      status.innerHTML = '&#10003;';
+      idx++;
+      processNext();
+    }, 800 + Math.random() * 400);
+  }
+  processNext();
+}
+
+// Settings persistence
+function loadSettings() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      settings = JSON.parse(saved);
+      document.querySelectorAll('.toggle[data-key]').forEach(t => {
+        const key = t.dataset.key;
+        if (settings[key] !== undefined) {
+          t.classList.toggle('on', settings[key]);
+        }
+      });
+    }
+  } catch(e) {}
+}
+
+// Shortcuts
+function toggleShortcuts() {
+  document.getElementById('shortcutsOverlay').classList.toggle('show');
+}
+
+// Toast
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function copyResult() { showToast('Copied to clipboard!'); }
+function downloadResult() { showToast('Downloaded article.md'); }
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    toggleShortcuts();
+  }
+  if (e.key === 'Escape') {
+    document.getElementById('shortcutsOverlay').classList.remove('show');
+  }
+  if (e.ctrlKey && e.key === 'Enter') {
+    e.preventDefault();
+    doScrape();
+  }
+});
+
+// Init
+loadSettings();
+updateBatchCount();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中杰食谱 — 交互</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#faf8f5;--surface:#fff;--text:#2d2a26;--text2:#7a746b;--text3:#b0a99e;
+    --accent:#d4451a;--accent2:#e8734e;--green:#5a8f5a;--yellow:#d4a017;
+    --border:#e8e3dc;--radius:14px;--shadow:0 2px 16px rgba(45,42,38,.08)
+  }
+  body{font-family:"Georgia","Noto Serif SC",serif;background:var(--bg);color:var(--text);line-height:1.7}
+
+  /* Toast */
+  .toast{position:fixed;top:20px;right:20px;padding:12px 24px;background:var(--green);color:#fff;border-radius:10px;font-size:14px;font-weight:600;z-index:1000;transform:translateX(120%);transition:transform .3s;font-family:-apple-system,sans-serif}
+  .toast.show{transform:translateX(0)}
+
+  /* Header */
+  .header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 0;position:sticky;top:0;z-index:100}
+  .header-inner{max-width:1100px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-size:20px;font-weight:700;color:var(--accent);white-space:nowrap}
+  .search-wrap{flex:1;min-width:200px;position:relative}
+  .search-input{width:100%;padding:10px 16px 10px 40px;background:var(--bg);border:1px solid var(--border);border-radius:10px;font-size:14px;color:var(--text);font-family:inherit}
+  .search-input:focus{outline:none;border-color:var(--accent)}
+  .search-input::placeholder{color:var(--text3)}
+  .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text3)}
+
+  /* Filters row */
+  .filters{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  .filter-group{display:flex;align-items:center;gap:6px}
+  .filter-label{font-size:12px;color:var(--text3);font-family:-apple-system,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .filter-chip{padding:5px 14px;border-radius:16px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:12px;cursor:pointer;transition:all .2s;font-family:-apple-system,sans-serif}
+  .filter-chip:hover{border-color:var(--accent);color:var(--accent)}
+  .filter-chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  /* Recipe grid */
+  .grid{max-width:1100px;margin:0 auto;padding:0 20px 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .recipe-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all .3s}
+  .recipe-card:hover{transform:translateY(-3px);box-shadow:0 8px 32px rgba(45,42,38,.1)}
+  .recipe-card.hidden{display:none}
+  .recipe-photo{width:100%;height:160px;display:flex;align-items:center;justify-content:center;font-size:48px}
+  .recipe-body{padding:14px}
+  .recipe-title{font-size:16px;font-weight:700;margin-bottom:4px}
+  .recipe-meta{display:flex;gap:10px;font-size:12px;color:var(--text3);font-family:-apple-system,sans-serif;flex-wrap:wrap}
+  .recipe-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+  .tag{font-size:11px;padding:2px 8px;border-radius:4px;background:var(--bg);color:var(--text2);font-family:-apple-system,sans-serif}
+  .difficulty{padding:2px 6px;border-radius:4px;font-size:11px;font-weight:600;font-family:-apple-system,sans-serif}
+  .difficulty.easy{background:rgba(90,143,90,.12);color:var(--green)}
+  .difficulty.medium{background:rgba(212,160,23,.12);color:var(--yellow)}
+  .difficulty.hard{background:rgba(212,69,26,.1);color:var(--accent)}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--surface);border-radius:20px;max-width:700px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.2)}
+  .modal-photo{width:100%;height:200px;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative}
+  .modal-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,.9);border:none;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+  .modal-body{padding:24px}
+  .modal-title{font-size:24px;font-weight:700;margin-bottom:8px}
+  .modal-desc{color:var(--text2);font-size:14px;margin-bottom:20px;font-family:-apple-system,sans-serif}
+
+  /* Serving adjuster */
+  .serving-adjuster{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding:12px 16px;background:var(--bg);border-radius:12px;font-family:-apple-system,sans-serif}
+  .serving-label{font-size:13px;color:var(--text2)}
+  .serving-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+  .serving-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .serving-val{font-size:18px;font-weight:700;min-width:24px;text-align:center;color:var(--accent)}
+
+  /* Ingredients in modal */
+  .modal-ingredients{margin-bottom:24px}
+  .modal-ingredients h3{font-size:16px;margin-bottom:12px;color:var(--text)}
+  .m-ingredient{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-family:-apple-system,sans-serif;font-size:14px}
+  .m-ingredient:last-child{border-bottom:none}
+  .m-ingredient .name{color:var(--text)}
+  .m-ingredient .amount{color:var(--accent);font-weight:600}
+
+  /* Steps in modal */
+  .modal-steps{margin-bottom:24px}
+  .modal-steps h3{font-size:16px;margin-bottom:16px}
+  .m-step{display:flex;gap:12px;margin-bottom:16px}
+  .m-step-num{width:28px;height:28px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:-apple-system,sans-serif;font-size:13px;font-weight:700;flex-shrink:0}
+  .m-step-text{font-size:14px;color:var(--text2);line-height:1.7;font-family:-apple-system,sans-serif}
+
+  /* Timer */
+  .timer-section{background:var(--bg);border-radius:16px;padding:20px;text-align:center;margin-bottom:20px}
+  .timer-label{font-size:13px;color:var(--text2);font-family:-apple-system,sans-serif;margin-bottom:8px}
+  .timer-display{font-size:48px;font-weight:700;color:var(--accent);font-family:-apple-system,sans-serif;margin-bottom:12px;font-variant-numeric:tabular-nums}
+  .timer-btns{display:flex;gap:8px;justify-content:center}
+  .timer-btn{padding:10px 24px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;font-family:-apple-system,sans-serif}
+  .timer-start{background:var(--green);color:#fff}
+  .timer-start:hover{opacity:.9}
+  .timer-pause{background:var(--yellow);color:#fff}
+  .timer-reset{background:var(--border);color:var(--text2)}
+
+  /* No results */
+  .no-results{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text2)}
+  .no-results .icon{font-size:48px;margin-bottom:12px;opacity:.4}
+
+  @media(max-width:640px){
+    .header-inner{flex-direction:column;align-items:stretch}
+    .grid{grid-template-columns:1fr}
+    .modal{max-height:95vh;border-radius:16px 16px 0 0;margin-top:auto}
+    .filters{gap:8px}
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">🍽 中杰食谱</div>
+    <div class="search-wrap">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input class="search-input" id="searchInput" type="text" placeholder="搜索菜名或食材（如：鸡蛋、豆腐）...">
+    </div>
+  </div>
+</header>
+
+<div class="filters">
+  <div class="filter-group">
+    <span class="filter-label">菜系</span>
+    <button class="filter-chip active" data-group="cuisine" data-val="all">全部</button>
+    <button class="filter-chip" data-group="cuisine" data-val="家常">家常</button>
+    <button class="filter-chip" data-group="cuisine" data-val="川菜">川菜</button>
+    <button class="filter-chip" data-group="cuisine" data-val="粤菜">粤菜</button>
+    <button class="filter-chip" data-group="cuisine" data-val="烘焙">烘焙</button>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">难度</span>
+    <button class="filter-chip active" data-group="difficulty" data-val="all">全部</button>
+    <button class="filter-chip" data-group="difficulty" data-val="easy">简单</button>
+    <button class="filter-chip" data-group="difficulty" data-val="medium">中等</button>
+    <button class="filter-chip" data-group="difficulty" data-val="hard">困难</button>
+  </div>
+</div>
+
+<main class="grid" id="recipeGrid"></main>
+
+<!-- Recipe Detail Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-photo" id="modalPhoto"><button class="modal-close" id="modalClose">&times;</button></div>
+    <div class="modal-body">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-desc" id="modalDesc"></div>
+
+      <div class="serving-adjuster">
+        <span class="serving-label">份量调整</span>
+        <button class="serving-btn" id="servMinus">-</button>
+        <span class="serving-val" id="servVal">4</span>
+        <button class="serving-btn" id="servPlus">+</button>
+        <span class="serving-label">人份</span>
+      </div>
+
+      <div class="modal-ingredients" id="modalIngredients"></div>
+
+      <div class="timer-section">
+        <div class="timer-label">烹饪计时器</div>
+        <div class="timer-display" id="timerDisplay">00:00</div>
+        <div class="timer-btns">
+          <button class="timer-btn timer-start" id="timerStart">开始</button>
+          <button class="timer-btn timer-reset" id="timerReset">重置</button>
+        </div>
+      </div>
+
+      <div class="modal-steps" id="modalSteps"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const RECIPES = [
+    { id:1, title:'红烧肉', emoji:'🍲', gradient:'linear-gradient(135deg,#ff9a9e,#fad0c4)', desc:'经典家常菜，肥而不腻、入口即化。', time:120, servings:4, difficulty:'medium', cuisine:'家常',
+      ingredients:[{name:'五花肉',amount:500,unit:'g'},{name:'冰糖',amount:30,unit:'g'},{name:'生抽',amount:2,unit:'勺'},{name:'老抽',amount:1,unit:'勺'},{name:'料酒',amount:2,unit:'勺'},{name:'八角',amount:2,unit:'颗'},{name:'桂皮',amount:1,unit:'小段'}],
+      steps:['五花肉切块，冷水下锅焯水去腥','锅中放油，小火熬化冰糖至琥珀色，放入肉块翻炒上色','加入调料和热水没过肉，小火慢炖1.5小时','大火收汁，翻动均匀裹上酱汁即可'], timerMin:120 },
+    { id:2, title:'番茄鸡蛋面', emoji:'🍜', gradient:'linear-gradient(135deg,#f093fb,#f5576c)', desc:'酸甜可口的快手面条，连汤都要喝光。', time:20, servings:2, difficulty:'easy', cuisine:'家常',
+      ingredients:[{name:'番茄',amount:2,unit:'个'},{name:'鸡蛋',amount:2,unit:'个'},{name:'面条',amount:200,unit:'g'},{name:'葱花',amount:1,unit:'把'},{name:'盐',amount:1,unit:'小勺'},{name:'糖',amount:0.5,unit:'小勺'}],
+      steps:['番茄切块，鸡蛋打散备用','热油炒鸡蛋至凝固盛出，再炒番茄出沙','加水煮开，下面条煮至熟透','放回鸡蛋，加盐糖调味，撒葱花'], timerMin:20 },
+    { id:3, title:'麻婆豆腐', emoji:'🥘', gradient:'linear-gradient(135deg,#fa709a,#fee140)', desc:'麻辣鲜香的川菜经典，豆腐嫩滑入味。', time:30, servings:3, difficulty:'medium', cuisine:'川菜',
+      ingredients:[{name:'嫩豆腐',amount:1,unit:'块'},{name:'牛肉末',amount:100,unit:'g'},{name:'郫县豆瓣',amount:2,unit:'勺'},{name:'花椒粉',amount:1,unit:'小勺'},{name:'辣椒面',amount:1,unit:'小勺'},{name:'蒜末',amount:1,unit:'勺'},{name:'淀粉水',amount:1,unit:'勺'}],
+      steps:['豆腐切小块，焯水沥干备用','热油炒香牛肉末，加豆瓣酱炒出红油','加水煮开，放入豆腐小火焖5分钟','勾芡，撒花椒粉和辣椒面，出锅'], timerMin:30 },
+    { id:4, title:'清蒸鲈鱼', emoji:'🐟', gradient:'linear-gradient(135deg,#4facfe,#00f2fe)', desc:'鲜嫩少刺，大火蒸8分钟，年菜必备。', time:25, servings:3, difficulty:'easy', cuisine:'粤菜',
+      ingredients:[{name:'鲈鱼',amount:1,unit:'条'},{name:'葱',amount:3,unit:'根'},{name:'姜',amount:1,unit:'块'},{name:'蒸鱼豉油',amount:2,unit:'勺'},{name:'料酒',amount:1,unit:'勺'},{name:'热油',amount:2,unit:'勺'}],
+      steps:['鲈鱼处理干净，鱼身划几刀，抹料酒腌10分钟','盘底铺葱姜，放上鱼，大火蒸8分钟','倒掉蒸出的水，铺上葱丝姜丝','淋上蒸鱼豉油，浇上热油激香'], timerMin:8 },
+    { id:5, title:'戚风蛋糕', emoji:'🍰', gradient:'linear-gradient(135deg,#667eea,#764ba2)', desc:'松软细腻，轻盈如云朵般的口感。', time:75, servings:8, difficulty:'hard', cuisine:'烘焙',
+      ingredients:[{name:'鸡蛋',amount:5,unit:'个'},{name:'低筋面粉',amount:85,unit:'g'},{name:'牛奶',amount:40,unit:'ml'},{name:'玉米油',amount:40,unit:'ml'},{name:'细砂糖',amount:60,unit:'g'},{name:'柠檬汁',amount:几,unit:'滴'}],
+      steps:['蛋黄加糖打散，加油和牛奶乳化，筛入面粉拌匀','蛋白加柠檬汁，分三次加糖打至硬性发泡','取1/3蛋白到蛋黄糊中翻拌，再倒回蛋白中翻拌均匀','倒入模具，150度烤50分钟，出炉倒扣晾凉'], timerMin:50 },
+    { id:6, title:'凉拌黄瓜', emoji:'🥗', gradient:'linear-gradient(135deg,#ffecd2,#fcb69f)', desc:'清脆爽口的开胃小菜，五分钟搞定。', time:5, servings:2, difficulty:'easy', cuisine:'家常',
+      ingredients:[{name:'黄瓜',amount:2,unit:'根'},{name:'蒜',amount:3,unit:'瓣'},{name:'醋',amount:2,unit:'勺'},{name:'生抽',amount:1,unit:'勺'},{name:'辣椒油',amount:1,unit:'勺'},{name:'香油',amount:0.5,unit:'勺'}],
+      steps:['黄瓜拍碎切段，蒜切末','调汁：醋、生抽、辣椒油、香油混合','浇在黄瓜上，拌匀即可食用'], timerMin:5 },
+    { id:7, title:'皮蛋瘦肉粥', emoji:'🥣', gradient:'linear-gradient(135deg,#a8edea,#fed6e3)', desc:'绵密顺滑的广式粥品，鲜味融入粥底。', time:60, servings:4, difficulty:'easy', cuisine:'粤菜',
+      ingredients:[{name:'大米',amount:150,unit:'g'},{name:'皮蛋',amount:2,unit:'个'},{name:'瘦肉',amount:150,unit:'g'},{name:'姜丝',amount:1,unit:'撮'},{name:'葱花',amount:1,unit:'把'},{name:'盐',amount:1,unit:'小勺'}],
+      steps:['大米洗净泡30分钟，瘦肉切丝用盐和料酒腌制','大米加足量水大火煮开，转小火熬40分钟至米粒开花','加入皮蛋块和肉丝，继续煮10分钟','加盐调味，撒姜丝和葱花'], timerMin:60 },
+    { id:8, title:'蒜蓉炒时蔬', emoji:'🥬', gradient:'linear-gradient(135deg,#43e97b,#38f9d7)', desc:'大火快炒保持蔬菜脆嫩，蒜香四溢。', time:8, servings:2, difficulty:'easy', cuisine:'家常',
+      ingredients:[{name:'时蔬',amount:300,unit:'g'},{name:'蒜',amount:4,unit:'瓣'},{name:'盐',amount:1,unit:'小勺'},{name:'油',amount:1,unit:'勺'}],
+      steps:['蔬菜洗净切段，蒜切末','热油爆香蒜末，大火快炒蔬菜','加盐调味，炒至断生即可出锅'], timerMin:8 },
+    { id:9, title:'水饺', emoji:'🥟', gradient:'linear-gradient(135deg,#a18cd1,#fbc2eb)', desc:'皮薄馅大、鲜香多汁的传统水饺。', time:90, servings:6, difficulty:'medium', cuisine:'家常',
+      ingredients:[{name:'猪肉馅',amount:300,unit:'g'},{name:'白菜',amount:300,unit:'g'},{name:'面粉',amount:400,unit:'g'},{name:'葱姜',amount:1,unit:'份'},{name:'生抽',amount:2,unit:'勺'},{name:'香油',amount:1,unit:'勺'}],
+      steps:['面粉加水揉成光滑面团，醒30分钟','白菜剁碎挤水，与肉馅、调料混合','面团分剂擀皮，包入馅料捏紧','水开下饺子，点三次冷水，煮至浮起'], timerMin:90 }
+  ];
+
+  let activeFilters = { cuisine:'all', difficulty:'all' };
+  let currentServings = 4;
+  let baseServings = 4;
+  let timerInterval = null;
+  let timerSeconds = 0;
+  let timerRunning = false;
+
+  const grid = document.getElementById('recipeGrid');
+  const modal = document.getElementById('modal');
+  const toast = document.getElementById('toast');
+  const searchInput = document.getElementById('searchInput');
+
+  // Render grid
+  function renderGrid() {
+    const q = searchInput.value.trim().toLowerCase();
+    const filtered = RECIPES.filter(r => {
+      if (activeFilters.cuisine !== 'all' && r.cuisine !== activeFilters.cuisine) return false;
+      if (activeFilters.difficulty !== 'all' && r.difficulty !== activeFilters.difficulty) return false;
+      if (q) {
+        const inTitle = r.title.toLowerCase().includes(q);
+        const inIngredients = r.ingredients.some(i => i.name.toLowerCase().includes(q));
+        if (!inTitle && !inIngredients) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<div class="no-results"><div class="icon">🔍</div><p>没有找到匹配的食谱</p></div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(r => `
+      <article class="recipe-card" data-id="${r.id}">
+        <div class="recipe-photo" style="background:${r.gradient}">${r.emoji}</div>
+        <div class="recipe-body">
+          <div class="recipe-title">${r.title}</div>
+          <div class="recipe-meta">
+            <span>🕐 ${r.time}分钟</span>
+            <span>👤 ${r.servings}人份</span>
+            <span class="difficulty ${r.difficulty}">${{easy:'简单',medium:'中等',hard:'困难'}[r.difficulty]}</span>
+          </div>
+          <div class="recipe-tags">${r.ingredients.slice(0,4).map(i => `<span class="tag">${i.name}</span>`).join('')}</div>
+        </div>
+      </article>
+    `).join('');
+  }
+
+  // Search
+  searchInput.addEventListener('input', renderGrid);
+
+  // Filters
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const group = chip.dataset.group;
+      const val = chip.dataset.val;
+      activeFilters[group] = val;
+      document.querySelectorAll(`.filter-chip[data-group="${group}"]`).forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      renderGrid();
+    });
+  });
+
+  // Open modal
+  grid.addEventListener('click', (e) => {
+    const card = e.target.closest('.recipe-card');
+    if (!card) return;
+    const recipe = RECIPES.find(r => r.id === parseInt(card.dataset.id));
+    if (recipe) openModal(recipe);
+  });
+
+  function openModal(r) {
+    currentServings = r.servings;
+    baseServings = r.servings;
+
+    document.getElementById('modalPhoto').style.background = r.gradient;
+    document.getElementById('modalPhoto').innerHTML = `<span style="font-size:72px">${r.emoji}</span><button class="modal-close" onclick="closeModal()">&times;</button>`;
+    document.getElementById('modalTitle').textContent = r.title;
+    document.getElementById('modalDesc').textContent = r.desc;
+    document.getElementById('servVal').textContent = currentServings;
+
+    renderIngredients(r);
+    renderSteps(r);
+
+    // Setup timer
+    resetTimer();
+    document.getElementById('timerDisplay').textContent = formatTime(r.timerMin * 60);
+    timerSeconds = r.timerMin * 60;
+
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function renderIngredients(r) {
+    const ratio = currentServings / baseServings;
+    document.getElementById('modalIngredients').innerHTML = `
+      <h3>食材清单</h3>
+      ${r.ingredients.map(i => {
+        const amt = typeof i.amount === 'number' ? Math.round(i.amount * ratio * 10) / 10 : i.amount;
+        return `<div class="m-ingredient"><span class="name">${i.name}</span><span class="amount">${amt} ${i.unit}</span></div>`;
+      }).join('')}
+    `;
+  }
+
+  function renderSteps(r) {
+    document.getElementById('modalSteps').innerHTML = `
+      <h3>烹饪步骤</h3>
+      ${r.steps.map((s, i) => `
+        <div class="m-step"><span class="m-step-num">${i+1}</span><span class="m-step-text">${s}</span></div>
+      `).join('')}
+    `;
+  }
+
+  function closeModal() {
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+    pauseTimer();
+  }
+
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+  // Serving adjuster
+  document.getElementById('servMinus').addEventListener('click', () => {
+    if (currentServings > 1) {
+      currentServings--;
+      document.getElementById('servVal').textContent = currentServings;
+      const r = RECIPES.find(r => r.title === document.getElementById('modalTitle').textContent);
+      if (r) renderIngredients(r);
+    }
+  });
+  document.getElementById('servPlus').addEventListener('click', () => {
+    if (currentServings < 20) {
+      currentServings++;
+      document.getElementById('servVal').textContent = currentServings;
+      const r = RECIPES.find(r => r.title === document.getElementById('modalTitle').textContent);
+      if (r) renderIngredients(r);
+    }
+  });
+
+  // Timer
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  }
+
+  document.getElementById('timerStart').addEventListener('click', () => {
+    if (timerRunning) {
+      pauseTimer();
+    } else {
+      startTimer();
+    }
+  });
+
+  document.getElementById('timerReset').addEventListener('click', resetTimer);
+
+  function startTimer() {
+    if (timerSeconds <= 0) return;
+    timerRunning = true;
+    document.getElementById('timerStart').textContent = '暂停';
+    document.getElementById('timerStart').className = 'timer-btn timer-pause';
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      document.getElementById('timerDisplay').textContent = formatTime(timerSeconds);
+      if (timerSeconds <= 0) {
+        pauseTimer();
+        showToast('计时结束！');
+      }
+    }, 1000);
+  }
+
+  function pauseTimer() {
+    timerRunning = false;
+    clearInterval(timerInterval);
+    document.getElementById('timerStart').textContent = '继续';
+    document.getElementById('timerStart').className = 'timer-btn timer-start';
+  }
+
+  function resetTimer() {
+    pauseTimer();
+    const r = RECIPES.find(r => r.title === document.getElementById('modalTitle')?.textContent);
+    timerSeconds = r ? r.timerMin * 60 : 0;
+    document.getElementById('timerDisplay').textContent = formatTime(timerSeconds);
+    document.getElementById('timerStart').textContent = '开始';
+  }
+
+  // Toast
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove('show'), 2500);
+  }
+
+  // Escape to close
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // Initial render
+  renderGrid();
+</script>
+</body>
+</html>

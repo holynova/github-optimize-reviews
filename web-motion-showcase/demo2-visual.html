@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 2 - 动画效果展示</title>
+<style>
+  :root {
+    --bg-primary: #f8f9fb;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #f1f3f5;
+    --text-primary: #1a1d23;
+    --text-secondary: #4a5068;
+    --text-muted: #8b92a8;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59,130,246,0.08);
+    --accent-hover: #2563eb;
+    --border: #e2e5ea;
+    --border-hover: #c8cdd5;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
+    --shadow-accent: 0 4px 20px rgba(59,130,246,0.15);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --transition-fast: 150ms cubic-bezier(0.4,0,0.2,1);
+    --transition-normal: 250ms cubic-bezier(0.4,0,0.2,1);
+    --transition-slow: 400ms cubic-bezier(0.4,0,0.2,1);
+    --pink: #ec4899;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --purple: #8b5cf6;
+  }
+
+  [data-mode="dark"] {
+    --bg-primary: #0f1117;
+    --bg-secondary: #181b24;
+    --bg-tertiary: #1f2330;
+    --text-primary: #e8eaef;
+    --text-secondary: #a0a6b8;
+    --text-muted: #6b7280;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96,165,250,0.1);
+    --accent-hover: #93bbfd;
+    --border: #2a2e3a;
+    --border-hover: #3d4255;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.25);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.35);
+    --shadow-accent: 0 4px 20px rgba(96,165,250,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { font-size:16px; scroll-behavior:smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    transition: background var(--transition-normal), color var(--transition-normal);
+    overflow-x: hidden;
+  }
+
+  /* NAVBAR */
+  .navbar {
+    position:sticky; top:0; z-index:100;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    transition: background var(--transition-normal), box-shadow var(--transition-normal);
+  }
+  [data-mode="dark"] .navbar { background: rgba(15,17,23,0.82); }
+  .navbar-inner {
+    max-width:1280px; margin:auto;
+    display:flex; align-items:center; justify-content:space-between;
+    height:64px; padding:0 24px;
+  }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text-primary); font-weight:700; font-size:1.1rem; }
+  .brand-icon { width:28px; height:28px; background:var(--accent); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:800; }
+  .nav-actions { display:flex; align-items:center; gap:12px; }
+  .mode-toggle {
+    width:40px; height:40px; border-radius:10px;
+    background:var(--bg-tertiary); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition: all var(--transition-fast);
+    color:var(--text-secondary); font-size:18px;
+  }
+  .mode-toggle:hover { background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+
+  /* HERO */
+  .hero {
+    text-align:center; padding:48px 24px 32px;
+    background: radial-gradient(ellipse at 50% 0%, var(--accent-soft) 0%, transparent 60%);
+  }
+  .hero h1 { font-size:clamp(1.6rem,4vw,2.2rem); font-weight:800; letter-spacing:-0.02em; margin-bottom:8px; }
+  .hero p { color:var(--text-secondary); font-size:0.95rem; max-width:580px; margin:auto; }
+
+  /* GRID */
+  .showcase {
+    max-width:1280px; margin:auto; padding:8px 24px 60px;
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:20px;
+  }
+
+  /* CARD */
+  .demo-card {
+    background:var(--bg-secondary); border:1px solid var(--border);
+    border-radius:var(--radius-md); overflow:hidden;
+    transition: all var(--transition-slow);
+    opacity:0; animation: cardIn 0.5s ease forwards;
+  }
+  .demo-card:nth-child(1) { animation-delay:0.05s; }
+  .demo-card:nth-child(2) { animation-delay:0.1s; }
+  .demo-card:nth-child(3) { animation-delay:0.15s; }
+  .demo-card:nth-child(4) { animation-delay:0.2s; }
+  .demo-card:nth-child(5) { animation-delay:0.25s; }
+  .demo-card:nth-child(6) { animation-delay:0.3s; }
+  .demo-card:hover {
+    transform:translateY(-4px);
+    box-shadow:var(--shadow-lg);
+    border-color:var(--accent);
+  }
+
+  @keyframes cardIn {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  .demo-stage {
+    height:260px; background:var(--bg-tertiary);
+    position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .demo-label {
+    position:absolute; top:12px; left:12px;
+    padding:4px 10px; border-radius:6px;
+    font-size:0.7rem; font-weight:600; text-transform:uppercase;
+    background:var(--accent-soft); color:var(--accent);
+    backdrop-filter: blur(8px);
+  }
+  .demo-label.pink { background:rgba(236,72,153,0.12); color:var(--pink); }
+  .demo-label.green { background:rgba(34,197,94,0.12); color:var(--green); }
+  .demo-label.orange { background:rgba(245,158,11,0.12); color:var(--orange); }
+  .demo-label.purple { background:rgba(139,92,246,0.12); color:var(--purple); }
+
+  .demo-body { padding:18px 20px 20px; }
+  .demo-title { font-size:1rem; font-weight:700; margin-bottom:4px; }
+  .demo-subtitle { font-size:0.78rem; color:var(--text-muted); margin-bottom:8px; }
+  .demo-desc { font-size:0.85rem; color:var(--text-secondary); line-height:1.55; }
+
+  /* Speed control */
+  .speed-bar {
+    display:flex; align-items:center; gap:8px;
+    margin-top:14px; padding-top:14px; border-top:1px solid var(--border);
+  }
+  .speed-label { font-size:0.75rem; color:var(--text-muted); white-space:nowrap; }
+  .speed-btns { display:flex; gap:4px; }
+  .speed-btn {
+    padding:4px 10px; border-radius:6px; border:1px solid var(--border);
+    background:var(--bg-tertiary); color:var(--text-muted);
+    font-size:0.72rem; font-weight:600; cursor:pointer;
+    transition: all var(--transition-fast);
+  }
+  .speed-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .speed-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* =========================================================
+     1. FADE TRANSITIONS
+     ========================================================= */
+  .fade-stage { flex-direction:row; gap:16px; }
+  .fade-box {
+    width:52px; height:52px; border-radius:12px;
+    will-change: opacity, transform;
+  }
+  .fade-box:nth-child(1) { background:var(--accent); animation: fadeBox 3s ease-in-out infinite 0s; }
+  .fade-box:nth-child(2) { background:var(--pink); animation: fadeBox 3s ease-in-out infinite 0.4s; }
+  .fade-box:nth-child(3) { background:var(--green); animation: fadeBox 3s ease-in-out infinite 0.8s; }
+  .fade-box:nth-child(4) { background:var(--orange); animation: fadeBox 3s ease-in-out infinite 1.2s; }
+
+  @keyframes fadeBox {
+    0%, 100% { opacity:0; transform:translateY(24px) scale(0.8); }
+    20%, 80% { opacity:1; transform:translateY(0) scale(1); }
+  }
+
+  /* =========================================================
+     2. BOUNCE EASING
+     ========================================================= */
+  .bounce-stage { flex-direction:column; gap:20px; align-items:center; justify-content:flex-end; padding-bottom:30px; }
+  .bounce-row { display:flex; align-items:flex-end; gap:32px; }
+  .bounce-item { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .bounce-item span { font-size:0.65rem; color:var(--text-muted); font-weight:500; }
+  .bounce-ball {
+    width:28px; height:28px; border-radius:50%;
+    will-change: transform;
+  }
+  .bounce-ball.b1 {
+    background:var(--accent);
+    animation: bounce1 1.6s cubic-bezier(0.33,0,0.67,1) infinite;
+  }
+  .bounce-ball.b2 {
+    background:var(--pink);
+    animation: bounce2 1.6s cubic-bezier(0.22,1,0.36,1) infinite;
+  }
+  .bounce-ball.b3 {
+    background:var(--green);
+    animation: bounce3 1.6s cubic-bezier(0.34,1.56,0.64,1) infinite;
+  }
+  .bounce-ball.b4 {
+    background:var(--orange);
+    animation: bounce4 1.6s cubic-bezier(0.68,-0.6,0.32,1.6) infinite;
+  }
+
+  @keyframes bounce1 {
+    0%, 100% { transform:translateY(0); }
+    50% { transform:translateY(-100px); }
+  }
+  @keyframes bounce2 {
+    0%, 100% { transform:translateY(0); }
+    50% { transform:translateY(-100px); }
+  }
+  @keyframes bounce3 {
+    0%, 100% { transform:translateY(0); }
+    50% { transform:translateY(-100px); }
+  }
+  @keyframes bounce4 {
+    0%, 100% { transform:translateY(0); }
+    50% { transform:translateY(-100px); }
+  }
+
+  /* =========================================================
+     3. MORPHING SHAPES
+     ========================================================= */
+  .morph-stage { gap:24px; }
+  .morph-shape {
+    width:72px; height:72px;
+    will-change: border-radius, background, transform;
+  }
+  .morph-shape.m1 {
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    animation: morph1 6s ease-in-out infinite;
+  }
+  .morph-shape.m2 {
+    width:56px; height:56px;
+    background: linear-gradient(135deg, var(--pink), var(--orange));
+    animation: morph2 5s ease-in-out infinite;
+  }
+
+  @keyframes morph1 {
+    0%, 100% { border-radius:50% 50% 50% 50%; transform:rotate(0deg) scale(1); }
+    25% { border-radius:30% 70% 70% 30%; transform:rotate(45deg) scale(1.1); }
+    50% { border-radius:50% 30% 50% 70%; transform:rotate(90deg) scale(0.95); }
+    75% { border-radius:70% 50% 30% 50%; transform:rotate(135deg) scale(1.05); }
+  }
+  @keyframes morph2 {
+    0%, 100% { border-radius:50%; transform:rotate(0deg); }
+    33% { border-radius:20% 60% 40% 80%; transform:rotate(-60deg); }
+    66% { border-radius:60% 20% 80% 40%; transform:rotate(-120deg); }
+  }
+
+  /* =========================================================
+     4. PARTICLE EFFECTS
+     ========================================================= */
+  .particle-stage { background:var(--bg-tertiary); }
+  .particle-canvas {
+    position:absolute; top:0; left:0; width:100%; height:100%;
+  }
+  .particle-center {
+    width:14px; height:14px; border-radius:50%;
+    background:var(--accent);
+    box-shadow: 0 0 20px var(--accent), 0 0 40px rgba(59,130,246,0.3);
+    animation: pulse 2s ease-in-out infinite;
+    z-index:2; position:relative;
+  }
+  @keyframes pulse {
+    0%, 100% { transform:scale(1); box-shadow: 0 0 20px var(--accent), 0 0 40px rgba(59,130,246,0.3); }
+    50% { transform:scale(1.3); box-shadow: 0 0 30px var(--accent), 0 0 60px rgba(59,130,246,0.4); }
+  }
+
+  /* =========================================================
+     5. TEXT REVEAL
+     ========================================================= */
+  .text-stage { flex-direction:column; gap:8px; }
+  .reveal-word {
+    font-size:clamp(1.4rem, 3vw, 2rem);
+    font-weight:800;
+    letter-spacing:-0.02em;
+    color:var(--text-primary);
+    overflow:hidden;
+    display:inline-block;
+  }
+  .reveal-word .inner {
+    display:inline-block;
+    will-change: transform;
+  }
+  .reveal-word:nth-child(1) .inner { animation: wordUp 3s ease-in-out infinite 0s; }
+  .reveal-word:nth-child(2) .inner { animation: wordUp 3s ease-in-out infinite 0.15s; }
+  .reveal-word:nth-child(3) .inner { animation: wordUp 3s ease-in-out infinite 0.3s; }
+  .reveal-word:nth-child(4) .inner { animation: wordUp 3s ease-in-out infinite 0.45s; }
+
+  @keyframes wordUp {
+    0%, 100% { transform:translateY(110%); }
+    20%, 80% { transform:translateY(0); }
+  }
+
+  /* Underline sweep */
+  .text-reveal-line {
+    width:180px; height:3px; background:var(--accent); border-radius:2px;
+    will-change: transform;
+    animation: lineSweep 3s ease-in-out infinite;
+    margin-top:6px;
+    transform-origin:left;
+  }
+  @keyframes lineSweep {
+    0%, 100% { transform:scaleX(0); opacity:0; }
+    20%, 80% { transform:scaleX(1); opacity:1; }
+  }
+
+  /* =========================================================
+     6. SCROLL PARALLAX
+     ========================================================= */
+  .parallax-stage {
+    perspective:600px;
+    flex-direction:column;
+  }
+  .parallax-scene {
+    width:90%; max-width:280px; height:200px;
+    position:relative;
+    transform-style:preserve-3d;
+    animation: parallaxTilt 4s ease-in-out infinite;
+    will-change: transform;
+  }
+  @keyframes parallaxTilt {
+    0%, 100% { transform:rotateX(8deg) rotateY(-5deg); }
+    50% { transform:rotateX(-8deg) rotateY(5deg); }
+  }
+
+  .parallax-layer {
+    position:absolute; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.75rem; font-weight:600; color:#fff;
+    will-change: transform;
+    backface-visibility:hidden;
+  }
+  .parallax-layer.bg {
+    width:100%; height:100%; top:0; left:0;
+    background: linear-gradient(135deg, #1e293b, #334155);
+    animation: pBg 4s ease-in-out infinite;
+  }
+  .parallax-layer.mid {
+    width:80%; height:55%; top:20%; left:10%;
+    background: linear-gradient(135deg, var(--accent), #818cf8);
+    opacity:0.9;
+    animation: pMid 4s ease-in-out infinite;
+  }
+  .parallax-layer.front {
+    width:50%; height:30%; top:35%; left:25%;
+    background: linear-gradient(135deg, #fff, #f1f5f9);
+    color:var(--text-primary);
+    font-weight:700;
+    animation: pFront 4s ease-in-out infinite;
+  }
+
+  @keyframes pBg {
+    0%, 100% { transform:translateZ(0px); }
+    50% { transform:translateZ(10px); }
+  }
+  @keyframes pMid {
+    0%, 100% { transform:translateZ(30px) translateY(0); }
+    50% { transform:translateZ(50px) translateY(-5px); }
+  }
+  @keyframes pFront {
+    0%, 100% { transform:translateZ(60px) translateY(0); }
+    50% { transform:translateZ(80px) translateY(-8px); }
+  }
+
+  /* =========================================================
+     RESPONSIVE
+     ========================================================= */
+  @media (max-width:1024px) {
+    .showcase { grid-template-columns:repeat(2,1fr); }
+  }
+  @media (max-width:768px) {
+    .showcase { grid-template-columns:1fr; }
+    .demo-stage { height:220px; }
+  }
+  @media (max-width:480px) {
+    .hero { padding:32px 16px 24px; }
+    .showcase { padding:8px 16px 40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="#" class="brand">
+      <span class="brand-icon">M</span>
+      <span>Motion Hub</span>
+    </a>
+    <div class="nav-actions">
+      <button class="mode-toggle" id="modeToggle" title="Toggle dark mode">
+        <span id="modeIcon">&#9790;</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>动画效果展示</h1>
+  <p>6 种经典动画效果的实时演示，全部使用 CSS + 轻量 JS 实现，支持流畅无限循环。</p>
+</section>
+
+<main class="showcase">
+
+  <!-- 1. Fade Transitions -->
+  <article class="demo-card">
+    <div class="demo-stage fade-stage">
+      <span class="demo-label">Transition</span>
+      <div class="fade-box"></div>
+      <div class="fade-box"></div>
+      <div class="fade-box"></div>
+      <div class="fade-box"></div>
+    </div>
+    <div class="demo-body">
+      <h3 class="demo-title">渐变过渡</h3>
+      <p class="demo-subtitle">Fade Transitions</p>
+      <p class="demo-desc">多个元素以交错延迟依次淡入上浮，配合 scale 缩放营造层次感。通过 animation-delay 实现波浪式入场，适用于列表加载、卡片出现等场景。</p>
+      <div class="speed-bar" data-demo="fade">
+        <span class="speed-label">Speed:</span>
+        <div class="speed-btns">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 2. Bounce Easing -->
+  <article class="demo-card">
+    <div class="demo-stage bounce-stage">
+      <span class="demo-label">Easing</span>
+      <div class="bounce-row">
+        <div class="bounce-item">
+          <div class="bounce-ball b1"></div>
+          <span>linear</span>
+        </div>
+        <div class="bounce-item">
+          <div class="bounce-ball b2"></div>
+          <span>ease-out</span>
+        </div>
+        <div class="bounce-item">
+          <div class="bounce-ball b3"></div>
+          <span>overshoot</span>
+        </div>
+        <div class="bounce-item">
+          <div class="bounce-ball b4"></div>
+          <span>elastic</span>
+        </div>
+      </div>
+    </div>
+    <div class="demo-body">
+      <h3 class="demo-title">弹跳缓动</h3>
+      <p class="demo-subtitle">Bounce Easing</p>
+      <p class="demo-desc">四种不同的 cubic-bezier 缓动曲线对比。从线性到弹性过冲，展示缓动函数如何改变动画的「手感」。观察运动的加速度和回弹差异。</p>
+      <div class="speed-bar" data-demo="bounce">
+        <span class="speed-label">Speed:</span>
+        <div class="speed-btns">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 3. Morphing Shapes -->
+  <article class="demo-card">
+    <div class="demo-stage morph-stage">
+      <span class="demo-label pink">CSS</span>
+      <div class="morph-shape m1"></div>
+      <div class="morph-shape m2"></div>
+    </div>
+    <div class="demo-body">
+      <h3 class="demo-title">形变动画</h3>
+      <p class="demo-subtitle">Morphing Shapes</p>
+      <p class="demo-desc">通过 border-radius 和 transform 的组合实现有机形变。渐变色配合旋转产生迷幻视觉效果，纯 CSS 即可实现复杂的形状过渡。</p>
+      <div class="speed-bar" data-demo="morph">
+        <span class="speed-label">Speed:</span>
+        <div class="speed-btns">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 4. Particle Effects -->
+  <article class="demo-card">
+    <div class="demo-stage particle-stage">
+      <span class="demo-label purple">Canvas</span>
+      <canvas class="particle-canvas" id="particleCanvas"></canvas>
+      <div class="particle-center"></div>
+    </div>
+    <div class="demo-body">
+      <h3 class="demo-title">粒子效果</h3>
+      <p class="demo-subtitle">Particle Effects</p>
+      <p class="demo-desc">使用 Canvas 2D 绘制的粒子系统。粒子从中心向外发射，带有颜色渐变和透明度衰减。requestAnimationFrame 驱动，保持 60fps 流畅渲染。</p>
+      <div class="speed-bar" data-demo="particle">
+        <span class="speed-label">Speed:</span>
+        <div class="speed-btns">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 5. Text Reveal -->
+  <article class="demo-card">
+    <div class="demo-stage text-stage">
+      <span class="demo-label green">Text</span>
+      <div class="reveal-word"><span class="inner">Design</span></div>
+      <div class="reveal-word"><span class="inner">with</span></div>
+      <div class="reveal-word"><span class="inner">Motion</span></div>
+      <div class="reveal-word"><span class="inner">Magic</span></div>
+      <div class="text-reveal-line"></div>
+    </div>
+    <div class="demo-body">
+      <h3 class="demo-title">文字揭示</h3>
+      <p class="demo-subtitle">Text Reveal</p>
+      <p class="demo-desc">逐词从下方滑入并停驻，配合装饰线的同步展开。overflow:hidden 与 translateY 组合实现裁切揭示效果，适用于标题动画和 Hero 区域。</p>
+      <div class="speed-bar" data-demo="text">
+        <span class="speed-label">Speed:</span>
+        <div class="speed-btns">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- 6. Scroll Parallax -->
+  <article class="demo-card">
+    <div class="demo-stage parallax-stage">
+      <span class="demo-label orange">3D</span>
+      <div class="parallax-scene">
+        <div class="parallax-layer bg">Background</div>
+        <div class="parallax-layer mid">Mid Layer</div>
+        <div class="parallax-layer front">Front</div>
+      </div>
+    </div>
+    <div class="demo-body">
+      <h3 class="demo-title">视差滚动</h3>
+      <p class="demo-subtitle">Scroll-Triggered Parallax</p>
+      <p class="demo-desc">三层内容以不同速度在 3D 空间中移动，通过 perspective 和 translateZ 营造深度感。适用于页面滚动时的视觉分层效果。</p>
+      <div class="speed-bar" data-demo="parallax">
+        <span class="speed-label">Speed:</span>
+        <div class="speed-btns">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+</main>
+
+<script>
+(function() {
+  /* Dark mode toggle */
+  const body = document.body;
+  const modeToggle = document.getElementById('modeToggle');
+  const modeIcon = document.getElementById('modeIcon');
+  let isDark = false;
+  modeToggle.addEventListener('click', () => {
+    isDark = !isDark;
+    body.setAttribute('data-mode', isDark ? 'dark' : '');
+    modeIcon.innerHTML = isDark ? '&#9788;' : '&#9790;';
+  });
+
+  /* Speed controls */
+  const demoSpeeds = {
+    fade: [3, 3, 3, 3],
+    bounce: [1.6, 1.6, 1.6, 1.6],
+    morph: [6, 5, 0, 0],
+    text: [3, 3, 3, 3, 3]
+  };
+
+  function getBaseDuration(demoName, index) {
+    const map = {
+      fade: [3, 3, 3, 3],
+      bounce: [1.6, 1.6, 1.6, 1.6],
+      morph: [6, 5, 0, 0],
+      text: [3, 3, 3, 3, 3],
+      parallax: [4, 4, 4, 0, 0, 0]
+    };
+    return (map[demoName] && map[demoName][index]) || 3;
+  }
+
+  document.querySelectorAll('.speed-bar').forEach(bar => {
+    const demoName = bar.dataset.demo;
+    const btns = bar.querySelectorAll('.speed-btn');
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        btns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const speed = parseFloat(btn.dataset.speed);
+        applySpeed(demoName, speed);
+      });
+    });
+  });
+
+  function applySpeed(demoName, speed) {
+    const card = document.querySelector(`.speed-bar[data-demo="${demoName}"]`).closest('.demo-card');
+    const stage = card.querySelector('.demo-stage');
+
+    if (demoName === 'particle') {
+      particleSpeed = speed;
+      return;
+    }
+
+    /* For CSS animation demos, update animation-duration */
+    const selectors = {
+      fade: '.fade-box',
+      bounce: '.bounce-ball',
+      morph: '.morph-shape',
+      text: '.reveal-word .inner, .text-reveal-line',
+      parallax: '.parallax-scene, .parallax-layer.bg, .parallax-layer.mid, .parallax-layer.front'
+    };
+
+    const selector = selectors[demoName];
+    if (!selector) return;
+
+    stage.querySelectorAll(selector).forEach((el, i) => {
+      const base = getBaseDuration(demoName, i);
+      if (base === 0) return;
+      const newDur = base / speed;
+      el.style.animationDuration = newDur + 's';
+    });
+  }
+
+  /* =========================================
+     PARTICLE SYSTEM
+     ========================================= */
+  const canvas = document.getElementById('particleCanvas');
+  const ctx = canvas.getContext('2d');
+  let particleSpeed = 1;
+  let particles = [];
+  const PARTICLE_COUNT = 60;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width * (window.devicePixelRatio || 1);
+    canvas.height = rect.height * (window.devicePixelRatio || 1);
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+  }
+
+  const colors = ['#3b82f6', '#60a5fa', '#93c5fd', '#8b5cf6', '#a78bfa', '#ec4899', '#f472b6'];
+
+  function createParticle() {
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const h = canvas.height / (window.devicePixelRatio || 1);
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 0.4 + Math.random() * 1.2;
+    return {
+      x: w / 2,
+      y: h / 2,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: 1.5 + Math.random() * 2.5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      alpha: 1,
+      decay: 0.003 + Math.random() * 0.006,
+      life: 0
+    };
+  }
+
+  function initParticles() {
+    particles = [];
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const p = createParticle();
+      /* Stagger initial life so they don't all start at center */
+      p.life = Math.random() * 200;
+      p.alpha = Math.max(0, 1 - p.life * p.decay);
+      const drift = p.life;
+      p.x += p.vx * drift;
+      p.y += p.vy * drift;
+      particles.push(p);
+    }
+  }
+
+  let lastTime = 0;
+  function animateParticles(time) {
+    const dt = Math.min((time - lastTime) / 16.67, 3) * particleSpeed;
+    lastTime = time;
+
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const h = canvas.height / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, w, h);
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.life += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.alpha -= p.decay * dt;
+
+      if (p.alpha <= 0 || p.x < -10 || p.x > w + 10 || p.y < -10 || p.y > h + 10) {
+        particles[i] = createParticle();
+        continue;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(animateParticles);
+  }
+
+  /* Initialize */
+  resizeCanvas();
+  initParticles();
+  requestAnimationFrame(animateParticles);
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeCanvas();
+    }, 150);
+  });
+})();
+</script>
+</body>
+</html>

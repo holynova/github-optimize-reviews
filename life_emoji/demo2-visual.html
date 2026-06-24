@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 2 - Emoji Life Visual Enhancement</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&family=Noto+Sans+SC:wght@300..900&family=Baloo+2:wght@400..800&display=swap');
+
+  :root {
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'Noto Sans SC', 'Plus Jakarta Sans', sans-serif;
+    --font-playful: 'Baloo 2', 'Noto Sans SC', cursive;
+    --bg-app: #0c0f1a;
+    --text-main: #F1F5F9;
+    --text-muted: #94A3B8;
+    --text-dim: #64748B;
+    --color-pink: #FF2D6B;
+    --color-purple: #A855F7;
+    --color-blue: #3B82F6;
+    --color-cyan: #06B6D4;
+    --color-green: #10B981;
+    --color-yellow: #FBBF24;
+    --color-orange: #F97316;
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+    --transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg-app);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Gradient mesh background */
+  .bg-mesh {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(135deg, #0c0f1a 0%, #1a1040 50%, #0c0f1a 100%);
+  }
+  .bg-orb {
+    position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.2;
+    animation: orbFloat 20s ease-in-out infinite;
+  }
+  .orb-1 { width: 500px; height: 500px; background: var(--color-pink); top: -10%; left: 20%; animation-delay: 0s; }
+  .orb-2 { width: 400px; height: 400px; background: var(--color-purple); top: 50%; right: -5%; animation-delay: -7s; }
+  .orb-3 { width: 350px; height: 350px; background: var(--color-cyan); bottom: -5%; left: 40%; animation-delay: -14s; }
+  @keyframes orbFloat {
+    0%,100% { transform: translate(0,0) scale(1); }
+    33% { transform: translate(40px,-30px) scale(1.1); }
+    66% { transform: translate(-30px,40px) scale(0.95); }
+  }
+
+  /* Header */
+  .app-header {
+    text-align: center; padding: 36px 20px 24px; position: relative;
+  }
+  .header-glow {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 400px; height: 200px;
+    background: radial-gradient(ellipse, rgba(168,85,247,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .logo-row { display: flex; align-items: center; justify-content: center; gap: 14px; position: relative; }
+  .logo-icon {
+    font-size: 2.4rem; animation: sparkle 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 8px rgba(255,45,107,0.5));
+  }
+  @keyframes sparkle {
+    0%,100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 8px rgba(255,45,107,0.5)); }
+    50% { transform: scale(1.15) rotate(10deg); filter: drop-shadow(0 0 16px rgba(168,85,247,0.7)); }
+  }
+  .app-title {
+    font-family: var(--font-display); font-size: 3rem; font-weight: 900;
+    background: linear-gradient(135deg, #fff 0%, var(--color-pink) 40%, var(--color-purple) 70%, var(--color-cyan) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -1.5px;
+    filter: drop-shadow(0 4px 12px rgba(255,45,107,0.2));
+  }
+  .app-subtitle {
+    font-family: var(--font-playful); font-size: 1.05rem; color: var(--text-muted);
+    margin-top: 8px; letter-spacing: 0.5px;
+  }
+
+  /* Main content */
+  .main-content {
+    max-width: 900px; margin: 0 auto; padding: 0 20px 40px;
+    display: flex; flex-direction: column; gap: 28px;
+  }
+
+  /* Skin Tone Selector */
+  .skin-tone-bar {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 14px 20px;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: var(--radius-xl); backdrop-filter: blur(12px);
+  }
+  .skin-tone-label {
+    font-size: 0.82rem; font-weight: 700; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
+  }
+  .tone-options { display: flex; gap: 6px; }
+  .tone-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 2px solid transparent;
+    font-size: 1.4rem; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: var(--transition); background: rgba(255,255,255,0.03);
+  }
+  .tone-btn:hover { transform: scale(1.2); border-color: rgba(255,255,255,0.2); }
+  .tone-btn.active { border-color: var(--color-pink); box-shadow: 0 0 12px rgba(255,45,107,0.3); transform: scale(1.15); }
+
+  /* Category Cards with Colorful Headers */
+  .category-section {
+    border-radius: var(--radius-lg); overflow: hidden;
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+    backdrop-filter: blur(16px);
+    transition: var(--transition);
+  }
+  .category-section:hover { border-color: rgba(255,255,255,0.1); transform: translateY(-2px); }
+
+  .cat-header {
+    padding: 16px 24px; display: flex; align-items: center; gap: 14px;
+    position: relative; overflow: hidden;
+  }
+  .cat-header::before {
+    content: ''; position: absolute; inset: 0; opacity: 0.12;
+  }
+  .cat-header.edu { background: linear-gradient(135deg, rgba(59,130,246,0.2), rgba(6,182,212,0.1)); }
+  .cat-header.edu::before { background: linear-gradient(90deg, var(--color-blue), var(--color-cyan)); }
+  .cat-header.family { background: linear-gradient(135deg, rgba(255,45,107,0.2), rgba(168,85,247,0.1)); }
+  .cat-header.family::before { background: linear-gradient(90deg, var(--color-pink), var(--color-purple)); }
+  .cat-header.assets { background: linear-gradient(135deg, rgba(251,191,36,0.2), rgba(249,115,22,0.1)); }
+  .cat-header.assets::before { background: linear-gradient(90deg, var(--color-yellow), var(--color-orange)); }
+  .cat-header.life { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(6,182,212,0.1)); }
+  .cat-header.life::before { background: linear-gradient(90deg, var(--color-green), var(--color-cyan)); }
+
+  .cat-header-emoji { font-size: 1.8rem; position: relative; z-index: 1; }
+  .cat-header-text { position: relative; z-index: 1; }
+  .cat-header-title {
+    font-family: var(--font-playful); font-size: 1.15rem; font-weight: 700;
+  }
+  .cat-header-desc { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* Emoji Grid with animations */
+  .emoji-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 10px; padding: 20px;
+  }
+
+  .emoji-item {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 6px 12px;
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+    border-radius: var(--radius-md); cursor: pointer;
+    transition: var(--transition); position: relative;
+    animation: gridPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .emoji-item:nth-child(1) { animation-delay: 0.02s; }
+  .emoji-item:nth-child(2) { animation-delay: 0.04s; }
+  .emoji-item:nth-child(3) { animation-delay: 0.06s; }
+  .emoji-item:nth-child(4) { animation-delay: 0.08s; }
+  .emoji-item:nth-child(5) { animation-delay: 0.1s; }
+
+  @keyframes gridPop {
+    from { opacity: 0; transform: scale(0.7) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .emoji-item:hover {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.15);
+    transform: translateY(-6px) scale(1.05);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+  .emoji-item:active { transform: translateY(-2px) scale(0.98); }
+
+  .emoji-item .item-emoji {
+    font-size: 2.2rem; transition: var(--transition);
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+  }
+  .emoji-item:hover .item-emoji {
+    transform: scale(1.25) rotate(-5deg);
+    filter: drop-shadow(0 4px 12px rgba(255,45,107,0.3));
+  }
+  .emoji-item .item-label {
+    font-size: 0.72rem; color: var(--text-dim); text-align: center;
+    font-weight: 500; line-height: 1.3;
+  }
+
+  /* Glow ring on hover */
+  .emoji-item::after {
+    content: ''; position: absolute; inset: -2px;
+    border-radius: var(--radius-md); opacity: 0;
+    background: linear-gradient(135deg, var(--color-pink), var(--color-purple), var(--color-cyan));
+    z-index: -1; transition: opacity 0.3s ease;
+  }
+  .emoji-item:hover::after { opacity: 0.3; }
+
+  /* Copy toast */
+  .toast {
+    position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-20px);
+    padding: 12px 28px; border-radius: 40px; font-weight: 700; font-size: 0.92rem;
+    z-index: 300; opacity: 0; pointer-events: none;
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1);
+  }
+  .toast.show {
+    opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto;
+  }
+  .toast-success { background: linear-gradient(135deg, rgba(16,185,129,0.9), rgba(6,182,212,0.9)); color: #fff; }
+  .toast-copy { background: linear-gradient(135deg, rgba(59,130,246,0.9), rgba(168,85,247,0.9)); color: #fff; }
+
+  /* Gradient background card variations */
+  .gradient-showcase {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px; padding: 20px;
+  }
+  .gradient-card {
+    height: 80px; border-radius: var(--radius-md); display: flex;
+    align-items: center; justify-content: center; gap: 10px;
+    font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    transition: var(--transition); position: relative; overflow: hidden;
+  }
+  .gradient-card:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 30px rgba(0,0,0,0.4); }
+  .gradient-card .gc-emoji { font-size: 1.5rem; }
+
+  .g1 { background: linear-gradient(135deg, #FFDEE9, #B5FFFC); color: #3F4E75; }
+  .g2 { background: linear-gradient(135deg, #FAD961, #F76B1C); color: #fff; }
+  .g3 { background: linear-gradient(135deg, #11998e, #38ef7d); color: #fff; }
+  .g4 { background: linear-gradient(135deg, #a18cd1, #fbc2eb); color: #333; }
+  .g5 { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+  .g6 { background: linear-gradient(135deg, #f093fb, #f5576c); color: #fff; }
+
+  /* Playful typography section */
+  .typo-showcase {
+    display: flex; flex-direction: column; gap: 16px; padding: 20px;
+  }
+  .typo-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 18px; border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04);
+    transition: var(--transition);
+  }
+  .typo-row:hover { background: rgba(255,255,255,0.05); transform: translateX(6px); }
+  .typo-emoji { font-size: 1.8rem; flex-shrink: 0; }
+  .typo-year {
+    font-family: var(--font-display); font-size: 1.6rem; font-weight: 800;
+    min-width: 60px; background: linear-gradient(135deg, #fff, var(--color-pink));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .typo-text {
+    font-family: var(--font-playful); font-size: 1rem; color: var(--text-muted);
+  }
+  .typo-tag {
+    margin-left: auto; font-size: 0.7rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 20px; letter-spacing: 0.5px;
+    background: rgba(255,45,107,0.12); color: var(--color-pink);
+  }
+
+  /* Section title */
+  .section-title {
+    font-family: var(--font-playful); font-size: 1.3rem; font-weight: 700;
+    padding: 0 4px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .st-emoji { font-size: 1.4rem; }
+  .section-title .st-line { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.1), transparent); }
+
+  .app-footer {
+    text-align: center; padding: 24px 20px; color: var(--text-dim);
+    font-size: 0.78rem; border-top: 1px solid rgba(255,255,255,0.04);
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .app-title { font-size: 2.2rem; }
+    .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; padding: 14px; }
+    .emoji-item { padding: 10px 4px 8px; }
+    .emoji-item .item-emoji { font-size: 1.8rem; }
+    .gradient-showcase { grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 14px; }
+    .skin-tone-bar { flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+    .typo-year { font-size: 1.3rem; }
+    .cat-header { padding: 12px 16px; }
+  }
+
+  @media (max-width: 480px) {
+    .app-title { font-size: 1.8rem; }
+    .app-subtitle { font-size: 0.88rem; }
+    .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; padding: 10px; }
+    .emoji-item .item-emoji { font-size: 1.5rem; }
+    .emoji-item .item-label { font-size: 0.65rem; }
+    .gradient-showcase { grid-template-columns: 1fr; }
+    .tone-btn { width: 34px; height: 34px; font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+</div>
+
+<header class="app-header">
+  <div class="header-glow"></div>
+  <div class="logo-row">
+    <span class="logo-icon">✨</span>
+    <h1 class="app-title">Emoji Life</h1>
+  </div>
+  <p class="app-subtitle">用色彩和 Emoji，点亮你的人生故事</p>
+</header>
+
+<div class="main-content">
+  <!-- Skin Tone Selector -->
+  <div class="skin-tone-bar">
+    <span class="skin-tone-label">肤色选择</span>
+    <div class="tone-options">
+      <button class="tone-btn active" onclick="selectTone(this)" title="默认">👋</button>
+      <button class="tone-btn" onclick="selectTone(this)" title="浅色">👋🏻</button>
+      <button class="tone-btn" onclick="selectTone(this)" title="中浅">👋🏼</button>
+      <button class="tone-btn" onclick="selectTone(this)" title="中等">👋🏽</button>
+      <button class="tone-btn" onclick="selectTone(this)" title="中深">👋🏾</button>
+      <button class="tone-btn" onclick="selectTone(this)" title="深色">👋🏿</button>
+    </div>
+    <span style="font-size:0.78rem;color:var(--text-dim);margin-left:8px;" id="toneName">默认</span>
+  </div>
+
+  <!-- Category: Education & Career -->
+  <div class="category-section">
+    <div class="cat-header edu">
+      <span class="cat-header-emoji">📚</span>
+      <div class="cat-header-text">
+        <div class="cat-header-title">学业与职场</div>
+        <div class="cat-header-desc">从校园到社会的每一步</div>
+      </div>
+    </div>
+    <div class="emoji-grid">
+      <div class="emoji-item" onclick="copyEmoji('📖')"><span class="item-emoji">📖</span><span class="item-label">入学读书</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🎓')"><span class="item-emoji">🎓</span><span class="item-label">毕业</span></div>
+      <div class="emoji-item" onclick="copyEmoji('💼')"><span class="item-emoji">💼</span><span class="item-label">入职</span></div>
+      <div class="emoji-item" onclick="copyEmoji('💻')"><span class="item-emoji">💻</span><span class="item-label">写代码</span></div>
+      <div class="emoji-item" onclick="copyEmoji('👔')"><span class="item-emoji">👔</span><span class="item-label">升职</span></div>
+    </div>
+  </div>
+
+  <!-- Category: Family -->
+  <div class="category-section">
+    <div class="cat-header family">
+      <span class="cat-header-emoji">💕</span>
+      <div class="cat-header-text">
+        <div class="cat-header-title">家庭与伴侣</div>
+        <div class="cat-header-desc">爱与陪伴的温暖记忆</div>
+      </div>
+    </div>
+    <div class="emoji-grid">
+      <div class="emoji-item" onclick="copyEmoji('❤️')"><span class="item-emoji">❤️</span><span class="item-label">脱单</span></div>
+      <div class="emoji-item" onclick="copyEmoji('💍')"><span class="item-emoji">💍</span><span class="item-label">结婚</span></div>
+      <div class="emoji-item" onclick="copyEmoji('👶')"><span class="item-emoji">👶</span><span class="item-label">生娃</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🐱')"><span class="item-emoji">🐱</span><span class="item-label">养猫</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🐶')"><span class="item-emoji">🐶</span><span class="item-label">养狗</span></div>
+    </div>
+  </div>
+
+  <!-- Category: Assets -->
+  <div class="category-section">
+    <div class="cat-header assets">
+      <span class="cat-header-emoji">🏠</span>
+      <div class="cat-header-text">
+        <div class="cat-header-title">资产与大件</div>
+        <div class="cat-header-desc">人生中的重要里程碑</div>
+      </div>
+    </div>
+    <div class="emoji-grid">
+      <div class="emoji-item" onclick="copyEmoji('🏠')"><span class="item-emoji">🏠</span><span class="item-label">买房</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🚗')"><span class="item-emoji">🚗</span><span class="item-label">买车</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🛵')"><span class="item-emoji">🛵</span><span class="item-label">小电驴</span></div>
+      <div class="emoji-item" onclick="copyEmoji('💰')"><span class="item-emoji">💰</span><span class="item-label">暴富</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🪪')"><span class="item-emoji">🪪</span><span class="item-label">驾照</span></div>
+    </div>
+  </div>
+
+  <!-- Category: Life & Hobbies -->
+  <div class="category-section">
+    <div class="cat-header life">
+      <span class="cat-header-emoji">🎯</span>
+      <div class="cat-header-text">
+        <div class="cat-header-title">生活与爱好</div>
+        <div class="cat-header-desc">让生活充满乐趣的那些事</div>
+      </div>
+    </div>
+    <div class="emoji-grid">
+      <div class="emoji-item" onclick="copyEmoji('✈️')"><span class="item-emoji">✈️</span><span class="item-label">旅行</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🏃')"><span class="item-emoji">🏃</span><span class="item-label">健身</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🎸')"><span class="item-emoji">🎸</span><span class="item-label">乐器</span></div>
+      <div class="emoji-item" onclick="copyEmoji('🎮')"><span class="item-emoji">🎮</span><span class="item-label">游戏</span></div>
+      <div class="emoji-item" onclick="copyEmoji('📷')"><span class="item-emoji">📷</span><span class="item-label">摄影</span></div>
+    </div>
+  </div>
+
+  <!-- Gradient Theme Showcase -->
+  <div>
+    <div class="section-title">
+      <span class="st-emoji">🎨</span>
+      渐变主题预览
+      <span class="st-line"></span>
+    </div>
+  </div>
+  <div class="gradient-showcase">
+    <div class="gradient-card g1"><span class="gc-emoji">🌸</span> 多巴胺粉蓝</div>
+    <div class="gradient-card g2"><span class="gc-emoji">🌅</span> 落日晚霞</div>
+    <div class="gradient-card g3"><span class="gc-emoji">🌿</span> 绿意森林</div>
+    <div class="gradient-card g4"><span class="gc-emoji">💜</span> 薰衣草紫</div>
+    <div class="gradient-card g5"><span class="gc-emoji">🌌</span> 星空深蓝</div>
+    <div class="gradient-card g6"><span class="gc-emoji">🌺</span> 玫瑰渐变</div>
+  </div>
+
+  <!-- Playful Typography Timeline -->
+  <div>
+    <div class="section-title">
+      <span class="st-emoji">✍️</span>
+      活泼排版风格
+      <span class="st-line"></span>
+    </div>
+  </div>
+  <div class="typo-showcase">
+    <div class="typo-row">
+      <span class="typo-emoji">👶</span>
+      <span class="typo-year">1998</span>
+      <span class="typo-text">来到这个世界</span>
+      <span class="typo-tag">出生</span>
+    </div>
+    <div class="typo-row">
+      <span class="typo-emoji">📖</span>
+      <span class="typo-year">2004</span>
+      <span class="typo-text">背上小书包，上学啦</span>
+      <span class="typo-tag">入学</span>
+    </div>
+    <div class="typo-row">
+      <span class="typo-emoji">🎓</span>
+      <span class="typo-year">2020</span>
+      <span class="typo-text">毕业快乐，未来可期</span>
+      <span class="typo-tag">毕业</span>
+    </div>
+    <div class="typo-row">
+      <span class="typo-emoji">💼</span>
+      <span class="typo-year">2020</span>
+      <span class="typo-text">正式成为打工人</span>
+      <span class="typo-tag">入职</span>
+    </div>
+    <div class="typo-row">
+      <span class="typo-emoji">🐱</span>
+      <span class="typo-year">2023</span>
+      <span class="typo-text">有了一只小猫咪</span>
+      <span class="typo-tag">养猫</span>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<footer class="app-footer">
+  Emoji Life Visual Enhancement Demo -- 彩色分类头 + 网格动画 + 渐变背景 + 活泼排版 + 肤色选择
+</footer>
+
+<script>
+function selectTone(btn) {
+  document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const names = ['默认','浅色','中浅','中等','中深','深色'];
+  const idx = [...btn.parentElement.children].indexOf(btn);
+  document.getElementById('toneName').textContent = names[idx] || '默认';
+  showToast(`肤色已切换为 ${names[idx]}`, 'success');
+}
+
+function copyEmoji(e) {
+  navigator.clipboard.writeText(e).then(() => {
+    showToast(`已复制 ${e} 到剪贴板`, 'copy');
+  }).catch(() => {
+    showToast(`选择 ${e}`, 'copy');
+  });
+}
+
+function showToast(msg, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = `toast toast-${type} show`;
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => { toast.classList.remove('show'); }, 1800);
+}
+</script>
+</body>
+</html>

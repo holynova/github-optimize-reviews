@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unicode Character Finder — Typography Showcase</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── Theme system ── */
+:root{
+  --bg:#fafafa;--surface:#fff;--surface2:#f4f4f5;--surface3:#e8e8ec;
+  --text:#18181b;--text2:#52525b;--text3:#a1a1aa;
+  --accent:#6366f1;--accent2:#818cf8;--accent-bg:rgba(99,102,241,.08);
+  --border:#e4e4e7;--radius:12px;
+  --shadow:0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.06);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.10);
+  --mono:"SF Mono","Fira Code","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+[data-theme="dark"]{
+  --bg:#09090b;--surface:#18181b;--surface2:#27272a;--surface3:#3f3f46;
+  --text:#fafafa;--text2:#a1a1aa;--text3:#71717a;
+  --accent:#818cf8;--accent2:#a5b4fc;--accent-bg:rgba(129,140,248,.12);
+  --border:#27272a;
+  --shadow:0 1px 2px rgba(0,0,0,.2);
+  --shadow-md:0 4px 12px rgba(0,0,0,.3);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.5);
+}
+
+html{font-size:15px;scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.6;transition:background .3s,color .3s}
+
+/* ── Layout ── */
+.container{max-width:1100px;margin:0 auto;padding:0 20px}
+
+/* Header */
+.header{padding:32px 0 24px;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-inner{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.header-title{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.header-title span{color:var(--accent)}
+.header-sub{font-size:14px;color:var(--text2);margin-top:4px}
+.header-controls{display:flex;gap:10px;align-items:center}
+
+/* Theme toggle */
+.theme-btn{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 14px;cursor:pointer;font-size:13px;color:var(--text2);transition:all .2s;display:flex;align-items:center;gap:6px}
+.theme-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+
+/* Search */
+.search-box{position:relative;max-width:360px;width:100%}
+.search-box input{width:100%;padding:10px 14px 10px 40px;border:1px solid var(--border);border-radius:10px;font-size:13px;background:var(--surface);color:var(--text);transition:all .2s}
+.search-box input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.search-box input::placeholder{color:var(--text3)}
+.search-box svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text3)}
+
+/* Filter pills */
+.filters{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.filter-pill{padding:6px 16px;border:1px solid var(--border);border-radius:20px;font-size:12px;cursor:pointer;transition:all .15s;background:var(--surface);color:var(--text2);user-select:none}
+.filter-pill:hover{border-color:var(--accent);color:var(--accent)}
+.filter-pill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Stats row */
+.stats-row{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 20px;flex:1;min-width:120px}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.stat-value{font-size:22px;font-weight:700;font-family:var(--mono)}
+.stat-value span{font-size:13px;color:var(--text3);font-weight:400}
+
+/* Character showcase grid */
+.showcase-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:40px}
+
+/* Character card */
+.char-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:all .25s;cursor:pointer;position:relative}
+.char-card:hover{border-color:var(--accent);box-shadow:var(--shadow-lg);transform:translateY(-3px)}
+.char-card-head{padding:24px 16px 16px;text-align:center;background:var(--surface2);border-bottom:1px solid var(--border);position:relative;min-height:90px;display:flex;align-items:center;justify-content:center}
+.char-card-head .glyph{font-size:52px;line-height:1;transition:transform .3s}
+.char-card:hover .glyph{transform:scale(1.08)}
+.char-card-body{padding:14px 16px}
+.char-card-name{font-size:12px;font-weight:600;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.char-card-meta{display:flex;flex-direction:column;gap:3px}
+.meta-row{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.meta-label{color:var(--text3)}
+.meta-value{font-family:var(--mono);color:var(--accent);font-size:11px}
+.char-card-actions{display:flex;gap:6px;padding:0 14px 14px}
+.card-btn{flex:1;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:11px;cursor:pointer;text-align:center;transition:all .15s;color:var(--text2)}
+.card-btn:hover{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.card-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card-btn.primary:hover{opacity:.9}
+
+/* ── Detail modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+.modal-head{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:700}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3);padding:4px 8px;border-radius:6px}
+.modal-close:hover{background:var(--surface2)}
+.modal-body{padding:24px}
+.modal-glyph-area{background:var(--surface2);border-radius:var(--radius);padding:32px;text-align:center;margin-bottom:20px}
+.modal-glyph{font-size:80px;line-height:1}
+.modal-name{font-size:16px;font-weight:700;text-align:center;margin-bottom:4px}
+.modal-block{font-size:12px;color:var(--text3);text-align:center;margin-bottom:20px}
+.detail-table{width:100%;border-collapse:collapse;margin-bottom:20px}
+.detail-table tr{border-bottom:1px solid var(--border)}
+.detail-table tr:last-child{border:none}
+.detail-table td{padding:10px 0;font-size:13px}
+.detail-table td:first-child{color:var(--text3);width:110px;font-weight:500}
+.detail-table td:last-child{font-family:var(--mono);font-size:13px;color:var(--accent);word-break:break-all;user-select:all}
+.modal-btns{display:flex;gap:8px}
+.modal-btns button{flex:1;padding:10px;border-radius:10px;font-size:13px;cursor:pointer;transition:all .15s;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.modal-btns button:hover{background:var(--surface2)}
+.modal-btns .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.modal-btns .btn-primary:hover{opacity:.85}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);padding:10px 24px;border-radius:10px;font-size:13px;font-weight:500;opacity:0;transition:all .3s;z-index:2000;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── Empty state ── */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state-icon{font-size:48px;margin-bottom:12px}
+.empty-state-text{font-size:14px}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .header-title{font-size:22px}
+  .showcase-grid{grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+  .char-card-head{padding:18px 12px 12px;min-height:70px}
+  .char-card-head .glyph{font-size:40px}
+  .char-card-body{padding:10px 12px}
+  .char-card-actions{padding:0 12px 10px}
+  .stat-card{min-width:90px;padding:10px 14px}
+  .stat-value{font-size:18px}
+  .modal-glyph{font-size:60px}
+  .container{padding:0 14px}
+}
+@media(max-width:480px){
+  .showcase-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .header-controls{width:100%}
+  .search-box{max-width:none}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <div class="header-inner">
+      <div>
+        <div class="header-title"><span>Unicode</span> Character Finder</div>
+        <div class="header-sub">Typography showcase &mdash; explore characters in beautiful detail</div>
+      </div>
+      <div class="header-controls">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="searchInput" placeholder="Search characters...">
+        </div>
+        <button class="theme-btn" id="themeBtn">
+          <span id="themeIcon">&#9790;</span>
+          <span id="themeLabel">Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <div class="filters" id="filters"></div>
+
+  <!-- Stats -->
+  <div class="stats-row" id="statsRow"></div>
+
+  <!-- Grid -->
+  <div class="showcase-grid" id="showcaseGrid"></div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">Character Details</span>
+      <button class="modal-close" id="modalClose">&times;</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Data ──
+const BLOCKS = [
+  { id:'latin',   name:'Latin',        icon:'Aa', color:'#6366f1', range:[0x0020,0x007E] },
+  { id:'accent',  name:'Latin Accent', icon:'é',  color:'#8b5cf6', range:[0x00C0,0x017F] },
+  { id:'greek',   name:'Greek',        icon:'Ω',  color:'#a855f7', range:[0x0391,0x03C9] },
+  { id:'cyrillic',name:'Cyrillic',     icon:'Д',  color:'#d946ef', range:[0x0400,0x045F] },
+  { id:'arabic',  name:'Arabic',       icon:'ع',  color:'#ec4899', range:[0x0600,0x06FF] },
+  { id:'cjk',     name:'CJK',          icon:'汉', color:'#f43f5e', range:[0x4E00,0x4E9F] },
+  { id:'hira',    name:'Hiragana',     icon:'あ', color:'#f97316', range:[0x3040,0x309F] },
+  { id:'kata',    name:'Katakana',     icon:'ア', color:'#eab308', range:[0x30A0,0x30FF] },
+  { id:'math',    name:'Math',         icon:'∑',  color:'#22c55e', range:[0x2200,0x22FF] },
+  { id:'arrows',  name:'Arrows',       icon:'⇒',  color:'#14b8a6', range:[0x2190,0x21FF] },
+  { id:'currency',name:'Currency',     icon:'€',  color:'#06b6d4', range:[0x20A0,0x20CF] },
+  { id:'symbols', name:'Symbols',      icon:'♠',  color:'#3b82f6', range:[0x2600,0x26FF] },
+  { id:'geometric',name:'Geometric',   icon:'◆',  color:'#6366f1', range:[0x25A0,0x25FF] },
+  { id:'dingbat', name:'Dingbats',     icon:'✦',  color:'#8b5cf6', range:[0x2700,0x27BF] },
+  { id:'emoji',   name:'Emoji',        icon:'😊', color:'#f59e0b', range:[0x1F600,0x1F64F] },
+  { id:'braille', name:'Braille',      icon:'⠿',  color:'#78716c', range:[0x2800,0x283F] },
+];
+
+let activeBlock = 'latin';
+let searchQuery = '';
+let isDark = false;
+
+// Build characters for a block (limit to 80 for showcase)
+function buildChars(block) {
+  const [s, e] = block.range;
+  const chars = [];
+  const limit = Math.min(e, s + 79);
+  for (let i = s; i <= limit; i++) {
+    if (i < 0x20 || (i >= 0x7F && i < 0xA0)) continue;
+    chars.push({
+      char: String.fromCodePoint(i),
+      cp: i,
+      code: 'U+' + i.toString(16).toUpperCase().padStart(4,'0'),
+      name: getCharName(i, block),
+      block: block.name,
+      blockId: block.id,
+    });
+  }
+  return chars;
+}
+
+function getCharName(cp, block) {
+  const n = {};
+  if (block.id === 'latin') {
+    // Well-known names
+    const names = {0x20:'SPACE',0x21:'EXCLAMATION MARK',0x22:'QUOTATION MARK',0x23:'NUMBER SIGN',0x24:'DOLLAR SIGN',0x25:'PERCENT SIGN',0x26:'AMPERSAND',0x27:'APOSTROPHE',0x28:'LEFT PARENTHESIS',0x29:'RIGHT PARENTHESIS',0x2A:'ASTERISK',0x2B:'PLUS SIGN',0x2C:'COMMA',0x2D:'HYPHEN-MINUS',0x2E:'FULL STOP',0x2F:'SOLIDUS',0x3A:'COLON',0x3B:'SEMICOLON',0x3C:'LESS-THAN SIGN',0x3D:'EQUALS SIGN',0x3E:'GREATER-THAN SIGN',0x3F:'QUESTION MARK',0x40:'COMMERCIAL AT',0x5B:'LEFT SQUARE BRACKET',0x5C:'REVERSE SOLIDUS',0x5D:'RIGHT SQUARE BRACKET',0x5E:'CIRCUMFLEX ACCENT',0x5F:'LOW LINE',0x60:'GRAVE ACCENT',0x7B:'LEFT CURLY BRACKET',0x7C:'VERTICAL LINE',0x7D:'RIGHT CURLY BRACKET',0x7E:'TILDE'};
+    if (names[cp]) return names[cp];
+    if (cp >= 0x30 && cp <= 0x39) return 'DIGIT ' + ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][cp-0x30];
+    if (cp >= 0x41 && cp <= 0x5A) return 'LATIN CAPITAL LETTER ' + String.fromCharCode(cp);
+    if (cp >= 0x61 && cp <= 0x7A) return 'LATIN SMALL LETTER ' + String.fromCharCode(cp - 0x20);
+  }
+  if (block.id === 'greek') {
+    const greekNames = {0x391:'ALPHA',0x392:'BETA',0x393:'GAMMA',0x394:'DELTA',0x395:'EPSILON',0x396:'ZETA',0x397:'ETA',0x398:'THETA',0x399:'IOTA',0x39A:'KAPPA',0x39B:'LAMBDA',0x39C:'MU',0x39D:'NU',0x39E:'XI',0x39F:'OMICRON',0x3A0:'PI',0x3A1:'RHO',0x3A3:'SIGMA',0x3A4:'TAU',0x3A5:'UPSILON',0x3A6:'PHI',0x3A7:'CHI',0x3A8:'PSI',0x3A9:'OMEGA',0x3B1:'ALPHA',0x3B2:'BETA',0x3B3:'GAMMA',0x3B4:'DELTA',0x3B5:'EPSILON',0x3B6:'ZETA',0x3B7:'ETA',0x3B8:'THETA',0x3B9:'IOTA',0x3BA:'KAPPA',0x3BB:'LAMBDA',0x3BC:'MU',0x3BD:'NU',0x3BE:'XI',0x3BF:'OMICRON',0x3C0:'PI',0x3C1:'RHO',0x3C2:'FINAL SIGMA',0x3C3:'SIGMA',0x3C4:'TAU',0x3C5:'UPSILON',0x3C6:'PHI',0x3C7:'CHI',0x3C8:'PSI',0x3C9:'OMEGA'};
+    const prefix = cp < 0x3B0 ? 'GREEK CAPITAL LETTER' : 'GREEK SMALL LETTER';
+    return greekNames[cp] ? prefix + ' ' + greekNames[cp] : block.name.toUpperCase();
+  }
+  if (block.id === 'arrows') {
+    const arrowNames = {0x2190:'LEFTWARDS ARROW',0x2191:'UPWARDS ARROW',0x2192:'RIGHTWARDS ARROW',0x2193:'DOWNWARDS ARROW',0x2194:'LEFT RIGHT ARROW',0x2195:'UP DOWN ARROW',0x21D0:'LEFTWARDS DOUBLE ARROW',0x21D1:'UPWARDS DOUBLE ARROW',0x21D2:'RIGHTWARDS DOUBLE ARROW',0x21D3:'DOWNWARDS DOUBLE ARROW',0x21D4:'LEFT RIGHT DOUBLE ARROW'};
+    return arrowNames[cp] || block.name.toUpperCase();
+  }
+  if (block.id === 'currency') {
+    const currNames = {0x20AC:'EURO SIGN',0x20A3:'FRENCH FRANC SIGN',0x20A4:'LIRA SIGN',0x20A7:'PESETA SIGN',0x20A9:'WON SIGN',0x20AA:'NEW SHEQEL SIGN',0x20AB:'DONG SIGN',0x20AC:'EURO SIGN',0x20AD:'KIP SIGN',0x20AE:'TUGRIK SIGN',0x20AF:'DRACHMA SIGN',0x20B1:'PESO SIGN',0x20B9:'INDIAN RUPEE SIGN',0x20BA:'TURKISH LIRA SIGN',0x20BD:'RUBLE SIGN',0x20BE:'LARI SIGN'};
+    return currNames[cp] || block.name.toUpperCase();
+  }
+  if (block.id === 'math') {
+    const mathNames = {0x2200:'FOR ALL',0x2202:'PARTIAL DIFFERENTIAL',0x2203:'THERE EXISTS',0x2205:'EMPTY SET',0x2207:'NABLA',0x2208:'ELEMENT OF',0x2209:'NOT AN ELEMENT OF',0x220B:'CONTAINS AS MEMBER',0x220F:'N-ARY PRODUCT',0x2211:'N-ARY SUMMATION',0x221A:'SQUARE ROOT',0x221E:'INFINITY',0x2220:'ANGLE',0x2227:'LOGICAL AND',0x2228:'LOGICAL OR',0x2229:'INTERSECTION',0x222A:'UNION',0x222B:'INTEGRAL',0x2234:'THEREFORE',0x223C:'TILDE OPERATOR',0x2248:'ALMOST EQUAL TO',0x2260:'NOT EQUAL TO',0x2261:'IDENTICAL TO',0x2264:'LESS-THAN OR EQUAL TO',0x2265:'GREATER-THAN OR EQUAL TO'};
+    return mathNames[cp] || block.name.toUpperCase();
+  }
+  return block.name.toUpperCase() + ' ' + cp.toString(16).toUpperCase().padStart(4,'0');
+}
+
+// Cache
+const charCache = {};
+function getChars(blockId) {
+  if (!charCache[blockId]) {
+    const block = BLOCKS.find(b => b.id === blockId);
+    charCache[blockId] = buildChars(block);
+  }
+  return charCache[blockId];
+}
+
+// ── Theme ──
+const themeBtn = document.getElementById('themeBtn');
+const themeIcon = document.getElementById('themeIcon');
+const themeLabel = document.getElementById('themeLabel');
+function toggleTheme() {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : '');
+  themeIcon.textContent = isDark ? '☀' : '☾';
+  themeLabel.textContent = isDark ? 'Light' : 'Dark';
+}
+themeBtn.addEventListener('click', toggleTheme);
+
+// ── Filters ──
+const filtersEl = document.getElementById('filters');
+function renderFilters() {
+  filtersEl.innerHTML = BLOCKS.map(b =>
+    `<button class="filter-pill ${b.id===activeBlock?'active':''}" data-block="${b.id}">${b.icon} ${b.name}</button>`
+  ).join('');
+}
+renderFilters();
+filtersEl.addEventListener('click', e => {
+  const pill = e.target.closest('.filter-pill');
+  if (!pill) return;
+  activeBlock = pill.dataset.block;
+  searchQuery = '';
+  document.getElementById('searchInput').value = '';
+  renderFilters();
+  renderShowcase();
+});
+
+// ── Stats ──
+function renderStats(chars) {
+  const block = BLOCKS.find(b => b.id === activeBlock);
+  const [s, e] = block.range;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Characters</div><div class="stat-value">${chars.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Block</div><div class="stat-value" style="font-size:15px">${block.name}</div></div>
+    <div class="stat-card"><div class="stat-label">Range</div><div class="stat-value" style="font-size:14px">U+${s.toString(16).toUpperCase().padStart(4,'0')}<span> &ndash; </span>U+${e.toString(16).toUpperCase().padStart(4,'0')}</span></div></div>
+    <div class="stat-card"><div class="stat-label">Page</div><div class="stat-value" style="font-size:14px">${block.icon}</div></div>
+  `;
+}
+
+// ── Showcase grid ──
+const gridEl = document.getElementById('showcaseGrid');
+function renderShowcase() {
+  let chars = getChars(activeBlock);
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    chars = chars.filter(c =>
+      c.char === searchQuery ||
+      c.code.toLowerCase().includes(q) ||
+      c.name.toLowerCase().includes(q)
+    );
+  }
+  renderStats(chars);
+
+  if (chars.length === 0) {
+    gridEl.innerHTML = '<div class="empty-state"><div class="empty-state-icon">&#8709;</div><div class="empty-state-text">No characters found for this search</div></div>';
+    return;
+  }
+
+  gridEl.innerHTML = chars.map(c => `
+    <div class="char-card" data-cp="${c.cp}" data-char="${c.char}" data-code="${c.code}" data-name="${c.name}" data-block="${c.block}" data-blockid="${c.blockId}">
+      <div class="char-card-head">
+        <div class="glyph">${esc(c.char)}</div>
+      </div>
+      <div class="char-card-body">
+        <div class="char-card-name" title="${c.name}">${c.name}</div>
+        <div class="char-card-meta">
+          <div class="meta-row"><span class="meta-label">Code Point</span><span class="meta-value">${c.code}</span></div>
+          <div class="meta-row"><span class="meta-label">Block</span><span class="meta-value">${c.block}</span></div>
+          <div class="meta-row"><span class="meta-label">Entity</span><span class="meta-value">&amp;#${c.cp};</span></div>
+        </div>
+      </div>
+      <div class="char-card-actions">
+        <button class="card-btn primary" data-action="copy-char">Copy</button>
+        <button class="card-btn" data-action="details">Details</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function esc(s) { const m={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}; return s.replace(/[&<>"']/g,c=>m[c]); }
+
+// ── Search ──
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value.trim();
+  renderShowcase();
+});
+
+// ── Grid clicks ──
+gridEl.addEventListener('click', e => {
+  const card = e.target.closest('.char-card');
+  if (!card) return;
+
+  if (e.target.closest('[data-action="copy-char"]')) {
+    copyToClipboard(card.dataset.char, `Copied "${card.dataset.char}"`);
+    return;
+  }
+  if (e.target.closest('[data-action="details"]') || e.target.closest('.char-card-head') || e.target.closest('.char-card-body')) {
+    openModal(card.dataset);
+    return;
+  }
+});
+
+// ── Modal ──
+const modalOverlay = document.getElementById('modalOverlay');
+const modalBody = document.getElementById('modalBody');
+document.getElementById('modalClose').addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function openModal(data) {
+  const cp = parseInt(data.cp);
+  const hex = cp.toString(16).toUpperCase().padStart(4,'0');
+  const utf8bytes = getUtf8(cp);
+  const htmlEntity = `&#${cp};`;
+  const cssEscape = `\\${hex}`;
+
+  modalBody.innerHTML = `
+    <div class="modal-glyph-area"><div class="modal-glyph">${esc(data.char)}</div></div>
+    <div class="modal-name">${data.name}</div>
+    <div class="modal-block">${data.block} &middot; ${data.code}</div>
+    <table class="detail-table">
+      <tr><td>Code Point</td><td>${data.code}</td></tr>
+      <tr><td>Hex</td><td>0x${hex}</td></tr>
+      <tr><td>Decimal</td><td>${cp}</td></tr>
+      <tr><td>HTML Entity</td><td>${esc(htmlEntity)}</td></tr>
+      <tr><td>HTML Hex</td><td>&amp;#x${hex.toLowerCase()};</td></tr>
+      <tr><td>CSS Escape</td><td>${esc(cssEscape)}</td></tr>
+      <tr><td>JavaScript</td><td>\\u${hex.toLowerCase()}</td></tr>
+      <tr><td>Python</td><td>\\U${hex.toLowerCase().padStart(8,'0')}</td></tr>
+      <tr><td>UTF-8 Bytes</td><td>${utf8bytes}</td></tr>
+      <tr><td>Category</td><td>${data.block}</td></tr>
+    </table>
+    <div class="modal-btns">
+      <button class="btn-primary" onclick="copyToClipboard('${esc(data.char)}','Copied character')">Copy Character</button>
+      <button onclick="copyToClipboard('${data.code}','Copied code point')">Copy Code</button>
+      <button onclick="copyToClipboard('${esc(htmlEntity)}','Copied entity')">Copy Entity</button>
+    </div>
+  `;
+  modalOverlay.classList.add('show');
+}
+
+function closeModal() { modalOverlay.classList.remove('show'); }
+
+// ── Utilities ──
+function getUtf8(cp) {
+  if (cp < 0x80) return cp.toString(16).toUpperCase().padStart(2,'0');
+  if (cp < 0x800) { const a=0xC0|(cp>>6),b=0x80|(cp&0x3F); return [a,b].map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' '); }
+  if (cp < 0x10000) { const a=0xE0|(cp>>12),b=0x80|((cp>>6)&0x3F),c=0x80|(cp&0x3F); return [a,b,c].map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' '); }
+  const a=0xF0|(cp>>18),b=0x80|((cp>>12)&0x3F),c=0x80|((cp>>6)&0x3F),d=0x80|(cp&0x3F);
+  return [a,b,c,d].map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+}
+
+let toastTimer;
+function copyToClipboard(text, msg) {
+  navigator.clipboard?.writeText(text).then(() => {
+    showToast(msg || 'Copied!');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast(msg || 'Copied!');
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ── Init ──
+renderShowcase();
+</script>
+</body>
+</html>

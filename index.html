@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>holynova — GitHub 项目 UI/UX 审查</title>
+<style>
+  :root {
+    --vp-c-brand: #42b883;
+    --vp-c-brand-dark: #338a60;
+    --vp-c-text-1: #2c3e50;
+    --vp-c-text-2: #476582;
+    --vp-c-text-3: #90a4ae;
+    --vp-c-bg: #ffffff;
+    --vp-c-bg-alt: #f6f6f7;
+    --vp-c-border: #e2e2e3;
+    --vp-c-navy: #35495e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+    background: var(--vp-c-bg); color: var(--vp-c-text-1); min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .header {
+    padding: 48px 24px 40px;
+    text-align: center;
+    border-bottom: 1px solid var(--vp-c-border);
+  }
+  .header h1 {
+    font-size: 32px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--vp-c-text-1); margin-bottom: 8px;
+  }
+  .header h1 .brand { color: var(--vp-c-brand); }
+  .header p {
+    color: var(--vp-c-text-2); font-size: 15px; max-width: 520px;
+    margin: 0 auto; line-height: 1.6;
+  }
+
+  .stats {
+    display: flex; justify-content: center; gap: 40px; padding: 20px 24px;
+    border-bottom: 1px solid var(--vp-c-border);
+  }
+  .stat-item { text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 700; color: var(--vp-c-brand); }
+  .stat-label { font-size: 12px; color: var(--vp-c-text-3); margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .toolbar {
+    display: flex; justify-content: center; gap: 8px; padding: 20px 24px; flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 6px 16px; border-radius: 8px; border: 1px solid var(--vp-c-border);
+    background: var(--vp-c-bg); color: var(--vp-c-text-2); cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--vp-c-brand); color: var(--vp-c-brand); }
+  .filter-btn.active { background: var(--vp-c-brand); color: #fff; border-color: var(--vp-c-brand); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px 48px;
+  }
+
+  .card {
+    background: var(--vp-c-bg);
+    border: 1px solid var(--vp-c-border);
+    border-radius: 8px;
+    padding: 20px;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: var(--vp-c-brand); }
+
+  .card-title {
+    font-size: 15px; font-weight: 600; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title a {
+    color: var(--vp-c-text-1); text-decoration: none;
+    transition: color 0.15s;
+  }
+  .card-title a:hover { color: var(--vp-c-brand); }
+
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 600;
+  }
+  .badge.ui { background: rgba(66,184,131,0.1); color: var(--vp-c-brand); }
+  .badge.tool { background: rgba(53,73,94,0.08); color: var(--vp-c-navy); }
+
+  .card-desc { font-size: 13px; color: var(--vp-c-text-3); margin-bottom: 12px; line-height: 1.5; }
+
+  .card-links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card-links a {
+    font-size: 12px; padding: 4px 10px; border-radius: 4px;
+    border: 1px solid var(--vp-c-border); color: var(--vp-c-text-3);
+    text-decoration: none; font-weight: 500; transition: all 0.15s;
+  }
+  .card-links a:hover { border-color: var(--vp-c-brand); color: var(--vp-c-brand); }
+  .card-links a.report { border-color: var(--vp-c-brand); color: var(--vp-c-brand); }
+  .card-links a.report:hover { background: rgba(66,184,131,0.08); }
+
+  .footer {
+    text-align: center; padding: 32px 24px; color: var(--vp-c-text-3); font-size: 13px;
+    border-top: 1px solid var(--vp-c-border);
+  }
+  .footer a { color: var(--vp-c-brand); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+  .footer code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    background: var(--vp-c-bg-alt); padding: 2px 6px; border-radius: 4px; font-size: 12px;
+  }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 24px; }
+    .stats { gap: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><span class="brand">holynova</span> GitHub 项目审查</h1>
+  <p>26 个项目的 UI/UX 设计分析，每个项目包含改进报告与 3 个 HTML Demo</p>
+</div>
+
+<div class="stats">
+  <div class="stat-item"><div class="stat-num">26</div><div class="stat-label">项目</div></div>
+  <div class="stat-item"><div class="stat-num">78</div><div class="stat-label">Demo</div></div>
+  <div class="stat-item"><div class="stat-num">26</div><div class="stat-label">报告</div></div>
+</div>
+
+<div class="toolbar">
+  <button class="filter-btn active" onclick="filterCards('all')">全部</button>
+  <button class="filter-btn" onclick="filterCards('ui')">UI</button>
+  <button class="filter-btn" onclick="filterCards('tool')">工具</button>
+</div>
+
+<div class="grid" id="grid">
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=100-clocks/report.md">100 Clocks</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">CSS 时钟集合 — 画廊布局与浏览体验</div>
+    <div class="card-links"><a class="report" href="report.html?file=100-clocks/report.md">报告</a><a href="100-clocks/demo1-layout.html">方案1</a><a href="100-clocks/demo2-visual.html">方案2</a><a href="100-clocks/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=ask_all_ai/report.md">Ask All AI</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">多 AI 对比查询 — 响应并排比较</div>
+    <div class="card-links"><a class="report" href="report.html?file=ask_all_ai/report.md">报告</a><a href="ask_all_ai/demo1-layout.html">方案1</a><a href="ask_all_ai/demo2-visual.html">方案2</a><a href="ask_all_ai/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=bookshelf_manager/report.md">Bookshelf Manager</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">书架管理 — 虚拟图书馆界面</div>
+    <div class="card-links"><a class="report" href="report.html?file=bookshelf_manager/report.md">报告</a><a href="bookshelf_manager/demo1-layout.html">方案1</a><a href="bookshelf_manager/demo2-visual.html">方案2</a><a href="bookshelf_manager/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=card-3d-depth-lab/report.md">Card 3D Depth Lab</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">CSS 3D 卡片深度效果实验</div>
+    <div class="card-links"><a class="report" href="report.html?file=card-3d-depth-lab/report.md">报告</a><a href="card-3d-depth-lab/demo1-layout.html">方案1</a><a href="card-3d-depth-lab/demo2-visual.html">方案2</a><a href="card-3d-depth-lab/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=card-effects-kit/report.md">Card Effects Kit</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">卡片视觉特效集合</div>
+    <div class="card-links"><a class="report" href="report.html?file=card-effects-kit/report.md">报告</a><a href="card-effects-kit/demo1-layout.html">方案1</a><a href="card-effects-kit/demo2-visual.html">方案2</a><a href="card-effects-kit/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=char_finder/report.md">Char Finder</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">Unicode 字符搜索工具</div>
+    <div class="card-links"><a class="report" href="report.html?file=char_finder/report.md">报告</a><a href="char_finder/demo1-layout.html">方案1</a><a href="char_finder/demo2-visual.html">方案2</a><a href="char_finder/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=collection_miner/report.md">Collection Miner</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">收藏夹整理 — 书签分类管理</div>
+    <div class="card-links"><a class="report" href="report.html?file=collection_miner/report.md">报告</a><a href="collection_miner/demo1-layout.html">方案1</a><a href="collection_miner/demo2-visual.html">方案2</a><a href="collection_miner/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=cut_and_remix/report.md">Cut & Remix</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">音视频剪辑 — 时间线编辑器</div>
+    <div class="card-links"><a class="report" href="report.html?file=cut_and_remix/report.md">报告</a><a href="cut_and_remix/demo1-layout.html">方案1</a><a href="cut_and_remix/demo2-visual.html">方案2</a><a href="cut_and_remix/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=director-motorcycle-cinema/report.md">Director Motorcycle Cinema</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">电影主题画廊 — 沉浸式浏览</div>
+    <div class="card-links"><a class="report" href="report.html?file=director-motorcycle-cinema/report.md">报告</a><a href="director-motorcycle-cinema/demo1-layout.html">方案1</a><a href="director-motorcycle-cinema/demo2-visual.html">方案2</a><a href="director-motorcycle-cinema/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=gushi_namer/report.md">Gushi Namer</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">古诗词起名 — 从经典中取名 ⭐2231</div>
+    <div class="card-links"><a class="report" href="report.html?file=gushi_namer/report.md">报告</a><a href="gushi_namer/demo1-layout.html">方案1</a><a href="gushi_namer/demo2-visual.html">方案2</a><a href="gushi_namer/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=holynova.github.io/report.md">holynova.github.io</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">个人作品集网站</div>
+    <div class="card-links"><a class="report" href="report.html?file=holynova.github.io/report.md">报告</a><a href="holynova.github.io/demo1-layout.html">方案1</a><a href="holynova.github.io/demo2-visual.html">方案2</a><a href="holynova.github.io/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=keyboard_sentence/report.md">Keyboard Sentence</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">键盘造句工具</div>
+    <div class="card-links"><a class="report" href="report.html?file=keyboard_sentence/report.md">报告</a><a href="keyboard_sentence/demo1-layout.html">方案1</a><a href="keyboard_sentence/demo2-visual.html">方案2</a><a href="keyboard_sentence/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=life_emoji/report.md">Life Emoji</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">Emoji 创意工具</div>
+    <div class="card-links"><a class="report" href="report.html?file=life_emoji/report.md">报告</a><a href="life_emoji/demo1-layout.html">方案1</a><a href="life_emoji/demo2-visual.html">方案2</a><a href="life_emoji/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=my-design-system/report.md">My Design System</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">设计系统文档与组件库</div>
+    <div class="card-links"><a class="report" href="report.html?file=my-design-system/report.md">报告</a><a href="my-design-system/demo1-layout.html">方案1</a><a href="my-design-system/demo2-visual.html">方案2</a><a href="my-design-system/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=offer_compare/report.md">Offer Compare</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">薪酬 Offer 对比计算器</div>
+    <div class="card-links"><a class="report" href="report.html?file=offer_compare/report.md">报告</a><a href="offer_compare/demo1-layout.html">方案1</a><a href="offer_compare/demo2-visual.html">方案2</a><a href="offer_compare/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=photo_align/report.md">Photo Align</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">人脸照片对齐 — 时间线对比</div>
+    <div class="card-links"><a class="report" href="report.html?file=photo_align/report.md">报告</a><a href="photo_align/demo1-layout.html">方案1</a><a href="photo_align/demo2-visual.html">方案2</a><a href="photo_align/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=prompt_one_by_one/report.md">Prompt One By One</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">批量 AI 生图工具</div>
+    <div class="card-links"><a class="report" href="report.html?file=prompt_one_by_one/report.md">报告</a><a href="prompt_one_by_one/demo1-layout.html">方案1</a><a href="prompt_one_by_one/demo2-visual.html">方案2</a><a href="prompt_one_by_one/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=raytracing-demo/report.md">Raytracing Demo</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">Web 光线追踪渲染器</div>
+    <div class="card-links"><a class="report" href="report.html?file=raytracing-demo/report.md">报告</a><a href="raytracing-demo/demo1-layout.html">方案1</a><a href="raytracing-demo/demo2-visual.html">方案2</a><a href="raytracing-demo/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=scrape-to-markdown.chrome/report.md">Scrape to Markdown</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">Chrome 扩展 — 网页转 Markdown</div>
+    <div class="card-links"><a class="report" href="report.html?file=scrape-to-markdown.chrome/report.md">报告</a><a href="scrape-to-markdown.chrome/demo1-layout.html">方案1</a><a href="scrape-to-markdown.chrome/demo2-visual.html">方案2</a><a href="scrape-to-markdown.chrome/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=spinning-drawer/report.md">Spinning Drawer</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">万花尺模拟器 — 螺线绘画</div>
+    <div class="card-links"><a class="report" href="report.html?file=spinning-drawer/report.md">报告</a><a href="spinning-drawer/demo1-layout.html">方案1</a><a href="spinning-drawer/demo2-visual.html">方案2</a><a href="spinning-drawer/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=text_book_pics/report.md">Textbook Pics</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">课本插画风格转换</div>
+    <div class="card-links"><a class="report" href="report.html?file=text_book_pics/report.md">报告</a><a href="text_book_pics/demo1-layout.html">方案1</a><a href="text_book_pics/demo2-visual.html">方案2</a><a href="text_book_pics/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=video_prompt_generator/report.md">Video Prompt Generator</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">AI 视频 Prompt 生成器</div>
+    <div class="card-links"><a class="report" href="report.html?file=video_prompt_generator/report.md">报告</a><a href="video_prompt_generator/demo1-layout.html">方案1</a><a href="video_prompt_generator/demo2-visual.html">方案2</a><a href="video_prompt_generator/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=web-motion-showcase/report.md">Web Motion Showcase</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">CSS/JS 动效展示合集</div>
+    <div class="card-links"><a class="report" href="report.html?file=web-motion-showcase/report.md">报告</a><a href="web-motion-showcase/demo1-layout.html">方案1</a><a href="web-motion-showcase/demo2-visual.html">方案2</a><a href="web-motion-showcase/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=wenwu-checkin/report.md">Wenwu Checkin</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">文物打卡 — 移动端博物馆图鉴</div>
+    <div class="card-links"><a class="report" href="report.html?file=wenwu-checkin/report.md">报告</a><a href="wenwu-checkin/demo1-layout.html">方案1</a><a href="wenwu-checkin/demo2-visual.html">方案2</a><a href="wenwu-checkin/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="tool">
+    <div class="card-title"><a href="report.html?file=xiaoyuzhou-transcript-downloader/report.md">Xiaoyuzhou Downloader</a> <span class="badge tool">工具</span></div>
+    <div class="card-desc">小宇宙播客文稿下载器</div>
+    <div class="card-links"><a class="report" href="report.html?file=xiaoyuzhou-transcript-downloader/report.md">报告</a><a href="xiaoyuzhou-transcript-downloader/demo1-layout.html">方案1</a><a href="xiaoyuzhou-transcript-downloader/demo2-visual.html">方案2</a><a href="xiaoyuzhou-transcript-downloader/demo3-interaction.html">方案3</a></div>
+  </div>
+
+  <div class="card" data-type="ui">
+    <div class="card-title"><a href="report.html?file=zhongjie-recipes/report.md">Zhongjie Recipes</a> <span class="badge ui">UI</span></div>
+    <div class="card-desc">食谱展示页面</div>
+    <div class="card-links"><a class="report" href="report.html?file=zhongjie-recipes/report.md">报告</a><a href="zhongjie-recipes/demo1-layout.html">方案1</a><a href="zhongjie-recipes/demo2-visual.html">方案2</a><a href="zhongjie-recipes/demo3-interaction.html">方案3</a></div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <p>针对 <a href="https://github.com/holynova">github.com/holynova</a> 的 26 个公开项目</p>
+  <p style="margin-top:4px">报告需本地服务器: <code>start-server.bat</code> → <a href="http://localhost:8080">localhost:8080</a></p>
+</div>
+
+<script>
+function filterCards(type) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.card').forEach(card => {
+    card.style.display = (type === 'all' || card.dataset.type === type) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cut & Remix - Timeline Interactions</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-dark: #1a1a2e;
+    --bg-panel: #16213e;
+    --accent: #e94560;
+    --accent-dim: rgba(233,69,96,.3);
+    --text-primary: #eee;
+    --text-secondary: #888;
+    --border: #2a2a4a;
+    --green: #4ade80;
+    --blue: #60a5fa;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── Header ── */
+  .header {
+    height: 48px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .header .logo { font-weight: 700; color: var(--accent); font-size: 14px; letter-spacing: 1px; }
+  .header .sep { width: 1px; height: 20px; background: var(--border); }
+  .header .shortcuts-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .header .shortcuts-hint kbd {
+    background: #111;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-family: monospace;
+    color: var(--accent);
+  }
+
+  /* ── Preview ── */
+  .preview {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0a0a1a;
+    position: relative;
+    min-height: 120px;
+  }
+  .preview .frame {
+    width: 90%;
+    max-width: 800px;
+    aspect-ratio: 16/9;
+    background: #111;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    color: rgba(255,255,255,.06);
+    box-shadow: 0 4px 30px rgba(0,0,0,.4);
+    position: relative;
+  }
+  .preview .frame .state-label {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    font-size: 12px;
+    background: rgba(0,0,0,.7);
+    padding: 4px 12px;
+    border-radius: 4px;
+    color: var(--text-secondary);
+  }
+  .preview .frame .state-label .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 6px;
+    animation: pulse 1.5s infinite;
+  }
+  .preview .frame .state-label.playing .dot { background: var(--green); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Timeline ── */
+  .timeline-wrapper {
+    height: 260px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  /* Controls bar */
+  .controls {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .controls button {
+    padding: 5px 12px;
+    font-size: 11px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .controls button:hover { border-color: var(--accent); color: var(--text-primary); }
+  .controls button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .controls .time {
+    font-family: 'SF Mono', Consolas, monospace;
+    font-size: 12px;
+    color: var(--accent);
+    margin-left: auto;
+  }
+  .controls .inout-display {
+    font-size: 11px;
+    color: var(--text-secondary);
+    display: flex;
+    gap: 8px;
+  }
+  .controls .inout-display .in { color: var(--green); }
+  .controls .inout-display .out { color: var(--accent); }
+
+  /* Tracks area */
+  .tracks-area {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Time ruler */
+  .ruler {
+    height: 24px;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,0,0,.2);
+  }
+  .ruler .tick {
+    position: absolute;
+    bottom: 0;
+    font-size: 9px;
+    color: var(--text-secondary);
+    padding-bottom: 3px;
+    transform: translateX(-50%);
+  }
+  .ruler .tick::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    height: 6px;
+    background: var(--border);
+  }
+
+  /* Track rows */
+  .track-row {
+    height: 50%;
+    position: relative;
+    border-bottom: 1px solid rgba(42,42,74,.5);
+  }
+  .track-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 70px;
+    background: rgba(22,33,62,.95);
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    z-index: 3;
+    border-right: 1px solid var(--border);
+  }
+
+  /* Clips */
+  .clip-area {
+    position: absolute;
+    left: 70px;
+    right: 0;
+    top: 4px;
+    bottom: 4px;
+  }
+  .clip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: box-shadow .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: rgba(255,255,255,.6);
+  }
+  .clip:hover { box-shadow: 0 0 0 2px rgba(255,255,255,.3); }
+  .clip.vid { background: linear-gradient(135deg, #1a5276, #2980b9); }
+  .clip.aud { background: linear-gradient(135deg, #1e8449, #27ae60); }
+
+  /* Selection region */
+  .selection-region {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgba(233,69,96,.12);
+    border-left: 2px solid var(--accent);
+    border-right: 2px solid var(--accent);
+    z-index: 4;
+    pointer-events: none;
+    display: none;
+  }
+  .selection-region .label {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: var(--accent);
+    background: rgba(0,0,0,.7);
+    padding: 2px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+
+  /* Playhead */
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #fff;
+    z-index: 10;
+    cursor: ew-resize;
+    transition: left .05s linear;
+  }
+  .playhead .handle {
+    position: absolute;
+    top: -4px;
+    left: -7px;
+    width: 16px;
+    height: 12px;
+    background: #fff;
+    clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+    cursor: ew-resize;
+  }
+
+  /* Waveform overlay */
+  .waveform-canvas {
+    position: absolute;
+    left: 70px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 280px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(0,0,0,.85);
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 13px;
+    opacity: 0;
+    transition: all .3s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Mobile */
+  @media (max-width: 700px) {
+    .header .shortcuts-hint { display: none; }
+    .timeline-wrapper { height: 220px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">CUT & REMIX</div>
+  <div class="sep"></div>
+  <div class="shortcuts-hint">
+    <span><kbd>Space</kbd> Play/Pause</span>
+    <span><kbd>I</kbd> Set In</span>
+    <span><kbd>O</kbd> Set Out</span>
+    <span><kbd>Del</kbd> Cut Region</span>
+    <span><kbd>+</kbd><kbd>−</kbd> Zoom</span>
+  </div>
+</div>
+
+<div class="preview">
+  <div class="frame">
+    <span style="font-size:80px;opacity:.04">▶</span>
+    <div class="state-label" id="stateLabel"><span class="dot"></span>Stopped</div>
+  </div>
+</div>
+
+<div class="timeline-wrapper">
+  <div class="controls">
+    <button id="btnPlay" onclick="togglePlay()">▶ Play</button>
+    <button onclick="setInPoint()">[ Set In</button>
+    <button onclick="setOutPoint()">] Set Out</button>
+    <button onclick="clearSelection()">Clear</button>
+    <button onclick="zoom(1)">+ Zoom</button>
+    <button onclick="zoom(-1)">− Zoom</button>
+    <div class="inout-display">
+      <span class="in" id="inDisplay">In: --:--</span>
+      <span class="out" id="outDisplay">Out: --:--</span>
+    </div>
+    <div class="time" id="timeDisplay">00:00.000</div>
+  </div>
+
+  <div class="tracks-area" id="tracksArea">
+    <!-- Ruler -->
+    <div class="ruler" id="ruler"></div>
+
+    <!-- Playhead -->
+    <div class="playhead" id="playhead">
+      <div class="handle"></div>
+    </div>
+
+    <!-- Selection -->
+    <div class="selection-region" id="selection">
+      <div class="label" id="selectionLabel"></div>
+    </div>
+
+    <!-- Video track -->
+    <div class="track-row" style="height:50%">
+      <div class="track-label">V1</div>
+      <div class="clip-area">
+        <div class="clip vid" style="left:5%;width:25%">clip_01</div>
+        <div class="clip vid" style="left:33%;width:18%">clip_02</div>
+        <div class="clip vid" style="left:54%;width:30%">clip_03</div>
+      </div>
+    </div>
+
+    <!-- Audio track -->
+    <div class="track-row" style="height:50%">
+      <div class="track-label">A1</div>
+      <div class="clip-area">
+        <div class="clip aud" style="left:2%;width:60%">audio_mix</div>
+        <div class="clip aud" style="left:65%;width:20%">sfx</div>
+      </div>
+    </div>
+
+    <!-- Waveform canvas -->
+    <canvas class="waveform-canvas" id="waveCanvas"></canvas>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State ──
+  let playing = false;
+  let playheadPos = 0; // 0-1
+  let zoomLevel = 1;
+  let inPoint = null;
+  let outPoint = null;
+  let animId = null;
+  const playSpeed = 0.0003;
+
+  const playhead = document.getElementById('playhead');
+  const tracksArea = document.getElementById('tracksArea');
+  const selection = document.getElementById('selection');
+  const stateLabel = document.getElementById('stateLabel');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const inDisplay = document.getElementById('inDisplay');
+  const outDisplay = document.getElementById('outDisplay');
+  const toast = document.getElementById('toast');
+  const waveCanvas = document.getElementById('waveCanvas');
+  const ctx = waveCanvas.getContext('2d');
+
+  // ── Ruler ──
+  function buildRuler() {
+    const ruler = document.getElementById('ruler');
+    ruler.innerHTML = '';
+    const ticks = 20 * zoomLevel;
+    for (let i = 0; i <= ticks; i++) {
+      const span = document.createElement('span');
+      span.className = 'tick';
+      span.style.left = (i / ticks * 100) + '%';
+      const sec = Math.floor(i * 3 / zoomLevel);
+      span.textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+      ruler.appendChild(span);
+    }
+  }
+  buildRuler();
+
+  // ── Waveform ──
+  function drawWaveform() {
+    const w = waveCanvas.width = waveCanvas.offsetWidth;
+    const h = waveCanvas.height = waveCanvas.offsetHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    // Generate pseudo-random waveform data
+    const bars = Math.floor(w / 3);
+    for (let i = 0; i < bars; i++) {
+      const x = (i / bars) * w;
+      const seed = Math.sin(i * 0.7) * 0.5 + Math.sin(i * 1.3) * 0.3 + Math.sin(i * 0.1) * 0.2;
+      const amp = Math.abs(seed) * h * 0.35;
+
+      ctx.fillStyle = 'rgba(74,222,128,.15)';
+      ctx.fillRect(x, h / 2 - amp, 2, amp * 2);
+    }
+
+    // Draw cursor position
+    const cx = playheadPos * w;
+    ctx.strokeStyle = 'rgba(255,255,255,.1)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);
+    ctx.lineTo(cx, h);
+    ctx.stroke();
+  }
+
+  function resizeCanvas() {
+    drawWaveform();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // ── Playhead drag ──
+  let dragging = false;
+  playhead.addEventListener('mousedown', (e) => {
+    dragging = true;
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const rect = tracksArea.getBoundingClientRect();
+    playheadPos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    updatePlayhead();
+  });
+  document.addEventListener('mouseup', () => { dragging = false; });
+
+  // Touch support for playhead
+  playhead.addEventListener('touchstart', (e) => {
+    dragging = true;
+    e.preventDefault();
+  });
+  document.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
+    const touch = e.touches[0];
+    const rect = tracksArea.getBoundingClientRect();
+    playheadPos = Math.max(0, Math.min(1, (touch.clientX - rect.left) / rect.width));
+    updatePlayhead();
+  });
+  document.addEventListener('touchend', () => { dragging = false; });
+
+  // Click on tracks area to move playhead
+  tracksArea.addEventListener('click', (e) => {
+    if (e.target.closest('.playhead')) return;
+    const rect = tracksArea.getBoundingClientRect();
+    playheadPos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    updatePlayhead();
+  });
+
+  function updatePlayhead() {
+    playhead.style.left = `calc(70px + ${playheadPos} * (100% - 70px))`;
+    const totalSec = playheadPos * 180 / zoomLevel;
+    const m = Math.floor(totalSec / 60);
+    const s = Math.floor(totalSec % 60);
+    const ms = Math.floor((totalSec % 1) * 1000);
+    timeDisplay.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+    drawWaveform();
+    drawSelection();
+  }
+
+  // ── Playback ──
+  function togglePlay() {
+    playing = !playing;
+    const btn = document.getElementById('btnPlay');
+    btn.textContent = playing ? '⏸ Pause' : '▶ Play';
+    btn.classList.toggle('active', playing);
+    stateLabel.innerHTML = playing
+      ? '<span class="dot"></span>Playing'
+      : '<span class="dot"></span>Stopped';
+    stateLabel.classList.toggle('playing', playing);
+    if (playing) animate();
+    else cancelAnimationFrame(animId);
+  }
+
+  function animate() {
+    if (!playing) return;
+    playheadPos += playSpeed;
+    if (playheadPos >= 1) {
+      playheadPos = 0;
+    }
+    updatePlayhead();
+    animId = requestAnimationFrame(animate);
+  }
+
+  // ── In/Out Points ──
+  function setInPoint() {
+    inPoint = playheadPos;
+    inDisplay.textContent = `In: ${formatShort(inPoint)}`;
+    showToast(`In point set at ${formatShort(inPoint)}`);
+    drawSelection();
+  }
+
+  function setOutPoint() {
+    outPoint = playheadPos;
+    outDisplay.textContent = `Out: ${formatShort(outPoint)}`;
+    showToast(`Out point set at ${formatShort(outPoint)}`);
+    drawSelection();
+  }
+
+  function clearSelection() {
+    inPoint = null;
+    outPoint = null;
+    inDisplay.textContent = 'In: --:--';
+    outDisplay.textContent = 'Out: --:--';
+    selection.style.display = 'none';
+    showToast('Selection cleared');
+  }
+
+  function drawSelection() {
+    if (inPoint === null || outPoint === null) {
+      selection.style.display = 'none';
+      return;
+    }
+    const left = Math.min(inPoint, outPoint);
+    const right = Math.max(inPoint, outPoint);
+    selection.style.display = 'block';
+    selection.style.left = `calc(70px + ${left} * (100% - 70px))`;
+    selection.style.width = `calc(${right - left} * (100% - 70px))`;
+    const dur = Math.abs(outPoint - inPoint) * 180 / zoomLevel;
+    selectionLabel.textContent = `Selection: ${formatShort(left)} → ${formatShort(right)} (${dur.toFixed(1)}s)`;
+  }
+
+  function formatShort(p) {
+    const totalSec = p * 180 / zoomLevel;
+    const m = Math.floor(totalSec / 60);
+    const s = Math.floor(totalSec % 60);
+    return `${m}:${String(s).padStart(2,'0')}`;
+  }
+
+  // ── Zoom ──
+  function zoom(dir) {
+    zoomLevel = Math.max(0.5, Math.min(4, zoomLevel + dir * 0.5));
+    buildRuler();
+    showToast(`Zoom: ${Math.round(zoomLevel * 100)}%`);
+  }
+
+  // ── Keyboard Shortcuts ──
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    switch (e.code) {
+      case 'Space':
+        e.preventDefault();
+        togglePlay();
+        break;
+      case 'KeyI':
+        setInPoint();
+        break;
+      case 'KeyO':
+        setOutPoint();
+        break;
+      case 'Delete':
+      case 'Backspace':
+        if (inPoint !== null && outPoint !== null) {
+          showToast(`Region cut: ${formatShort(Math.min(inPoint,outPoint))} → ${formatShort(Math.max(inPoint,outPoint))}`);
+          clearSelection();
+        }
+        break;
+      case 'Equal':
+      case 'NumpadAdd':
+        zoom(1);
+        break;
+      case 'Minus':
+      case 'NumpadSubtract':
+        zoom(-1);
+        break;
+    }
+  });
+
+  // ── Toast ──
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // Init
+  updatePlayhead();
+</script>
+
+</body>
+</html>

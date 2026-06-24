@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 2 - Bookmark Organizer Visual | Collection Miner</title>
+<style>
+  /* ===== Reset & Base ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0f1a14;
+    --bg-secondary: #162318;
+    --bg-card: #1a2e21;
+    --bg-card-hover: #223a2a;
+    --bg-surface: #1e3427;
+    --text-primary: #e8e6e1;
+    --text-secondary: #9ba89e;
+    --text-muted: #6b7d6f;
+    --accent-gold: #d6a24a;
+    --accent-gold-dim: rgba(214, 162, 74, 0.15);
+    --accent-green: #5cb87a;
+    --accent-green-dim: rgba(92, 184, 122, 0.12);
+    --accent-red: #e05555;
+    --accent-red-dim: rgba(224, 85, 85, 0.12);
+    --accent-blue: #5a9fd4;
+    --accent-blue-dim: rgba(90, 159, 212, 0.12);
+    --accent-purple: #a78bfa;
+    --accent-purple-dim: rgba(167, 139, 250, 0.12);
+    --accent-orange: #f0a050;
+    --accent-orange-dim: rgba(240, 160, 80, 0.12);
+    --accent-cyan: #5ac8d4;
+    --accent-cyan-dim: rgba(90, 200, 212, 0.12);
+    --border: rgba(255, 255, 255, 0.06);
+    --border-active: rgba(214, 162, 74, 0.3);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.5);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'Fira Code', 'Cascadia Code', monospace;
+    --transition: 0.2s ease;
+    --highlight-bg: rgba(214, 162, 74, 0.25);
+    --highlight-text: #ffd98e;
+  }
+
+  html { font-size: 16px; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== Layout ===== */
+  .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+  .top-bar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; align-items: center; gap: 16px;
+    backdrop-filter: blur(12px);
+  }
+
+  .logo { font-size: 18px; font-weight: 700; color: var(--accent-gold); white-space: nowrap; letter-spacing: -0.02em; }
+  .logo span { opacity: 0.5; font-weight: 400; }
+  .spacer { flex: 1; }
+
+  /* Search */
+  .search-box {
+    position: relative; max-width: 360px; width: 100%;
+  }
+  .search-box input {
+    width: 100%; padding: 9px 12px 9px 36px;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text-primary);
+    font-size: 13px; font-family: var(--font-sans);
+    outline: none; transition: border-color var(--transition);
+  }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-box input:focus { border-color: var(--border-active); }
+  .search-box .search-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); font-size: 14px; pointer-events: none;
+  }
+  .search-box .search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 14px; display: none; padding: 4px;
+  }
+  .search-box .search-clear.visible { display: block; }
+  .search-box .search-clear:hover { color: var(--text-primary); }
+  .search-box kbd {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font-family: var(--font-sans); font-size: 10px;
+    color: var(--text-muted); background: rgba(255,255,255,0.06);
+    padding: 2px 6px; border-radius: 3px; border: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  .stat-chip {
+    font-size: 12px; color: var(--text-muted); background: var(--bg-surface);
+    padding: 6px 12px; border-radius: 100px; white-space: nowrap;
+  }
+  .stat-chip strong { color: var(--text-secondary); font-weight: 600; }
+
+  /* ===== Content ===== */
+  .content { flex: 1; padding: 24px; max-width: 1400px; margin: 0 auto; width: 100%; }
+
+  .content-layout { display: flex; gap: 24px; }
+
+  /* ===== Sidebar: Folder Tree ===== */
+  .sidebar { width: 260px; flex-shrink: 0; }
+
+  .sidebar-section {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px;
+  }
+  .sidebar-title {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sidebar-title .count-badge {
+    font-size: 10px; background: var(--accent-gold-dim); color: var(--accent-gold);
+    padding: 2px 7px; border-radius: 100px; font-weight: 600;
+  }
+
+  /* Tree structure */
+  .folder-tree { list-style: none; }
+  .folder-tree ul { list-style: none; padding-left: 16px; }
+
+  .tree-node {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 10px; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 13px; color: var(--text-secondary);
+    transition: all var(--transition); user-select: none;
+    position: relative;
+  }
+  .tree-node:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+  .tree-node.active { background: var(--accent-gold-dim); color: var(--accent-gold); }
+
+  .tree-toggle {
+    width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--text-muted); border-radius: 3px;
+    transition: transform var(--transition), background var(--transition);
+    flex-shrink: 0;
+  }
+  .tree-toggle:hover { background: rgba(255,255,255,0.06); }
+  .tree-toggle.expanded { transform: rotate(90deg); }
+  .tree-toggle.leaf { visibility: hidden; }
+
+  .tree-icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+  .tree-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tree-count {
+    font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums;
+    margin-left: auto; flex-shrink: 0;
+  }
+
+  .tree-children { overflow: hidden; transition: max-height 0.25s ease; }
+  .tree-children.collapsed { max-height: 0 !important; }
+
+  /* Color indicators */
+  .color-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* ===== Stats Cards ===== */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px;
+    transition: border-color var(--transition);
+  }
+  .stat-card:hover { border-color: var(--border-active); }
+  .stat-card .stat-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-muted); margin-bottom: 4px;
+  }
+  .stat-card .stat-value {
+    font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--text-primary); font-variant-numeric: tabular-nums;
+  }
+  .stat-card .stat-sub {
+    font-size: 12px; color: var(--text-muted); margin-top: 2px;
+  }
+  .stat-card .stat-sub .up { color: var(--accent-green); }
+  .stat-card .stat-sub .down { color: var(--accent-red); }
+
+  /* ===== Main Area ===== */
+  .main-area { flex: 1; min-width: 0; }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .section-header h2 {
+    font-size: 16px; font-weight: 600; color: var(--text-primary);
+  }
+  .section-header .section-meta {
+    font-size: 12px; color: var(--text-muted);
+  }
+
+  /* ===== Bookmark Cards with Visual Enhancements ===== */
+  .bookmark-grid {
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+
+  .bookmark-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 18px;
+    cursor: pointer; transition: all var(--transition);
+    position: relative; overflow: hidden;
+  }
+  .bookmark-card:hover {
+    background: var(--bg-card-hover); border-color: var(--border-active);
+    box-shadow: var(--shadow-md); transform: translateY(-1px);
+  }
+
+  /* Category color stripe */
+  .bookmark-card .cat-stripe {
+    position: absolute; top: 0; left: 0; width: 100%; height: 3px;
+    opacity: 0.7; transition: opacity var(--transition);
+  }
+  .bookmark-card:hover .cat-stripe { opacity: 1; }
+
+  .cat-dev { background: var(--accent-blue); }
+  .cat-design { background: var(--accent-purple); }
+  .cat-video { background: var(--accent-red); }
+  .cat-articles { background: var(--accent-green); }
+  .cat-tools { background: var(--accent-orange); }
+  .cat-fav { background: var(--accent-gold); }
+
+  .card-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+
+  .card-favicon {
+    width: 36px; height: 36px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; flex-shrink: 0;
+    position: relative; overflow: hidden;
+  }
+  .card-favicon img {
+    width: 20px; height: 20px; object-fit: contain;
+  }
+  .card-favicon .favicon-letter {
+    font-size: 16px; font-weight: 600;
+  }
+
+  /* Color-coded favicon backgrounds */
+  .favicon-dev { background: var(--accent-blue-dim); color: var(--accent-blue); }
+  .favicon-design { background: var(--accent-purple-dim); color: var(--accent-purple); }
+  .favicon-video { background: var(--accent-red-dim); color: var(--accent-red); }
+  .favicon-articles { background: var(--accent-green-dim); color: var(--accent-green); }
+  .favicon-tools { background: var(--accent-orange-dim); color: var(--accent-orange); }
+  .favicon-fav { background: var(--accent-gold-dim); color: var(--accent-gold); }
+
+  .card-info { flex: 1; min-width: 0; }
+  .card-title {
+    font-size: 14px; font-weight: 600; color: var(--text-primary);
+    line-height: 1.4; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-title mark {
+    background: var(--highlight-bg); color: var(--highlight-text);
+    border-radius: 2px; padding: 0 2px;
+  }
+  .card-url {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-url mark {
+    background: var(--highlight-bg); color: var(--highlight-text);
+    border-radius: 2px; padding: 0 2px;
+  }
+
+  .card-desc {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+    margin-bottom: 12px; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-desc mark {
+    background: var(--highlight-bg); color: var(--highlight-text);
+    border-radius: 2px; padding: 0 2px;
+  }
+
+  /* Reading Progress */
+  .progress-bar {
+    height: 4px; background: rgba(255,255,255,0.06);
+    border-radius: 2px; margin-bottom: 12px; overflow: hidden;
+  }
+  .progress-bar .progress-fill {
+    height: 100%; border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+  .progress-high { background: var(--accent-green); }
+  .progress-mid { background: var(--accent-gold); }
+  .progress-low { background: var(--accent-red); }
+
+  .progress-label {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 4px;
+  }
+  .progress-label span {
+    font-size: 11px; color: var(--text-muted);
+  }
+  .progress-label .pct {
+    font-variant-numeric: tabular-nums; font-weight: 500;
+  }
+
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; padding: 3px 8px; border-radius: 100px;
+    font-weight: 500; letter-spacing: 0.02em;
+  }
+  .tag-rarity-legendary { background: rgba(214, 162, 74, 0.15); color: #d6a24a; }
+  .tag-rarity-rare { background: rgba(90, 159, 212, 0.15); color: #5a9fd4; }
+  .tag-rarity-common { background: rgba(155, 168, 158, 0.12); color: #9ba89e; }
+  .tag-rarity-cursed { background: rgba(224, 85, 85, 0.15); color: #e05555; }
+  .tag-category { background: rgba(255,255,255,0.04); color: var(--text-muted); }
+  .tag-new { background: var(--accent-green-dim); color: var(--accent-green); }
+
+  .card-meta {
+    font-size: 11px; color: var(--text-muted); white-space: nowrap;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  /* ===== Insights Panel ===== */
+  .insights-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    margin-bottom: 24px;
+  }
+  .insight-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 18px;
+  }
+  .insight-card h3 {
+    font-size: 13px; font-weight: 600; color: var(--text-primary);
+    margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+  }
+  .insight-card h3 .icon { font-size: 16px; }
+
+  /* Category Distribution Bars */
+  .dist-bar-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .dist-bar-row:last-child { margin-bottom: 0; }
+  .dist-label {
+    font-size: 12px; color: var(--text-secondary); width: 80px;
+    flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dist-bar {
+    flex: 1; height: 8px; background: rgba(255,255,255,0.04);
+    border-radius: 4px; overflow: hidden;
+  }
+  .dist-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+  .dist-count {
+    font-size: 11px; color: var(--text-muted); width: 30px;
+    text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+
+  /* Recently added list */
+  .recent-list { list-style: none; }
+  .recent-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .recent-item:last-child { border-bottom: none; }
+  .recent-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+  }
+  .recent-info { flex: 1; min-width: 0; }
+  .recent-title {
+    font-size: 12px; font-weight: 500; color: var(--text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .recent-url {
+    font-size: 11px; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .recent-time { font-size: 11px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+
+  /* ===== Scrollbar ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 1100px) {
+    .insights-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .top-bar { padding: 10px 16px; gap: 10px; }
+    .content { padding: 16px; }
+    .stat-chip { display: none; }
+  }
+  @media (max-width: 600px) {
+    .bookmark-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .top-bar .logo span { display: none; }
+    .search-box { max-width: 100%; }
+    .search-box kbd { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="logo">CollectMiner <span>/ Visual</span></div>
+    <div class="spacer"></div>
+    <div class="search-box">
+      <span class="search-icon">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><line x1="10" y1="10" x2="13" y2="13"/></svg>
+      </span>
+      <input type="text" id="searchInput" placeholder="Search bookmarks..." autocomplete="off" />
+      <button class="search-clear" id="searchClear">&times;</button>
+      <kbd>/</kbd>
+    </div>
+    <div class="stat-chip"><strong id="totalCount">247</strong> bookmarks</div>
+  </header>
+
+  <!-- Content -->
+  <main class="content">
+    <div class="content-layout">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-title">Folder Tree <span class="count-badge">12 folders</span></div>
+          <ul class="folder-tree" id="folderTree">
+            <!-- Built by JS -->
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Main Area -->
+      <div class="main-area">
+        <!-- Stats Row -->
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card">
+            <div class="stat-label">Total Bookmarks</div>
+            <div class="stat-value">247</div>
+            <div class="stat-sub"><span class="up">+12</span> this week</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Categories</div>
+            <div class="stat-value">6</div>
+            <div class="stat-sub">across 12 folders</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Progress</div>
+            <div class="stat-value">38<span style="font-size:16px;font-weight:400;color:var(--text-muted)">%</span></div>
+            <div class="stat-sub">reading completion</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Stale Items</div>
+            <div class="stat-value" style="color:var(--accent-red)">23</div>
+            <div class="stat-sub"><span class="down">unvisited 90d+</span></div>
+          </div>
+        </div>
+
+        <!-- Insights Panels -->
+        <div class="insights-grid">
+          <div class="insight-card">
+            <h3><span class="icon">&#9632;</span> Category Distribution</h3>
+            <div id="distBars"></div>
+          </div>
+          <div class="insight-card">
+            <h3><span class="icon">&#9202;</span> Recently Added</h3>
+            <ul class="recent-list" id="recentList"></ul>
+          </div>
+        </div>
+
+        <!-- Bookmark Grid -->
+        <div class="section-header">
+          <h2 id="gridTitle">All Bookmarks</h2>
+          <span class="section-meta" id="gridMeta">Showing 16 of 247</span>
+        </div>
+        <div class="bookmark-grid" id="bookmarkGrid"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ===== Data =====
+  const categories = {
+    dev:      { label: 'Development', icon: '</>', color: 'var(--accent-blue)',   cssClass: 'dev' },
+    design:   { label: 'Design',      icon: '*',   color: 'var(--accent-purple)', cssClass: 'design' },
+    video:    { label: 'Video',        icon: '>',   color: 'var(--accent-red)',    cssClass: 'video' },
+    articles: { label: 'Articles',     icon: '~',   color: 'var(--accent-green)',  cssClass: 'articles' },
+    tools:    { label: 'Tools',        icon: '#',   color: 'var(--accent-orange)', cssClass: 'tools' },
+    fav:      { label: 'Favorites',    icon: '@',   color: 'var(--accent-gold)',   cssClass: 'fav' },
+  };
+
+  const folderTree = [
+    { label: 'All Bookmarks', count: 247, icon: '*', color: null, children: [
+      { label: 'Development', count: 68, icon: '</>', color: 'var(--accent-blue)', children: [
+        { label: 'Frontend', count: 32, icon: '-', color: null },
+        { label: 'Backend', count: 18, icon: '-', color: null },
+        { label: 'DevOps', count: 12, icon: '-', color: null },
+        { label: 'Languages', count: 6, icon: '-', color: null },
+      ]},
+      { label: 'Design', count: 42, icon: '*', color: 'var(--accent-purple)', children: [
+        { label: 'UI/UX', count: 24, icon: '-', color: null },
+        { label: 'Typography', count: 10, icon: '-', color: null },
+        { label: 'Inspiration', count: 8, icon: '-', color: null },
+      ]},
+      { label: 'Video', count: 31, icon: '>', color: 'var(--accent-red)', children: [
+        { label: 'Tutorials', count: 18, icon: '-', color: null },
+        { label: 'Entertainment', count: 13, icon: '-', color: null },
+      ]},
+      { label: 'Articles', count: 55, icon: '~', color: 'var(--accent-green)', children: [
+        { label: 'Tech Blog', count: 30, icon: '-', color: null },
+        { label: 'News', count: 25, icon: '-', color: null },
+      ]},
+      { label: 'Tools', count: 28, icon: '#', color: 'var(--accent-orange)', children: [] },
+      { label: 'Favorites', count: 23, icon: '@', color: 'var(--accent-gold)', children: [] },
+    ]}
+  ];
+
+  const bookmarks = [
+    { title: 'MDN Web Docs', url: 'developer.mozilla.org', desc: 'Comprehensive resource for web standards documentation and tutorials.', cat: 'dev', subcat: 'Frontend', rarity: 'legendary', date: '2d ago', progress: 82 },
+    { title: 'Tailwind CSS - Utility-First CSS Framework', url: 'tailwindcss.com', desc: 'A utility-first CSS framework for rapidly building custom user interfaces.', cat: 'dev', subcat: 'Frontend', rarity: 'rare', date: '5d ago', progress: 65 },
+    { title: 'Figma Community', url: 'figma.com/community', desc: 'Discover and share plugins, files, templates from the Figma community.', cat: 'design', subcat: 'UI/UX', rarity: 'rare', date: '1w ago', progress: 44 },
+    { title: 'YouTube - Fireship', url: 'youtube.com/@fireship', desc: 'Short, fast-paced programming tutorials and tech news in 100 seconds.', cat: 'video', subcat: 'Tutorials', rarity: 'common', date: '3d ago', progress: 91 },
+    { title: 'Rust Programming Language', url: 'rust-lang.org', desc: 'A language empowering everyone to build reliable and efficient software.', cat: 'dev', subcat: 'Languages', rarity: 'legendary', date: '1w ago', progress: 28 },
+    { title: 'Notion - Your Connected Workspace', url: 'notion.so', desc: 'One workspace for wiki, docs, and projects. Your team-connected workspace.', cat: 'tools', subcat: 'Tools', rarity: 'common', date: '4d ago', progress: 73 },
+    { title: 'Dribbble - Design Inspiration', url: 'dribbble.com', desc: 'Discover the worlds top designers and creatives. Find design inspiration.', cat: 'design', subcat: 'Inspiration', rarity: 'common', date: '2w ago', progress: 15 },
+    { title: 'Hacker News', url: 'news.ycombinator.com', desc: 'Social news website focusing on computer science and entrepreneurship.', cat: 'articles', subcat: 'News', rarity: 'common', date: '1d ago', progress: 56 },
+    { title: 'CSS-Tricks', url: 'css-tricks.com', desc: 'Daily articles about CSS, HTML, JavaScript, and all things related to web design.', cat: 'dev', subcat: 'Frontend', rarity: 'common', date: '1w ago', progress: 40 },
+    { title: 'Dark Pattern Recognition', url: 'darkpatterns.org', desc: 'A pattern library of dark design patterns that deceive users.', cat: 'design', subcat: 'UI/UX', rarity: 'cursed', date: '3w ago', progress: 8 },
+    { title: 'GitHub - Trending', url: 'github.com/trending', desc: 'See what the GitHub community is most excited about today.', cat: 'dev', subcat: 'Frontend', rarity: 'rare', date: '6d ago', progress: 70 },
+    { title: 'Excalidraw - Virtual Whiteboard', url: 'excalidraw.com', desc: 'Virtual whiteboard for sketching hand-drawn like diagrams.', cat: 'tools', subcat: 'Tools', rarity: 'rare', date: '2d ago', progress: 52 },
+    { title: 'Vite - Next Generation Frontend Tooling', url: 'vitejs.dev', desc: 'A development environment that can finally catch up with you.', cat: 'dev', subcat: 'Frontend', rarity: 'common', date: '1w ago', progress: 33 },
+    { title: 'Smashing Magazine', url: 'smashingmagazine.com', desc: 'Magazine for professional Web designers and developers.', cat: 'articles', subcat: 'Tech Blog', rarity: 'common', date: '2w ago', progress: 20 },
+    { title: 'Observable - Data Visualization', url: 'observablehq.com', desc: 'The magical notebook for exploring data with JavaScript.', cat: 'dev', subcat: 'Frontend', rarity: 'rare', date: '4d ago', progress: 61 },
+    { title: 'Archived Meme Collection', url: 'memearchive.net', desc: 'Blessed memes from the golden age. May cause temporary happiness.', cat: 'video', subcat: 'Entertainment', rarity: 'cursed', date: '2mo ago', progress: 5 },
+  ];
+
+  // ===== Folder Tree =====
+  const treeEl = document.getElementById('folderTree');
+  let activeNode = null;
+
+  function buildTree(nodes, container) {
+    nodes.forEach(node => {
+      const li = document.createElement('li');
+      const hasChildren = node.children && node.children.length > 0;
+
+      const div = document.createElement('div');
+      div.className = 'tree-node' + (node.label === 'All Bookmarks' ? ' active' : '');
+      div.innerHTML = `
+        <span class="tree-toggle ${hasChildren ? 'expanded' : 'leaf'}">&#9656;</span>
+        ${node.color ? `<span class="color-dot" style="background:${node.color}"></span>` : `<span class="tree-icon">${node.icon}</span>`}
+        <span class="tree-label">${node.label}</span>
+        <span class="tree-count">${node.count}</span>
+      `;
+
+      if (node.label === 'All Bookmarks') activeNode = div;
+
+      div.addEventListener('click', () => {
+        if (activeNode) activeNode.classList.remove('active');
+        div.classList.add('active');
+        activeNode = div;
+        filterByFolder(node.label);
+      });
+
+      // Toggle children
+      if (hasChildren) {
+        const toggle = div.querySelector('.tree-toggle');
+        const childUl = document.createElement('ul');
+        childUl.className = 'tree-children';
+        buildTree(node.children, childUl);
+
+        toggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggle.classList.toggle('expanded');
+          childUl.classList.toggle('collapsed');
+        });
+
+        li.appendChild(div);
+        li.appendChild(childUl);
+      } else {
+        li.appendChild(div);
+      }
+
+      container.appendChild(li);
+    });
+  }
+
+  buildTree(folderTree, treeEl);
+
+  // ===== Category Distribution =====
+  const distEl = document.getElementById('distBars');
+  const catCounts = {};
+  bookmarks.forEach(b => { catCounts[b.cat] = (catCounts[b.cat] || 0) + 1; });
+  const maxCount = Math.max(...Object.values(catCounts));
+
+  Object.entries(categories).forEach(([key, cat]) => {
+    const count = catCounts[key] || 0;
+    const pct = (count / maxCount) * 100;
+    const row = document.createElement('div');
+    row.className = 'dist-bar-row';
+    row.innerHTML = `
+      <span class="dist-label">${cat.label}</span>
+      <div class="dist-bar"><div class="dist-bar-fill" style="width:${pct}%;background:${cat.color}"></div></div>
+      <span class="dist-count">${count}</span>
+    `;
+    distEl.appendChild(row);
+  });
+
+  // ===== Recent List =====
+  const recentEl = document.getElementById('recentList');
+  const recentItems = [...bookmarks].sort((a, b) => {
+    const order = { 'd': 0, 'w': 1, 'mo': 2 };
+    const parse = s => { const n = parseInt(s); const u = s.replace(/\d+/,''); return n * (order[u] || 0); };
+    return parse(a.date) - parse(b.date);
+  }).slice(0, 5);
+
+  recentItems.forEach(b => {
+    const cat = categories[b.cat];
+    const li = document.createElement('li');
+    li.className = 'recent-item';
+    li.innerHTML = `
+      <span class="recent-dot" style="background:${cat.color}"></span>
+      <div class="recent-info">
+        <div class="recent-title">${b.title}</div>
+        <div class="recent-url">${b.url}</div>
+      </div>
+      <span class="recent-time">${b.date}</span>
+    `;
+    recentEl.appendChild(li);
+  });
+
+  // ===== Render Bookmark Cards =====
+  const grid = document.getElementById('bookmarkGrid');
+  const gridTitle = document.getElementById('gridTitle');
+  const gridMeta = document.getElementById('gridMeta');
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  const totalCountEl = document.getElementById('totalCount');
+
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function highlightText(text, query) {
+    if (!query) return text;
+    const regex = new RegExp(`(${escapeRegex(query)})`, 'gi');
+    return text.replace(regex, '<mark>$1</mark>');
+  }
+
+  function getProgressClass(val) {
+    if (val >= 60) return 'progress-high';
+    if (val >= 30) return 'progress-mid';
+    return 'progress-low';
+  }
+
+  function renderCards(items, query) {
+    grid.innerHTML = items.map(b => {
+      const cat = categories[b.cat];
+      return `
+      <div class="bookmark-card" tabindex="0">
+        <div class="cat-stripe cat-${cat.cssClass}"></div>
+        <div class="card-header">
+          <div class="card-favicon favicon-${cat.cssClass}">
+            <span class="favicon-letter">${b.title[0]}</span>
+          </div>
+          <div class="card-info">
+            <div class="card-title">${highlightText(b.title, query)}</div>
+            <div class="card-url">${highlightText(b.url, query)}</div>
+          </div>
+        </div>
+        <div class="card-desc">${highlightText(b.desc, query)}</div>
+        <div class="progress-label">
+          <span>Reading progress</span>
+          <span class="pct">${b.progress}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${getProgressClass(b.progress)}" style="width:${b.progress}%"></div>
+        </div>
+        <div class="card-footer">
+          <div class="card-tags">
+            <span class="tag tag-rarity-${b.rarity}">${b.rarity}</span>
+            <span class="tag tag-category">${cat.label}</span>
+            ${b.progress < 10 ? '<span class="tag tag-new">unread</span>' : ''}
+          </div>
+          <div class="card-meta">${b.date}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    gridMeta.textContent = `Showing ${items.length} of ${bookmarks.length}`;
+  }
+
+  renderCards(bookmarks, '');
+
+  // ===== Folder Filter =====
+  function filterByFolder(label) {
+    let filtered;
+    if (label === 'All Bookmarks') {
+      filtered = bookmarks;
+      gridTitle.textContent = 'All Bookmarks';
+    } else {
+      const catKey = Object.entries(categories).find(([, v]) => v.label === label);
+      if (catKey) {
+        filtered = bookmarks.filter(b => b.cat === catKey[0]);
+      } else {
+        // Sub-folder match
+        filtered = bookmarks.filter(b => b.subcat === label);
+      }
+      gridTitle.textContent = label;
+    }
+    const query = searchInput.value.trim();
+    if (query) {
+      const lower = query.toLowerCase();
+      filtered = filtered.filter(b =>
+        b.title.toLowerCase().includes(lower) ||
+        b.url.toLowerCase().includes(lower) ||
+        b.desc.toLowerCase().includes(lower)
+      );
+    }
+    renderCards(filtered, query);
+  }
+
+  // ===== Search =====
+  let searchTimeout;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimeout);
+    const query = searchInput.value.trim();
+    searchClear.classList.toggle('visible', query.length > 0);
+
+    // Hide kbd shortcut hint when typing
+    const kbd = searchInput.parentElement.querySelector('kbd');
+    if (kbd) kbd.style.display = query.length > 0 ? 'none' : '';
+
+    searchTimeout = setTimeout(() => {
+      const lower = query.toLowerCase();
+      let filtered = bookmarks;
+      if (activeNode) {
+        const label = activeNode.querySelector('.tree-label').textContent;
+        if (label !== 'All Bookmarks') {
+          const catKey = Object.entries(categories).find(([, v]) => v.label === label);
+          if (catKey) {
+            filtered = bookmarks.filter(b => b.cat === catKey[0]);
+          } else {
+            filtered = bookmarks.filter(b => b.subcat === label);
+          }
+        }
+      }
+      if (query) {
+        filtered = filtered.filter(b =>
+          b.title.toLowerCase().includes(lower) ||
+          b.url.toLowerCase().includes(lower) ||
+          b.desc.toLowerCase().includes(lower)
+        );
+      }
+      totalCountEl.textContent = filtered.length;
+      renderCards(filtered, query);
+    }, 150);
+  });
+
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    const kbd = searchInput.parentElement.querySelector('kbd');
+    if (kbd) kbd.style.display = '';
+    totalCountEl.textContent = bookmarks.length;
+    renderCards(bookmarks, '');
+    searchInput.focus();
+  });
+
+  // Keyboard shortcut: / to focus search
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+    if (e.key === 'Escape' && document.activeElement === searchInput) {
+      searchInput.blur();
+      if (searchInput.value) {
+        searchInput.value = '';
+        searchClear.classList.remove('visible');
+        const kbd = searchInput.parentElement.querySelector('kbd');
+        if (kbd) kbd.style.display = '';
+        totalCountEl.textContent = bookmarks.length;
+        renderCards(bookmarks, '');
+      }
+    }
+  });
+</script>
+</body>
+</html>

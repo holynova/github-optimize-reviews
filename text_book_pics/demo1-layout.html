@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 1 - 布局改进：课本插图转换工具</title>
+<style>
+  /* ===== Design Tokens (基于原有设计系统增强) ===== */
+  :root {
+    --ivory: #FAF9F5;
+    --paper: #FFFFFF;
+    --slate: #141413;
+    --clay: #D97757;
+    --clay-d: #B85C3E;
+    --oat: #E3DACC;
+    --olive: #788C5D;
+    --g100: #F0EEE6;
+    --g200: #E6E3DA;
+    --g300: #D1CFC5;
+    --g500: #87867F;
+    --g700: #3D3D3A;
+    --success: #5E9B6B;
+    --info: #5B8DB8;
+    --serif: ui-serif, Georgia, "Times New Roman", Times, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow-hover: 0 10px 30px rgba(20, 20, 19, 0.10);
+    --shadow-card: 0 2px 12px rgba(20, 20, 19, 0.06);
+  }
+
+  /* ===== Reset ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--ivory);
+    color: var(--g700);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--clay); text-decoration: none; }
+  img { max-width: 100%; display: block; }
+
+  /* ===== Header / Masthead ===== */
+  .masthead {
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--g200);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .masthead-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+  .masthead-logo {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--slate);
+    letter-spacing: -0.02em;
+  }
+  .masthead-logo em { font-style: italic; color: var(--clay); }
+
+  /* ===== Search Bar ===== */
+  .search-bar {
+    flex: 1;
+    max-width: 420px;
+    margin: 0 32px;
+    position: relative;
+  }
+  .search-bar input {
+    width: 100%;
+    height: 40px;
+    border: 1.5px solid var(--g300);
+    border-radius: 999px;
+    padding: 0 16px 0 40px;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--slate);
+    background: var(--g100);
+    outline: none;
+    transition: border-color 150ms, background 150ms;
+  }
+  .search-bar input:focus {
+    border-color: var(--clay);
+    background: var(--paper);
+  }
+  .search-bar input::placeholder { color: var(--g500); }
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--g500);
+    pointer-events: none;
+  }
+
+  /* ===== View Toggle ===== */
+  .view-toggle {
+    display: flex;
+    gap: 4px;
+    background: var(--g100);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+  .view-toggle button {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--g500);
+    cursor: pointer;
+    transition: all 150ms;
+  }
+  .view-toggle button.active {
+    background: var(--paper);
+    color: var(--slate);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .view-toggle button:hover:not(.active) { color: var(--g700); }
+
+  /* ===== Hero / Stats Section ===== */
+  .hero {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 32px 32px;
+  }
+  .hero-headline {
+    font-family: var(--serif);
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 500;
+    color: var(--slate);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  .hero-headline em { font-style: italic; color: var(--clay); }
+  .hero-desc {
+    font-size: 15px;
+    color: var(--g500);
+    max-width: 580px;
+    margin-bottom: 32px;
+  }
+  .stats-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    background: var(--paper);
+    border: 1.5px solid var(--g200);
+    border-radius: var(--radius);
+    padding: 20px 28px;
+    min-width: 160px;
+    transition: border-color 150ms;
+  }
+  .stat-card:hover { border-color: var(--clay); }
+  .stat-number {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--clay);
+    letter-spacing: -0.03em;
+  }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--g500);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 4px;
+  }
+
+  /* ===== Filter Toolbar ===== */
+  .toolbar {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1.5px solid var(--g200);
+  }
+  .toolbar-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--g500);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-right: 4px;
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid var(--g300);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 13px;
+    color: var(--g700);
+    cursor: pointer;
+    transition: all 150ms;
+    user-select: none;
+  }
+  .tag:hover { border-color: var(--clay); color: var(--clay); }
+  .tag.active {
+    background: var(--clay);
+    border-color: var(--clay);
+    color: var(--paper);
+  }
+  .tag-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-left: 6px;
+    opacity: 0.7;
+  }
+  .toolbar-spacer { flex: 1; }
+  .sort-select {
+    border: 1.5px solid var(--g300);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--g700);
+    background: var(--paper);
+    cursor: pointer;
+    outline: none;
+  }
+  .sort-select:focus { border-color: var(--clay); }
+
+  /* ===== Gallery Grid ===== */
+  .gallery-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 32px 80px;
+  }
+  .gallery-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .gallery-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--g500);
+    letter-spacing: 0.05em;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .gallery-grid.list-view {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* ===== Comparison Card ===== */
+  .comp-card {
+    background: var(--paper);
+    border: 1.5px solid var(--g200);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+    cursor: pointer;
+  }
+  .comp-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--slate);
+  }
+  .comp-card-images {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 180px;
+    position: relative;
+  }
+  .comp-card-img {
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+  }
+  .comp-card-divider {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 100%;
+    background: var(--paper);
+    z-index: 2;
+  }
+  .comp-card-divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 28px;
+    height: 28px;
+    background: var(--paper);
+    border: 1.5px solid var(--g300);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .comp-card-labels {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 8px;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .comp-card-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.9);
+    color: var(--g500);
+  }
+  .comp-card-body {
+    padding: 14px 16px;
+    border-top: 1.5px solid var(--g200);
+  }
+  .comp-card-title {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--slate);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .comp-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .comp-card-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--g100);
+    color: var(--g500);
+  }
+  .comp-card-file {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--g500);
+    margin-left: auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+
+  /* List view card variant */
+  .list-view .comp-card {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+  }
+  .list-view .comp-card-images { height: 140px; }
+  .list-view .comp-card-body {
+    border-top: none;
+    border-left: 1.5px solid var(--g200);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 16px 24px;
+  }
+  .list-view .comp-card-title { font-size: 18px; }
+
+  /* ===== Placeholder images (SVG patterns) ===== */
+  .placeholder-img {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ph-origin {
+    background: linear-gradient(135deg, #E8D5B7 0%, #F0E4D0 50%, #D4C4A8 100%);
+  }
+  .ph-converted {
+    background: linear-gradient(135deg, #C8D8E8 0%, #D8E4F0 50%, #B8CCE0 100%);
+  }
+  .ph-origin svg, .ph-converted svg { opacity: 0.4; }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 880px) {
+    .search-bar { max-width: 280px; margin: 0 16px; }
+    .hero { padding: 32px 20px 24px; }
+    .stats-row { gap: 12px; }
+    .stat-card { padding: 14px 18px; min-width: 120px; }
+    .stat-number { font-size: 24px; }
+    .toolbar { padding: 16px 20px; }
+    .gallery-wrap { padding: 16px 20px 60px; }
+  }
+  @media (max-width: 640px) {
+    .masthead-inner { height: 56px; }
+    .masthead-logo { font-size: 16px; }
+    .search-bar { display: none; }
+    .view-toggle { display: none; }
+    .hero-headline { font-size: 24px; }
+    .stats-row { gap: 8px; }
+    .stat-card { flex: 1; min-width: 0; padding: 12px 14px; }
+    .stat-number { font-size: 20px; }
+    .gallery-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .comp-card-images { height: 200px; }
+    .comp-card-images { grid-template-columns: 1fr 1fr; }
+    .list-view .comp-card { grid-template-columns: 1fr; }
+    .list-view .comp-card-body { border-left: none; border-top: 1.5px solid var(--g200); }
+    .toolbar { gap: 8px; }
+    .toolbar-label { display: none; }
+    .tag { padding: 4px 10px; font-size: 12px; }
+  }
+
+  /* ===== Mobile Search (inline) ===== */
+  .mobile-search {
+    display: none;
+    padding: 12px 20px;
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--g200);
+  }
+  .mobile-search input {
+    width: 100%;
+    height: 38px;
+    border: 1.5px solid var(--g300);
+    border-radius: 999px;
+    padding: 0 14px;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--slate);
+    background: var(--g100);
+    outline: none;
+  }
+  @media (max-width: 640px) {
+    .mobile-search { display: block; }
+  }
+
+  /* ===== Sidebar Nav (Desktop) ===== */
+  .main-layout {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 32px 80px;
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 32px;
+  }
+  .sidebar {
+    position: sticky;
+    top: 88px;
+    align-self: start;
+  }
+  .sidebar-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--g500);
+    margin-bottom: 12px;
+  }
+  .sidebar-nav {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sidebar-nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--g700);
+    transition: all 120ms;
+  }
+  .sidebar-nav a:hover { background: var(--g100); color: var(--clay); }
+  .sidebar-nav a.active { background: var(--clay); color: var(--paper); }
+  .sidebar-nav .nav-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 880px) {
+    .main-layout {
+      grid-template-columns: 1fr;
+      padding: 16px 20px 60px;
+    }
+    .sidebar {
+      position: static;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .sidebar-title { display: none; }
+    .sidebar-nav { flex-direction: row; }
+    .sidebar-nav a { white-space: nowrap; font-size: 12px; padding: 5px 10px; }
+  }
+
+  /* ===== Utility ===== */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    border: 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Sticky Header ===== -->
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="masthead-logo">课本插图 <em>转化</em></div>
+    <div class="search-bar">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="搜索插图名称、分类..." aria-label="搜索插图">
+    </div>
+    <div class="view-toggle" role="group" aria-label="视图切换">
+      <button class="active" aria-pressed="true">网格</button>
+      <button aria-pressed="false">列表</button>
+    </div>
+  </div>
+</header>
+
+<!-- ===== Mobile Search ===== -->
+<div class="mobile-search">
+  <input type="text" placeholder="搜索插图..." aria-label="搜索插图">
+</div>
+
+<!-- ===== Hero Section ===== -->
+<section class="hero">
+  <h1 class="hero-headline">课本插图转<em>真人照片</em>风格</h1>
+  <p class="hero-desc">将经典中国课本插图通过 AI 技术转换为真人照片风格，探索美术教育与人工智能的交汇点。</p>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-number">99</div>
+      <div class="stat-label">插图总数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">6</div>
+      <div class="stat-label">主题分类</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">100%</div>
+      <div class="stat-label">转换完成</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Filter Toolbar ===== -->
+<div class="toolbar" role="toolbar" aria-label="筛选工具">
+  <span class="toolbar-label">筛选</span>
+  <span class="tag active" role="button" tabindex="0" aria-pressed="true">全部 <span class="tag-count">99</span></span>
+  <span class="tag" role="button" tabindex="0" aria-pressed="false">古诗 <span class="tag-count">12</span></span>
+  <span class="tag" role="button" tabindex="0" aria-pressed="false">寓言 <span class="tag-count">8</span></span>
+  <span class="tag" role="button" tabindex="0" aria-pressed="false">历史 <span class="tag-count">15</span></span>
+  <span class="tag" role="button" tabindex="0" aria-pressed="false">科学 <span class="tag-count">6</span></span>
+  <span class="tag" role="button" tabindex="0" aria-pressed="false">生活 <span class="tag-count">20</span></span>
+  <span class="tag" role="button" tabindex="0" aria-pressed="false">文学 <span class="tag-count">38</span></span>
+  <div class="toolbar-spacer"></div>
+  <select class="sort-select" aria-label="排序方式">
+    <option>默认排序</option>
+    <option>按名称 A-Z</option>
+    <option>按分类</option>
+    <option>最近添加</option>
+  </select>
+</div>
+
+<!-- ===== Main Content with Sidebar ===== -->
+<div class="main-layout">
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <nav aria-label="分类导航">
+      <div class="sidebar-title">主题分类</div>
+      <ul class="sidebar-nav">
+        <li><a href="#" class="active">全部 <span class="nav-count">99</span></a></li>
+        <li><a href="#">古诗 <span class="nav-count">12</span></a></li>
+        <li><a href="#">寓言故事 <span class="nav-count">8</span></a></li>
+        <li><a href="#">历史人物 <span class="nav-count">15</span></a></li>
+        <li><a href="#">自然科学 <span class="nav-count">6</span></a></li>
+        <li><a href="#">日常生活 <span class="nav-count">20</span></a></li>
+        <li><a href="#">文学作品 <span class="nav-count">38</span></a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- Gallery Grid -->
+  <div class="gallery-wrap">
+    <div class="gallery-info">
+      <span class="gallery-count">显示 99 / 99 项</span>
+    </div>
+    <div class="gallery-grid" id="gallery">
+
+      <!-- Card 1 -->
+      <article class="comp-card" tabindex="0" aria-label="司马光砸缸 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="20" cy="22" r="5"/><path d="M8 32l10-6 8 4 14-8"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="20" cy="22" r="5"/><path d="M8 32l10-6 8 4 14-8"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">司马光砸缸</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">历史</span>
+            <span class="comp-card-file">高清课本插图_司马光砸缸_01.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 2 -->
+      <article class="comp-card" tabindex="0" aria-label="武松打虎 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><path d="M16 28c2-6 6-10 12-8s8 8 4 14"/><circle cx="30" cy="20" r="3"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><path d="M16 28c2-6 6-10 12-8s8 8 4 14"/><circle cx="30" cy="20" r="3"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">武松打虎</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">文学</span>
+            <span class="comp-card-file">高清课本插图_武松打虎_01.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 3 -->
+      <article class="comp-card" tabindex="0" aria-label="咏柳 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><path d="M24 16v12M20 20c-4 2-6 6-4 10M28 18c4 2 6 6 4 10"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><path d="M24 16v12M20 20c-4 2-6 6-4 10M28 18c4 2 6 6 4 10"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">咏柳</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">古诗</span>
+            <span class="comp-card-file">高清课本插图_咏柳_01.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 4 -->
+      <article class="comp-card" tabindex="0" aria-label="卖火柴的小女孩 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><line x1="24" y1="18" x2="24" y2="30"/><circle cx="24" cy="17" r="3"/><path d="M20 30h8"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><line x1="24" y1="18" x2="24" y2="30"/><circle cx="24" cy="17" r="3"/><path d="M20 30h8"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">卖火柴的小女孩</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">文学</span>
+            <span class="comp-card-file">高清课本插图_卖火柴的小女孩_03.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 5 -->
+      <article class="comp-card" tabindex="0" aria-label="狼牙山五壮士 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><path d="M12 32l8-16 8 8 8-12"/><circle cx="16" cy="20" r="2"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><path d="M12 32l8-16 8 8 8-12"/><circle cx="16" cy="20" r="2"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">狼牙山五壮士</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">历史</span>
+            <span class="comp-card-file">高清课本插图_狼牙山五壮士_03.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 6 -->
+      <article class="comp-card" tabindex="0" aria-label="曹冲称象 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="20" cy="26" r="6"/><path d="M26 20h10v10"/><line x1="36" y1="22" x2="36" y2="30"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="20" cy="26" r="6"/><path d="M26 20h10v10"/><line x1="36" y1="22" x2="36" y2="30"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">曹冲称象</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">寓言</span>
+            <span class="comp-card-file">高清课本插图_曹冲称象_04.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 7 -->
+      <article class="comp-card" tabindex="0" aria-label="女娲补天 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="24" cy="20" r="6"/><path d="M18 28c0-3 12-3 12 0"/><path d="M24 14v-4"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="24" cy="20" r="6"/><path d="M18 28c0-3 12-3 12 0"/><path d="M24 14v-4"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">女娲补天</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">历史</span>
+            <span class="comp-card-file">高清课本插图_女娲补天_01.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 8 -->
+      <article class="comp-card" tabindex="0" aria-label="爱迪生 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="24" cy="22" r="4"/><path d="M24 16v-2M20 18l-2-2M28 18l2-2"/><line x1="24" y1="26" x2="24" y2="32"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><circle cx="24" cy="22" r="4"/><path d="M24 16v-2M20 18l-2-2M28 18l2-2"/><line x1="24" y1="26" x2="24" y2="32"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">爱迪生</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">科学</span>
+            <span class="comp-card-file">高清课本插图_爱迪生_01.jpg</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Card 9 -->
+      <article class="comp-card" tabindex="0" aria-label="落花生 原图与转换图对比">
+        <div class="comp-card-images">
+          <div class="placeholder-img ph-origin">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><ellipse cx="24" cy="26" rx="8" ry="5"/><path d="M20 22c2-4 6-4 8 0"/></svg>
+          </div>
+          <div class="placeholder-img ph-converted">
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#7A9CB8" stroke-width="1.5"><rect x="8" y="12" width="32" height="24" rx="4"/><ellipse cx="24" cy="26" rx="8" ry="5"/><path d="M20 22c2-4 6-4 8 0"/></svg>
+          </div>
+          <div class="comp-card-divider"></div>
+          <div class="comp-card-labels">
+            <span class="comp-card-label">原图</span>
+            <span class="comp-card-label">转化</span>
+          </div>
+        </div>
+        <div class="comp-card-body">
+          <div class="comp-card-title">落花生</div>
+          <div class="comp-card-meta">
+            <span class="comp-card-tag">文学</span>
+            <span class="comp-card-file">高清课本插图_落花生_01.jpg</span>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== Interaction Script ===== -->
+<script>
+(function() {
+  // Tag filter toggle
+  document.querySelectorAll('.toolbar .tag').forEach(tag => {
+    tag.addEventListener('click', function() {
+      document.querySelectorAll('.toolbar .tag').forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-pressed', 'false');
+      });
+      this.classList.add('active');
+      this.setAttribute('aria-pressed', 'true');
+    });
+  });
+
+  // Sidebar nav toggle
+  document.querySelectorAll('.sidebar-nav a').forEach(link => {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar-nav a').forEach(l => l.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // View toggle
+  const gallery = document.getElementById('gallery');
+  document.querySelectorAll('.view-toggle button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.view-toggle button').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      this.classList.add('active');
+      this.setAttribute('aria-pressed', 'true');
+      if (this.textContent === '列表') {
+        gallery.classList.add('list-view');
+      } else {
+        gallery.classList.remove('list-view');
+      }
+    });
+  });
+
+  // Card click placeholder
+  document.querySelectorAll('.comp-card').forEach(card => {
+    card.addEventListener('click', function() {
+      // Placeholder: would open lightbox in real implementation
+      console.log('Open lightbox for:', this.querySelector('.comp-card-title').textContent);
+    });
+    card.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        this.click();
+      }
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

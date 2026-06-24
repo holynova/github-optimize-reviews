@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 1 - 混合网格布局改进方案</title>
+<style>
+  :root {
+    --bg-primary: #f8f9fb;
+    --bg-secondary: #ffffff;
+    --bg-tertiary: #f1f3f5;
+    --text-primary: #1a1d23;
+    --text-secondary: #4a5068;
+    --text-muted: #8b92a8;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59,130,246,0.08);
+    --accent-hover: #2563eb;
+    --border: #e2e5ea;
+    --border-hover: #c8cdd5;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
+    --shadow-accent: 0 4px 20px rgba(59,130,246,0.15);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --transition-fast: 150ms cubic-bezier(0.4,0,0.2,1);
+    --transition-normal: 250ms cubic-bezier(0.4,0,0.2,1);
+    --transition-slow: 400ms cubic-bezier(0.4,0,0.2,1);
+  }
+
+  [data-mode="dark"] {
+    --bg-primary: #0f1117;
+    --bg-secondary: #181b24;
+    --bg-tertiary: #1f2330;
+    --text-primary: #e8eaef;
+    --text-secondary: #a0a6b8;
+    --text-muted: #6b7280;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96,165,250,0.1);
+    --accent-hover: #93bbfd;
+    --border: #2a2e3a;
+    --border-hover: #3d4255;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.25);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.35);
+    --shadow-accent: 0 4px 20px rgba(96,165,250,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { font-size:16px; scroll-behavior:smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    transition: background var(--transition-normal), color var(--transition-normal);
+  }
+
+  /* ── NAVBAR ── */
+  .navbar {
+    position:sticky; top:0; z-index:100;
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    transition: background var(--transition-normal), box-shadow var(--transition-normal);
+  }
+  [data-mode="dark"] .navbar { background: rgba(15,17,23,0.82); }
+  .navbar-inner {
+    max-width:1280px; margin:auto;
+    display:flex; align-items:center; justify-content:space-between;
+    height:64px; padding:0 24px;
+  }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text-primary); font-weight:700; font-size:1.1rem; }
+  .brand-icon { width:28px; height:28px; background:var(--accent); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:800; }
+  .nav-actions { display:flex; align-items:center; gap:12px; }
+
+  /* Theme toggle */
+  .mode-toggle {
+    width:40px; height:40px; border-radius:10px;
+    background:var(--bg-tertiary); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition: all var(--transition-fast);
+    color:var(--text-secondary); font-size:18px;
+  }
+  .mode-toggle:hover { background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+
+  /* View toggle buttons */
+  .view-toggle {
+    display:flex; gap:2px; background:var(--bg-tertiary);
+    border-radius:var(--radius-sm); padding:3px; border:1px solid var(--border);
+  }
+  .view-btn {
+    padding:6px 12px; border-radius:6px; border:none;
+    background:transparent; color:var(--text-muted); cursor:pointer;
+    font-size:13px; font-weight:500; transition: all var(--transition-fast);
+  }
+  .view-btn.active { background:var(--accent); color:#fff; }
+  .view-btn:hover:not(.active) { color:var(--text-primary); background:var(--bg-secondary); }
+
+  /* ── HERO ── */
+  .hero {
+    text-align:center; padding:48px 24px 32px;
+    background: radial-gradient(ellipse at 50% 0%, var(--accent-soft) 0%, transparent 60%);
+  }
+  .hero h1 { font-size:clamp(1.6rem,4vw,2.2rem); font-weight:800; letter-spacing:-0.02em; margin-bottom:8px; }
+  .hero p { color:var(--text-secondary); font-size:0.95rem; max-width:520px; margin:auto; }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    max-width:1280px; margin:auto; padding:16px 24px;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  }
+  .search-box {
+    position:relative; flex:1; max-width:340px;
+  }
+  .search-box input {
+    width:100%; height:42px; padding:0 16px 0 40px;
+    border:1px solid var(--border); border-radius:var(--radius-sm);
+    background:var(--bg-secondary); color:var(--text-primary);
+    font-size:0.9rem; transition: all var(--transition-fast);
+    outline:none;
+  }
+  .search-box input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .search-icon {
+    position:absolute; left:12px; top:50%; transform:translateY(-50%);
+    color:var(--text-muted); font-size:16px; pointer-events:none;
+  }
+
+  /* Filter tags */
+  .filter-tags { display:flex; gap:6px; flex-wrap:wrap; }
+  .filter-tag {
+    padding:6px 14px; border-radius:20px; border:1px solid var(--border);
+    background:var(--bg-secondary); color:var(--text-secondary);
+    font-size:0.82rem; font-weight:500; cursor:pointer;
+    transition: all var(--transition-fast);
+  }
+  .filter-tag:hover { border-color:var(--accent); color:var(--accent); }
+  .filter-tag.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* ── GALLERY GRID ── */
+  .gallery {
+    max-width:1280px; margin:auto; padding:8px 24px 60px;
+  }
+
+  /* Grid view - mixed layout */
+  .grid-mixed {
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: auto;
+    gap:20px;
+  }
+
+  /* Featured card spans 2 columns */
+  .card.featured {
+    grid-column: span 2;
+  }
+  .card.featured .card-preview { height:260px; }
+  .card.featured .card-title { font-size:1.2rem; }
+  .card.featured .card-desc { font-size:0.92rem; }
+
+  /* Wide card spans full row */
+  .card.wide {
+    grid-column: span 3;
+    display:grid; grid-template-columns:1fr 1fr; gap:0;
+  }
+  .card.wide .card-preview { height:200px; border-radius:var(--radius-md) 0 0 var(--radius-md); }
+  .card.wide .card-body { display:flex; flex-direction:column; justify-content:center; padding:28px; }
+
+  /* ── CARD ── */
+  .card {
+    background:var(--bg-secondary); border:1px solid var(--border);
+    border-radius:var(--radius-md); overflow:hidden;
+    transition: all var(--transition-slow);
+    cursor:pointer; position:relative;
+  }
+  .card:hover {
+    transform:translateY(-4px);
+    box-shadow:var(--shadow-lg);
+    border-color:var(--accent);
+  }
+
+  .card-preview {
+    height:180px; background:var(--bg-tertiary);
+    position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* Card badge */
+  .card-badge {
+    position:absolute; top:12px; left:12px;
+    padding:4px 10px; border-radius:6px;
+    font-size:0.7rem; font-weight:600; text-transform:uppercase;
+    background:var(--accent-soft); color:var(--accent);
+    backdrop-filter: blur(8px);
+  }
+  .card-badge.featured-badge {
+    background:rgba(245,158,11,0.15); color:#f59e0b;
+  }
+
+  /* Difficulty indicator */
+  .difficulty {
+    position:absolute; top:12px; right:12px;
+    display:flex; gap:3px;
+  }
+  .difficulty-dot {
+    width:8px; height:8px; border-radius:50%;
+    background:var(--border); transition:background var(--transition-fast);
+  }
+  .difficulty-dot.filled { background:var(--accent); }
+
+  .card-body { padding:18px 20px 20px; }
+  .card-title { font-size:1rem; font-weight:700; margin-bottom:4px; }
+  .card-en-title { font-size:0.78rem; color:var(--text-muted); margin-bottom:8px; }
+  .card-desc { font-size:0.85rem; color:var(--text-secondary); line-height:1.55; margin-bottom:12px; }
+
+  .card-meta {
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  .meta-tag {
+    padding:3px 8px; border-radius:4px;
+    font-size:0.7rem; font-weight:500;
+    background:var(--bg-tertiary); color:var(--text-muted);
+  }
+  .meta-tag.tech { color:var(--accent); background:var(--accent-soft); }
+
+  .card-actions {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:14px; padding-top:14px; border-top:1px solid var(--border);
+  }
+  .btn-detail {
+    padding:7px 16px; border-radius:8px; border:none;
+    background:var(--accent); color:#fff;
+    font-size:0.82rem; font-weight:600; cursor:pointer;
+    transition: all var(--transition-fast);
+  }
+  .btn-detail:hover { background:var(--accent-hover); box-shadow:var(--shadow-accent); }
+  .btn-copy {
+    width:34px; height:34px; border-radius:8px;
+    border:1px solid var(--border); background:var(--bg-tertiary);
+    color:var(--text-muted); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: all var(--transition-fast);
+    font-size:14px;
+  }
+  .btn-copy:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* ── ANIMATION PREVIEWS ── */
+  /* Fade up */
+  .anim-fade-up .dot {
+    width:32px; height:32px; border-radius:50%; background:var(--accent);
+    animation: fadeUp 2.5s ease-in-out infinite;
+  }
+  @keyframes fadeUp {
+    0%,100% { opacity:0; transform:translateY(20px); }
+    30%,70% { opacity:1; transform:translateY(0); }
+  }
+
+  /* Scale hover */
+  .anim-scale .box {
+    width:60px; height:60px; border-radius:12px; background:var(--accent);
+    animation: scaleHover 2s ease-in-out infinite;
+  }
+  @keyframes scaleHover {
+    0%,100% { transform:scale(1); box-shadow:0 0 0 rgba(59,130,246,0); }
+    50% { transform:scale(1.15); box-shadow:0 8px 25px rgba(59,130,246,0.25); }
+  }
+
+  /* Spring bounce */
+  .anim-spring .ball {
+    width:40px; height:40px; border-radius:50%; background:var(--accent);
+    animation: spring 2s cubic-bezier(0.36,0.07,0.19,0.97) infinite;
+  }
+  @keyframes spring {
+    0% { transform:translateY(-40px) scaleY(1.3) scaleX(0.8); }
+    40% { transform:translateY(20px) scaleY(0.7) scaleX(1.2); }
+    55% { transform:translateY(-10px) scaleY(1.1) scaleX(0.95); }
+    70% { transform:translateY(8px) scaleY(0.9) scaleX(1.05); }
+    85% { transform:translateY(-3px) scaleY(1.02); }
+    100% { transform:translateY(0) scaleY(1) scaleX(1); }
+  }
+
+  /* Underline reveal */
+  .anim-underline { position:relative; }
+  .anim-underline .text {
+    font-size:18px; font-weight:600; color:var(--text-primary);
+  }
+  .anim-underline .line {
+    position:absolute; bottom:-4px; left:0; height:3px;
+    background:var(--accent); border-radius:2px;
+    animation: underlineReveal 2.5s ease-in-out infinite;
+  }
+  @keyframes underlineReveal {
+    0%,100% { width:0; }
+    30%,70% { width:100%; }
+  }
+
+  /* Ripple */
+  .anim-ripple .btn {
+    position:relative; width:100px; height:42px;
+    border-radius:8px; background:var(--accent); color:#fff;
+    font-size:14px; font-weight:600; border:none; overflow:hidden;
+  }
+  .anim-ripple .ripple {
+    position:absolute; width:20px; height:20px; border-radius:50%;
+    background:rgba(255,255,255,0.4);
+    animation: ripple 2s ease-out infinite;
+    top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+  }
+  @keyframes ripple {
+    0% { transform:translate(-50%,-50%) scale(0); opacity:1; }
+    100% { transform:translate(-50%,-50%) scale(8); opacity:0; }
+  }
+
+  /* Marquee */
+  .anim-marquee { overflow:hidden; width:100%; }
+  .anim-marquee .track {
+    display:flex; gap:24px; white-space:nowrap;
+    animation: marquee 6s linear infinite;
+  }
+  .anim-marquee .item {
+    padding:6px 16px; border-radius:6px;
+    background:var(--accent-soft); color:var(--accent);
+    font-size:13px; font-weight:500; flex-shrink:0;
+  }
+  @keyframes marquee {
+    0% { transform:translateX(0); }
+    100% { transform:translateX(-50%); }
+  }
+
+  /* Tilt 3D */
+  .anim-tilt .card3d {
+    width:80px; height:100px; border-radius:10px;
+    background:linear-gradient(135deg, var(--accent), #818cf8);
+    animation: tilt3d 3s ease-in-out infinite;
+    transform-style:preserve-3d; perspective:300px;
+  }
+  @keyframes tilt3d {
+    0%,100% { transform:rotateY(0deg) rotateX(0deg); }
+    25% { transform:rotateY(15deg) rotateX(-5deg); }
+    75% { transform:rotateY(-15deg) rotateX(5deg); }
+  }
+
+  /* Blur in */
+  .anim-blur .text {
+    font-size:16px; font-weight:600; color:var(--text-primary);
+    animation: blurIn 2.5s ease-out infinite;
+  }
+  @keyframes blurIn {
+    0%,100% { filter:blur(8px); opacity:0; transform:scale(0.95); }
+    30%,70% { filter:blur(0); opacity:1; transform:scale(1); }
+  }
+
+  /* Stagger lines */
+  .anim-stagger .lines { display:flex; flex-direction:column; gap:6px; align-items:center; }
+  .anim-stagger .line-item {
+    width:80px; height:8px; border-radius:4px; background:var(--accent);
+    opacity:0; transform:translateY(12px);
+  }
+  .anim-stagger .line-item:nth-child(1) { animation: staggerIn 2s ease-out 0s infinite; }
+  .anim-stagger .line-item:nth-child(2) { animation: staggerIn 2s ease-out 0.1s infinite; width:60px; }
+  .anim-stagger .line-item:nth-child(3) { animation: staggerIn 2s ease-out 0.2s infinite; width:70px; }
+  .anim-stagger .line-item:nth-child(4) { animation: staggerIn 2s ease-out 0.3s infinite; width:50px; }
+  @keyframes staggerIn {
+    0%,100% { opacity:0; transform:translateY(12px); }
+    20%,80% { opacity:1; transform:translateY(0); }
+  }
+
+  /* Mask reveal */
+  .anim-mask .reveal-text {
+    font-size:20px; font-weight:700; color:var(--accent);
+    clip-path:inset(0 100% 0 0);
+    animation: maskReveal 2.5s ease-in-out infinite;
+  }
+  @keyframes maskReveal {
+    0%,100% { clip-path:inset(0 100% 0 0); }
+    30%,70% { clip-path:inset(0 0 0 0); }
+  }
+
+  /* Color shift */
+  .anim-color .color-box {
+    width:80px; height:80px; border-radius:14px;
+    background:var(--accent);
+    animation: colorShift 3s ease-in-out infinite;
+  }
+  @keyframes colorShift {
+    0%,100% { filter:grayscale(100%); opacity:0.6; transform:scale(0.95); }
+    50% { filter:grayscale(0%); opacity:1; transform:scale(1); }
+  }
+
+  /* ── LIST VIEW ── */
+  .grid-list {
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .grid-list .card {
+    display:grid; grid-template-columns:200px 1fr;
+  }
+  .grid-list .card-preview { height:140px; border-radius:var(--radius-md) 0 0 var(--radius-md); }
+  .grid-list .card.featured { grid-column:unset; }
+  .grid-list .card.featured .card-preview { height:140px; }
+
+  /* ── COMPACT VIEW ── */
+  .grid-compact {
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap:12px;
+  }
+  .grid-compact .card-preview { height:100px; }
+  .grid-compact .card-body { padding:12px 16px 14px; }
+  .grid-compact .card-title { font-size:0.9rem; }
+  .grid-compact .card-desc { display:none; }
+  .grid-compact .card-meta { display:none; }
+  .grid-compact .card-actions { margin-top:8px; padding-top:8px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width:1024px) {
+    .grid-mixed { grid-template-columns:repeat(2,1fr); }
+    .card.featured { grid-column:span 2; }
+    .card.wide { grid-column:span 2; }
+    .card.wide .card-preview { border-radius:var(--radius-md) var(--radius-md) 0 0; }
+    .card.wide { grid-template-columns:1fr; }
+  }
+
+  @media (max-width:768px) {
+    .toolbar { flex-direction:column; align-items:stretch; }
+    .search-box { max-width:100%; }
+    .filter-tags { overflow-x:auto; flex-wrap:nowrap; padding-bottom:4px; }
+    .filter-tag { white-space:nowrap; flex-shrink:0; }
+
+    .grid-mixed { grid-template-columns:1fr; }
+    .card.featured, .card.wide { grid-column:span 1; }
+    .card.wide { grid-template-columns:1fr; }
+    .card.wide .card-preview { height:160px; border-radius:var(--radius-md) var(--radius-md) 0 0; }
+
+    .grid-list .card { grid-template-columns:1fr; }
+    .grid-list .card-preview { height:160px; border-radius:var(--radius-md) var(--radius-md) 0 0; }
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position:fixed; bottom:24px; right:24px; z-index:1000;
+    padding:12px 20px; border-radius:var(--radius-sm);
+    background:var(--bg-secondary); border:1px solid var(--border);
+    box-shadow:var(--shadow-lg); color:var(--text-primary);
+    font-size:0.88rem; font-weight:500;
+    display:flex; align-items:center; gap:8px;
+    opacity:0; transform:translateY(12px) scale(0.95);
+    pointer-events:none; transition:all var(--transition-normal);
+  }
+  .toast.show { opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+  .toast-icon { color:#22c55e; font-size:16px; }
+
+  /* ── ANIMATIONS ENTRANCE ── */
+  .card { opacity:0; animation: cardEntrance 0.5s ease forwards; }
+  .card:nth-child(1) { animation-delay:0.05s; }
+  .card:nth-child(2) { animation-delay:0.1s; }
+  .card:nth-child(3) { animation-delay:0.15s; }
+  .card:nth-child(4) { animation-delay:0.2s; }
+  .card:nth-child(5) { animation-delay:0.25s; }
+  .card:nth-child(6) { animation-delay:0.3s; }
+  .card:nth-child(7) { animation-delay:0.35s; }
+  .card:nth-child(8) { animation-delay:0.4s; }
+  .card:nth-child(9) { animation-delay:0.45s; }
+  .card:nth-child(10) { animation-delay:0.5s; }
+  .card:nth-child(11) { animation-delay:0.55s; }
+  .card:nth-child(12) { animation-delay:0.6s; }
+
+  @keyframes cardEntrance {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <a href="#" class="brand">
+      <span class="brand-icon">M</span>
+      <span>Motion Hub</span>
+    </a>
+    <div class="nav-actions">
+      <div class="view-toggle" id="viewToggle">
+        <button class="view-btn active" data-view="mixed">混合网格</button>
+        <button class="view-btn" data-view="list">列表视图</button>
+        <button class="view-btn" data-view="compact">紧凑视图</button>
+      </div>
+      <button class="mode-toggle" id="modeToggle" title="切换明暗模式">
+        <span id="modeIcon">&#9790;</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>混合网格布局方案</h1>
+  <p>精选大卡突出重点动效，标准卡片展示全集，宽卡适配复杂效果。三种视图模式自由切换。</p>
+</section>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="search-box">
+    <span class="search-icon">&#128269;</span>
+    <input type="text" placeholder="搜索动效名称或描述..." id="searchInput">
+  </div>
+  <div class="filter-tags" id="filterTags">
+    <button class="filter-tag active" data-cat="all">全部</button>
+    <button class="filter-tag" data-cat="enter">进入</button>
+    <button class="filter-tag" data-cat="scroll">滚动</button>
+    <button class="filter-tag" data-cat="hover">悬停</button>
+    <button class="filter-tag" data-cat="feedback">反馈</button>
+    <button class="filter-tag" data-cat="image">图片</button>
+    <button class="filter-tag" data-cat="layout">布局</button>
+  </div>
+</div>
+
+<!-- GALLERY -->
+<div class="gallery" id="gallery">
+  <div class="grid-mixed" id="gridContainer">
+
+    <!-- FEATURED: Fade Up -->
+    <article class="card featured" data-cat="enter" data-name="淡入上浮 fade up">
+      <div class="card-preview anim-fade-up">
+        <span class="card-badge featured-badge">精选</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="dot"></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">淡入上浮</h3>
+        <p class="card-en-title">Fade Up</p>
+        <p class="card-desc">最经典的进入动画。元素从下方 20px 处以 opacity 0 状态平滑浮现，配合 ease-out 缓动营造自然的出现感。适用于页面加载、模态框弹出、列表项入场等场景。</p>
+        <div class="card-meta">
+          <span class="meta-tag">初级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+          <span class="meta-tag">通用</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Scale -->
+    <article class="card" data-cat="hover" data-name="缩放悬停 scale hover">
+      <div class="card-preview anim-scale">
+        <span class="card-badge">悬停</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="box"></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">缩放悬停</h3>
+        <p class="card-en-title">Scale Hover</p>
+        <p class="card-desc">鼠标悬停时元素放大 15%，配合阴影扩散营造"浮起"感。</p>
+        <div class="card-meta">
+          <span class="meta-tag">初级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Spring Bounce -->
+    <article class="card" data-cat="enter" data-name="弹簧弹跳 spring bounce">
+      <div class="card-preview anim-spring">
+        <span class="card-badge">进入</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="ball"></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">弹簧弹跳</h3>
+        <p class="card-en-title">Spring Bounce</p>
+        <p class="card-desc">模拟物理弹簧的弹跳效果，通过 scaleY/scaleX 变形增加弹性真实感。</p>
+        <div class="card-meta">
+          <span class="meta-tag">中级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- WIDE: Underline Reveal -->
+    <article class="card wide" data-cat="hover" data-name="下划线揭示 underline reveal">
+      <div class="card-preview anim-underline">
+        <span class="card-badge">悬停</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="text">Hover Me</div>
+        <div class="line"></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">下划线揭示</h3>
+        <p class="card-en-title">Underline Reveal</p>
+        <p class="card-desc">文字下方的装饰线从左向右滑出，适用于链接、导航项、标题强调。通过 transform-origin 控制动画方向，可实现从左、从右或从中心展开。</p>
+        <div class="card-meta">
+          <span class="meta-tag">初级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+          <span class="meta-tag">导航</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Ripple -->
+    <article class="card" data-cat="feedback" data-name="涟漪点击 ripple click">
+      <div class="card-preview anim-ripple">
+        <span class="card-badge">反馈</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="btn">
+          Click
+          <div class="ripple"></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">涟漪点击</h3>
+        <p class="card-en-title">Ripple Click</p>
+        <p class="card-desc">Material Design 经典反馈效果，点击处产生水波扩散。</p>
+        <div class="card-meta">
+          <span class="meta-tag">中级</span>
+          <span class="meta-tag tech">CSS+JS</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Marquee -->
+    <article class="card" data-cat="scroll" data-name="跑马灯 marquee">
+      <div class="card-preview anim-marquee">
+        <span class="card-badge">滚动</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="track">
+          <span class="item">Motion</span>
+          <span class="item">Design</span>
+          <span class="item">Animation</span>
+          <span class="item">UI/UX</span>
+          <span class="item">Motion</span>
+          <span class="item">Design</span>
+          <span class="item">Animation</span>
+          <span class="item">UI/UX</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">跑马灯</h3>
+        <p class="card-en-title">Marquee</p>
+        <p class="card-desc">无限循环滚动的文字/内容条，translateX(-50%) 实现无缝衔接。</p>
+        <div class="card-meta">
+          <span class="meta-tag">初级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- FEATURED: Tilt 3D -->
+    <article class="card featured" data-cat="hover" data-name="3D 倾斜 tilt card">
+      <div class="card-preview anim-tilt">
+        <span class="card-badge featured-badge">精选</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+        </div>
+        <div class="card3d"></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">3D 倾斜卡片</h3>
+        <p class="card-en-title">Tilt Card</p>
+        <p class="card-desc">鼠标跟随的 3D 透视倾斜效果，通过 perspective 和 rotateX/Y 实现。卡片根据鼠标在卡片上的位置产生不同角度的倾斜，配合光影效果增强立体感。高级动效，适用于产品卡片、作品集展示等场景。</p>
+        <div class="card-meta">
+          <span class="meta-tag">高级</span>
+          <span class="meta-tag tech">CSS+JS</span>
+          <span class="meta-tag">中等</span>
+          <span class="meta-tag">卡片</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Blur In -->
+    <article class="card" data-cat="enter" data-name="模糊进入 blur in">
+      <div class="card-preview anim-blur">
+        <span class="card-badge">进入</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="text">Hello World</div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">模糊进入</h3>
+        <p class="card-en-title">Blur In</p>
+        <p class="card-desc">元素从模糊状态逐渐聚焦，配合缩放和透明度变化。</p>
+        <div class="card-meta">
+          <span class="meta-tag">初级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Stagger Lines -->
+    <article class="card" data-cat="enter" data-name="交错入场 stagger in">
+      <div class="card-preview anim-stagger">
+        <span class="card-badge">进入</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="lines">
+          <div class="line-item"></div>
+          <div class="line-item"></div>
+          <div class="line-item"></div>
+          <div class="line-item"></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">交错入场</h3>
+        <p class="card-en-title">Stagger In</p>
+        <p class="card-desc">多个元素依次延迟入场，营造瀑布般的节奏感。</p>
+        <div class="card-meta">
+          <span class="meta-tag">中级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Mask Reveal -->
+    <article class="card" data-cat="image" data-name="遮罩揭示 mask reveal">
+      <div class="card-preview anim-mask">
+        <span class="card-badge">图片</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="reveal-text">REVEAL</div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">遮罩揭示</h3>
+        <p class="card-en-title">Mask Reveal</p>
+        <p class="card-desc">使用 clip-path 实现文字或图片的逐帧揭示效果。</p>
+        <div class="card-meta">
+          <span class="meta-tag">中级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Color Shift -->
+    <article class="card" data-cat="image" data-name="色彩转换 color shift">
+      <div class="card-preview anim-color">
+        <span class="card-badge">图片</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot"></span>
+          <span class="difficulty-dot"></span>
+        </div>
+        <div class="color-box"></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">色彩转换</h3>
+        <p class="card-en-title">Color Shift</p>
+        <p class="card-desc">通过 filter:grayscale 实现黑白到彩色的平滑过渡。</p>
+        <div class="card-meta">
+          <span class="meta-tag">初级</span>
+          <span class="meta-tag tech">CSS Only</span>
+          <span class="meta-tag">轻量</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Layout placeholder -->
+    <article class="card" data-cat="layout" data-name="网格重排 grid reorder">
+      <div class="card-preview" style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:20px;">
+        <span class="card-badge">布局</span>
+        <div class="difficulty">
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+          <span class="difficulty-dot filled"></span>
+        </div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--accent);opacity:0.9;animation:fadeUp 2s ease infinite 0s;"></div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--accent);opacity:0.7;animation:fadeUp 2s ease infinite 0.15s;"></div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--accent);opacity:0.5;animation:fadeUp 2s ease infinite 0.3s;"></div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--accent);opacity:0.3;animation:fadeUp 2s ease infinite 0.45s;"></div>
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">网格重排</h3>
+        <p class="card-en-title">Grid Reorder</p>
+        <p class="card-desc">网格项通过流体动画重新排列，适用于筛选和排序场景。</p>
+        <div class="card-meta">
+          <span class="meta-tag">高级</span>
+          <span class="meta-tag tech">CSS+JS</span>
+          <span class="meta-tag">中等</span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-detail">查看详情</button>
+          <button class="btn-copy" title="复制 AI 提示词">&#128203;</button>
+        </div>
+      </div>
+    </article>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon">&#10003;</span>
+  <span>提示词已复制到剪贴板</span>
+</div>
+
+<script>
+(function() {
+  // Theme toggle
+  const body = document.body;
+  const modeToggle = document.getElementById('modeToggle');
+  const modeIcon = document.getElementById('modeIcon');
+  let isDark = false;
+
+  modeToggle.addEventListener('click', () => {
+    isDark = !isDark;
+    body.setAttribute('data-mode', isDark ? 'dark' : '');
+    modeIcon.innerHTML = isDark ? '&#9788;' : '&#9790;';
+  });
+
+  // View toggle
+  const viewToggle = document.getElementById('viewToggle');
+  const gridContainer = document.getElementById('gridContainer');
+  const viewBtns = viewToggle.querySelectorAll('.view-btn');
+
+  viewBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const view = btn.dataset.view;
+      gridContainer.className = view === 'mixed' ? 'grid-mixed' : view === 'list' ? 'grid-list' : 'grid-compact';
+      // Re-trigger entrance animations
+      const cards = gridContainer.querySelectorAll('.card');
+      cards.forEach((c, i) => {
+        c.style.animation = 'none';
+        c.offsetHeight; // force reflow
+        c.style.animation = `cardEntrance 0.5s ease forwards ${i * 0.05}s`;
+      });
+    });
+  });
+
+  // Filter tags
+  const filterTags = document.getElementById('filterTags');
+  const tags = filterTags.querySelectorAll('.filter-tag');
+
+  tags.forEach(tag => {
+    tag.addEventListener('click', () => {
+      tags.forEach(t => t.classList.remove('active'));
+      tag.classList.add('active');
+      const cat = tag.dataset.cat;
+      const cards = gridContainer.querySelectorAll('.card');
+      cards.forEach(card => {
+        if (cat === 'all' || card.dataset.cat === cat) {
+          card.style.display = '';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    });
+  });
+
+  // Search
+  const searchInput = document.getElementById('searchInput');
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.toLowerCase().trim();
+    const cards = gridContainer.querySelectorAll('.card');
+    cards.forEach(card => {
+      const name = card.dataset.name || '';
+      if (!q || name.includes(q)) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  });
+
+  // Copy buttons
+  const toast = document.getElementById('toast');
+  document.querySelectorAll('.btn-copy').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const card = btn.closest('.card');
+      const name = card.querySelector('.card-title').textContent;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Component Demo</title>
+<style>
+/* ═══════════════════ RESET ═══════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+  color: var(--text-1);
+  background: var(--bg-page);
+  line-height: 1.6;
+}
+
+/* ═══════════════════ TOKENS ═══════════════════ */
+:root {
+  --bg-page: #f5f5f7;
+  --bg-surface: #ffffff;
+  --border-color: #e5e5ea;
+  --border-hover: #d1d1d6;
+  --text-1: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #aeaeb2;
+  --accent: #0066cc;
+  --accent-hover: #0077ed;
+  --accent-light: rgba(0, 102, 204, 0.08);
+  --success: #34c759;
+  --warning: #ff9f0a;
+  --danger: #ff3b30;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+  --transition: 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  --header-height: 56px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-page: #1c1c1e;
+    --bg-surface: #2c2c2e;
+    --border-color: #3a3a3c;
+    --border-hover: #48484a;
+    --text-1: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #636366;
+    --accent: #2997ff;
+    --accent-hover: #40a9ff;
+    --accent-light: rgba(41, 151, 255, 0.12);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.3);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ═══════════════════ LAYOUT ═══════════════════ */
+.page-header {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(20px);
+  background: rgba(255,255,255,0.85);
+}
+@media (prefers-color-scheme: dark) {
+  .page-header { background: rgba(28,28,30,0.85); }
+}
+.page-header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.page-header h1 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-header h1 .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(0,102,204,0.4);
+}
+.page-header nav { display: flex; gap: 4px; }
+.page-header nav a {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-decoration: none;
+  transition: all var(--transition);
+}
+.page-header nav a:hover { background: var(--accent-light); color: var(--accent); }
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 32px 80px;
+}
+
+.section {
+  margin-bottom: 64px;
+}
+
+.section-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.section-desc {
+  font-size: 15px;
+  color: var(--text-2);
+  margin-bottom: 32px;
+  max-width: 600px;
+}
+
+.demo-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+}
+
+/* ═══════════════════ BUTTONS ═══════════════════ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--transition);
+  border: 1px solid transparent;
+  position: relative;
+  min-height: 40px;
+}
+
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:active { background: #005bb5; transform: scale(0.97); }
+
+.btn-secondary { background: var(--bg-surface); color: var(--text-1); border-color: var(--border-color); }
+.btn-secondary:hover { border-color: var(--border-hover); background: var(--bg-page); }
+.btn-secondary:active { background: var(--border-color); transform: scale(0.97); }
+
+.btn-ghost { background: transparent; color: var(--accent); }
+.btn-ghost:hover { background: var(--accent-light); }
+.btn-ghost:active { background: rgba(0,102,204,0.14); }
+
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { opacity: 0.9; }
+.btn-danger:active { opacity: 0.8; transform: scale(0.97); }
+
+.btn:disabled, .btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.btn-loading {
+  pointer-events: none;
+  position: relative;
+}
+.btn-loading .btn-text { visibility: hidden; }
+.btn-loading::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+.btn-secondary.btn-loading::after {
+  border-color: rgba(0,0,0,0.15);
+  border-top-color: var(--accent);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.btn-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.btn-row:last-child { margin-bottom: 0; }
+
+.state-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  min-width: 80px;
+}
+
+/* ═══════════════════ FORM VALIDATION ═══════════════════ */
+.form-group {
+  margin-bottom: 24px;
+}
+.form-group:last-child { margin-bottom: 0; }
+
+.form-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-1);
+}
+
+.required {
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.form-input {
+  width: 100%;
+  max-width: 400px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text-1);
+  background: var(--bg-surface);
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+.form-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,102,204,0.15);
+}
+.form-input::placeholder { color: var(--text-3); }
+
+.form-input.is-valid {
+  border-color: var(--success);
+  box-shadow: 0 0 0 3px rgba(52,199,89,0.12);
+}
+.form-input.is-valid:focus {
+  border-color: var(--success);
+  box-shadow: 0 0 0 3px rgba(52,199,89,0.2);
+}
+
+.form-input.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(255,59,48,0.12);
+}
+.form-input.is-invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(255,59,48,0.2);
+}
+
+.form-feedback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin-top: 6px;
+  min-height: 20px;
+  transition: all var(--transition);
+}
+
+.form-feedback.error { color: var(--danger); }
+.form-feedback.success { color: var(--success); }
+.form-feedback svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ═══════════════════ MODAL ═══════════════════ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.modal {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  width: 90%;
+  max-width: 480px;
+  transform: scale(0.92) translateY(10px);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  overflow: hidden;
+}
+
+.modal-backdrop.open .modal {
+  transform: scale(1) translateY(0);
+}
+
+.modal-header {
+  padding: 20px 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  transition: all var(--transition);
+  font-size: 18px;
+}
+.modal-close:hover { background: var(--bg-page); color: var(--text-1); }
+
+.modal-body {
+  padding: 16px 24px 24px;
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+.modal-footer {
+  padding: 0 24px 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ═══════════════════ TABS ═══════════════════ */
+.tabs-container {
+  width: 100%;
+}
+
+.tabs-header {
+  display: flex;
+  border-bottom: 1px solid var(--border-color);
+  position: relative;
+}
+
+.tab-btn {
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--text-2);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color var(--transition);
+  position: relative;
+}
+.tab-btn:hover { color: var(--text-1); }
+.tab-btn.active { color: var(--accent); font-weight: 600; }
+
+.tab-indicator {
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 1px;
+  transition: left 0.3s cubic-bezier(0.25, 0.1, 0.25, 1), width 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.tabs-body {
+  position: relative;
+  overflow: hidden;
+  min-height: 120px;
+}
+
+.tab-panel {
+  padding: 20px 0;
+  opacity: 0;
+  transform: translateX(12px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.tab-panel.active {
+  opacity: 1;
+  transform: translateX(0);
+  position: relative;
+  pointer-events: auto;
+}
+
+.tab-panel h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.tab-panel p {
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.6;
+}
+
+/* ═══════════════════ DROPDOWN ═══════════════════ */
+.dropdown-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--text-1);
+  cursor: pointer;
+  transition: all var(--transition);
+  min-width: 200px;
+  justify-content: space-between;
+}
+.dropdown-trigger:hover { border-color: var(--border-hover); }
+.dropdown-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dropdown-trigger .arrow {
+  font-size: 10px;
+  color: var(--text-3);
+  transition: transform var(--transition);
+}
+.dropdown-wrap.open .dropdown-trigger .arrow {
+  transform: rotate(180deg);
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+  min-width: 200px;
+}
+
+.dropdown-wrap.open .dropdown-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text-1);
+  cursor: pointer;
+  transition: background var(--transition);
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+}
+.dropdown-item:hover,
+.dropdown-item.focused {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+.dropdown-item .item-icon {
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 4px 0;
+}
+
+/* ═══════════════════ RESPONSIVE ═══════════════════ */
+@media (max-width: 768px) {
+  .container { padding: 24px 16px 60px; }
+  .section-title { font-size: 22px; }
+  .demo-box { padding: 20px; }
+  .btn-row { flex-direction: column; align-items: flex-start; }
+  .state-label { min-width: auto; }
+  .page-header nav { display: none; }
+  .modal { width: 95%; }
+}
+
+/* ═══════════════════ FOCUS ═══════════════════ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="page-header-inner">
+    <h1><span class="dot"></span> Interactive Components</h1>
+    <nav>
+      <a href="#buttons">Buttons</a>
+      <a href="#form">Form</a>
+      <a href="#modal">Modal</a>
+      <a href="#tabs">Tabs</a>
+      <a href="#dropdown">Dropdown</a>
+    </nav>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ═══════════════ BUTTONS ═══════════════ -->
+  <section class="section" id="buttons">
+    <h2 class="section-title">Button States</h2>
+    <p class="section-desc">All interactive states including default, hover, active, disabled, and loading with spinner animation.</p>
+
+    <div class="demo-box">
+      <div class="btn-row">
+        <span class="state-label">Default</span>
+        <button class="btn btn-primary">Primary</button>
+        <button class="btn btn-secondary">Secondary</button>
+        <button class="btn btn-ghost">Ghost</button>
+        <button class="btn btn-danger">Delete</button>
+      </div>
+      <div class="btn-row">
+        <span class="state-label">Disabled</span>
+        <button class="btn btn-primary" disabled>Primary</button>
+        <button class="btn btn-secondary" disabled>Secondary</button>
+        <button class="btn btn-ghost" disabled>Ghost</button>
+        <button class="btn btn-danger" disabled>Delete</button>
+      </div>
+      <div class="btn-row">
+        <span class="state-label">Loading</span>
+        <button class="btn btn-primary btn-loading" id="loadingBtn1"><span class="btn-text">Saving...</span></button>
+        <button class="btn btn-secondary btn-loading" id="loadingBtn2"><span class="btn-text">Processing</span></button>
+        <button class="btn btn-primary" id="triggerLoading" onclick="simulateLoading()">Click to Load</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ FORM VALIDATION ═══════════════ -->
+  <section class="section" id="form">
+    <h2 class="section-title">Form Validation</h2>
+    <p class="section-desc">Real-time email validation with error and success states. Type a valid email to see the success feedback.</p>
+
+    <div class="demo-box">
+      <form onsubmit="return false;" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="emailInput">Email Address <span class="required">*</span></label>
+          <input
+            class="form-input"
+            type="email"
+            id="emailInput"
+            placeholder="you@example.com"
+            required
+            autocomplete="email"
+            aria-describedby="emailFeedback"
+          >
+          <div class="form-feedback" id="emailFeedback" aria-live="polite"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="nameInput">Full Name <span class="required">*</span></label>
+          <input
+            class="form-input"
+            type="text"
+            id="nameInput"
+            placeholder="Jane Doe"
+            required
+            autocomplete="name"
+            aria-describedby="nameFeedback"
+          >
+          <div class="form-feedback" id="nameFeedback" aria-live="polite"></div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ═══════════════ MODAL ═══════════════ -->
+  <section class="section" id="modal">
+    <h2 class="section-title">Modal Dialog</h2>
+    <p class="section-desc">Animated modal with backdrop blur, scale+fade entrance, and close on overlay click or Escape key.</p>
+
+    <div class="demo-box">
+      <button class="btn btn-primary" onclick="openModal()">Open Modal</button>
+      <button class="btn btn-secondary" onclick="openConfirmModal()" style="margin-left:8px;">Confirm Dialog</button>
+    </div>
+  </section>
+
+  <!-- ═══════════════ TABS ═══════════════ -->
+  <section class="section" id="tabs">
+    <h2 class="section-title">Tabs</h2>
+    <p class="section-desc">Tab component with animated underline indicator and sliding content panels.</p>
+
+    <div class="demo-box">
+      <div class="tabs-container" id="tabsDemo">
+        <div class="tabs-header" role="tablist">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview" onclick="switchTab(this)">Overview</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="specs" onclick="switchTab(this)">Specifications</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="usage" onclick="switchTab(this)">Usage</button>
+          <div class="tab-indicator"></div>
+        </div>
+        <div class="tabs-body">
+          <div class="tab-panel active" role="tabpanel" data-panel="overview">
+            <h4>Overview</h4>
+            <p>This component library provides a comprehensive set of UI primitives built with accessibility and performance in mind. Each component follows WAI-ARIA patterns and supports keyboard navigation out of the box.</p>
+          </div>
+          <div class="tab-panel" role="tabpanel" data-panel="specs">
+            <h4>Specifications</h4>
+            <p>Components are built on a 4px baseline grid with an 8px spacing system. All interactive elements meet WCAG 2.1 AA contrast requirements. The type scale ranges from 11px captions to 48px display headings.</p>
+          </div>
+          <div class="tab-panel" role="tabpanel" data-panel="usage">
+            <h4>Usage Guidelines</h4>
+            <p>Import individual components to keep bundle size minimal. All components accept a <code>className</code> prop for custom styling and forward refs for imperative access. Use design tokens for consistent theming.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ DROPDOWN ═══════════════ -->
+  <section class="section" id="dropdown">
+    <h2 class="section-title">Dropdown Menu</h2>
+    <p class="section-desc">Animated dropdown with keyboard navigation. Use arrow keys to navigate, Enter to select, Escape to close.</p>
+
+    <div class="demo-box">
+      <div class="dropdown-wrap" id="dropdownDemo">
+        <button class="dropdown-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleDropdown()" onkeydown="handleDropdownKey(event)">
+          <span id="dropdownValue">Select an action</span>
+          <span class="arrow">&#9662;</span>
+        </button>
+        <div class="dropdown-menu" role="menu" aria-label="Actions">
+          <button class="dropdown-item" role="menuitem" data-value="edit" onclick="selectItem(this)" onkeydown="handleItemKey(event)">
+            <span class="item-icon">&#9998;</span> Edit
+          </button>
+          <button class="dropdown-item" role="menuitem" data-value="duplicate" onclick="selectItem(this)" onkeydown="handleItemKey(event)">
+            <span class="item-icon">&#10697;</span> Duplicate
+          </button>
+          <button class="dropdown-item" role="menuitem" data-value="archive" onclick="selectItem(this)" onkeydown="handleItemKey(event)">
+            <span class="item-icon">&#9744;</span> Archive
+          </button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" role="menuitem" data-value="delete" onclick="selectItem(this)" onkeydown="handleItemKey(event)">
+            <span class="item-icon" style="color:var(--danger)">&#10005;</span> <span style="color:var(--danger)">Delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- MODAL INSTANCES -->
+<div class="modal-backdrop" id="modalDefault" onclick="handleOverlayClick(event, 'modalDefault')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle1">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle1">Create New Project</h3>
+      <button class="modal-close" onclick="closeModal('modalDefault')" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>Set up a new project in your workspace. Choose a name and description to get started. You can always change these settings later.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalDefault')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('modalDefault')">Create Project</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalConfirm" onclick="handleOverlayClick(event, 'modalConfirm')">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle2">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle2">Delete Item?</h3>
+      <button class="modal-close" onclick="closeModal('modalConfirm')" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>This action cannot be undone. The item and all associated data will be permanently removed from your account.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modalConfirm')">Cancel</button>
+      <button class="btn btn-danger" onclick="closeModal('modalConfirm')">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════ BUTTONS ═══════════════ */
+function simulateLoading() {
+  var btn = document.getElementById('triggerLoading');
+  btn.classList.add('btn-loading');
+  btn.innerHTML = '<span class="btn-text">Loading</span>';
+  setTimeout(function() {
+    btn.classList.remove('btn-loading');
+    btn.innerHTML = 'Click to Load';
+  }, 2000);
+}
+
+/* ═══════════════ FORM VALIDATION ═══════════════ */
+var emailInput = document.getElementById('emailInput');
+var emailFeedback = document.getElementById('emailFeedback');
+var emailTouched = false;
+
+emailInput.addEventListener('blur', function() {
+  emailTouched = true;
+  validateEmail();
+});
+emailInput.addEventListener('input', function() {
+  if (emailTouched) validateEmail();
+});
+
+function validateEmail() {
+  var val = emailInput.value.trim();
+  emailInput.classList.remove('is-valid', 'is-invalid');
+
+  if (!val) {
+    emailInput.classList.add('is-invalid');
+    emailFeedback.className = 'form-feedback error';
+    emailFeedback.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Email address is required.';
+    return;
+  }
+
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRe.test(val)) {
+    emailInput.classList.add('is-invalid');
+    emailFeedback.className = 'form-feedback error';
+    emailFeedback.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Please enter a valid email address.';
+    return;
+  }
+
+  emailInput.classList.add('is-valid');
+  emailFeedback.className = 'form-feedback success';
+  emailFeedback.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Looks good!';
+}
+
+var nameInput = document.getElementById('nameInput');
+var nameFeedback = document.getElementById('nameFeedback');
+var nameTouched = false;
+
+nameInput.addEventListener('blur', function() {
+  nameTouched = true;
+  validateName();
+});
+nameInput.addEventListener('input', function() {
+  if (nameTouched) validateName();
+});
+
+function validateName() {
+  var val = nameInput.value.trim();
+  nameInput.classList.remove('is-valid', 'is-invalid');
+
+  if (!val) {
+    nameInput.classList.add('is-invalid');
+    nameFeedback.className = 'form-feedback error';
+    nameFeedback.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Full name is required.';
+    return;
+  }
+
+  if (val.length < 2) {
+    nameInput.classList.add('is-invalid');
+    nameFeedback.className = 'form-feedback error';
+    nameFeedback.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Name must be at least 2 characters.';
+    return;
+  }
+
+  nameInput.classList.add('is-valid');
+  nameFeedback.className = 'form-feedback success';
+  nameFeedback.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Valid name.';
+}
+
+/* ═══════════════ MODAL ═══════════════ */
+function openModal() {
+  document.getElementById('modalDefault').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function openConfirmModal() {
+  document.getElementById('modalConfirm').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function handleOverlayClick(e, id) {
+  if (e.target === e.currentTarget) {
+    closeModal(id);
+  }
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-backdrop.open').forEach(function(el) {
+      el.classList.remove('open');
+    });
+    document.body.style.overflow = '';
+  }
+});
+
+/* ═══════════════ TABS ═══════════════ */
+function switchTab(btn) {
+  var container = document.getElementById('tabsDemo');
+  var tabs = container.querySelectorAll('.tab-btn');
+  var panels = container.querySelectorAll('.tab-panel');
+  var indicator = container.querySelector('.tab-indicator');
+  var target = btn.dataset.tab;
+
+  tabs.forEach(function(t) {
+    t.classList.remove('active');
+    t.setAttribute('aria-selected', 'false');
+  });
+  btn.classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
+
+  panels.forEach(function(p) {
+    p.classList.remove('active');
+  });
+  var panel = container.querySelector('[data-panel="' + target + '"]');
+  panel.classList.add('active');
+
+  indicator.style.left = btn.offsetLeft + 'px';
+  indicator.style.width = btn.offsetWidth + 'px';
+}
+
+// Init indicator position
+(function() {
+  var first = document.querySelector('#tabsDemo .tab-btn.active');
+  if (first) {
+    var indicator = document.querySelector('#tabsDemo .tab-indicator');
+    indicator.style.left = first.offsetLeft + 'px';
+    indicator.style.width = first.offsetWidth + 'px';
+  }
+})();
+
+/* ═══════════════ DROPDOWN ═══════════════ */
+var dropdownOpen = false;
+var focusedIndex = -1;
+
+function toggleDropdown() {
+  var wrap = document.getElementById('dropdownDemo');
+  dropdownOpen = !dropdownOpen;
+  wrap.classList.toggle('open', dropdownOpen);
+  wrap.querySelector('.dropdown-trigger').setAttribute('aria-expanded', dropdownOpen);
+
+  if (dropdownOpen) {
+    focusedIndex = -1;
+    clearFocus();
+  }
+}
+
+function selectItem(item) {
+  var val = item.dataset.value;
+  document.getElementById('dropdownValue').textContent = item.textContent.trim();
+  dropdownOpen = false;
+  document.getElementById('dropdownDemo').classList.remove('open');
+  document.getElementById('dropdownDemo').querySelector('.dropdown-trigger').setAttribute('aria-expanded', 'false');
+  focusedIndex = -1;
+  clearFocus();
+}
+
+function getItems() {
+  return Array.from(document.querySelectorAll('#dropdownDemo .dropdown-item'));
+}
+
+function clearFocus() {
+  getItems().forEach(function(i) { i.classList.remove('focused'); });
+}
+
+function setFocus(idx) {
+  var items = getItems();
+  if (idx < 0) idx = items.length - 1;
+  if (idx >= items.length) idx = 0;
+
+  // Skip dividers
+  focusedIndex = idx;
+  clearFocus();
+  items[idx].classList.add('focused');
+  items[idx].focus();
+}
+
+function handleDropdownKey(e) {
+  if (!dropdownOpen && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    toggleDropdown();
+    setTimeout(function() { setFocus(0); }, 50);
+    return;
+  }
+
+  if (dropdownOpen) {
+    handleItemKey(e);
+  }
+}
+
+function handleItemKey(e) {
+  var items = getItems();
+
+  switch (e.key) {
+    case 'ArrowDown':
+      e.preventDefault();
+      setFocus(focusedIndex + 1);
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      setFocus(focusedIndex - 1);
+      break;
+    case 'Enter':
+    case ' ':
+      e.preventDefault();
+      if (focusedIndex >= 0 && focusedIndex < items.length) {
+        selectItem(items[focusedIndex]);
+      }
+      break;
+    case 'Escape':
+      e.preventDefault();
+      dropdownOpen = false;
+      document.getElementById('dropdownDemo').classList.remove('open');
+      document.getElementById('dropdownDemo').querySelector('.dropdown-trigger').setAttribute('aria-expanded', 'false');
+      focusedIndex = -1;
+      clearFocus();
+      document.querySelector('#dropdownDemo .dropdown-trigger').focus();
+      break;
+  }
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', function(e) {
+  var wrap = document.getElementById('dropdownDemo');
+  if (dropdownOpen && !wrap.contains(e.target)) {
+    dropdownOpen = false;
+    wrap.classList.remove('open');
+    wrap.querySelector('.dropdown-trigger').setAttribute('aria-expanded', 'false');
+    focusedIndex = -1;
+    clearFocus();
+  }
+});
+</script>
+</body>
+</html>

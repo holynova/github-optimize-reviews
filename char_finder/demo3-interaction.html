@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unicode Character Finder — Interaction Demo</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f9fa;--surface:#ffffff;--surface2:#f1f3f5;--surface3:#e9ecef;
+  --text:#212529;--text2:#495057;--text3:#adb5bd;
+  --accent:#0d6efd;--accent-light:rgba(13,110,253,.08);--accent-hover:#0a58ca;
+  --green:#198754;--green-bg:rgba(25,135,84,.1);
+  --orange:#fd7e14;--orange-bg:rgba(253,126,20,.1);
+  --red:#dc3545;--red-bg:rgba(220,53,69,.1);
+  --purple:#6f42c1;--purple-bg:rgba(111,66,193,.1);
+  --border:#dee2e6;--radius:10px;
+  --shadow:0 1px 3px rgba(0,0,0,.05);
+  --shadow-md:0 4px 16px rgba(0,0,0,.08);
+  --shadow-lg:0 8px 30px rgba(0,0,0,.12);
+  --mono:"SF Mono","Fira Code","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+  --transition:all .2s ease;
+}
+html{font-size:15px}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.5}
+
+/* Layout */
+.app{max-width:960px;margin:0 auto;padding:20px;min-height:100vh}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:16px;flex-wrap:wrap}
+.header-left{display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px}
+.header-title{font-size:20px;font-weight:700}
+.header-badge{font-size:10px;background:var(--green-bg);color:var(--green);padding:2px 8px;border-radius:10px;font-weight:600}
+.header-right{display:flex;gap:8px}
+.header-btn{padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;cursor:pointer;color:var(--text2);transition:var(--transition);display:flex;align-items:center;gap:5px}
+.header-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Main grid layout */
+.content{display:grid;grid-template-columns:1fr 280px;gap:20px;align-items:start}
+@media(max-width:768px){
+  .content{grid-template-columns:1fr}
+  .sidebar-col{order:-1}
+}
+
+/* Search area */
+.search-area{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.search-row{display:flex;gap:10px;align-items:center}
+.search-field{flex:1;position:relative}
+.search-field input{width:100%;padding:10px 14px 10px 38px;border:2px solid var(--border);border-radius:9px;font-size:14px;background:var(--bg);transition:var(--transition);color:var(--text)}
+.search-field input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light);background:var(--surface)}
+.search-field input::placeholder{color:var(--text3)}
+.search-field svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+.search-field .clear-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;display:none;padding:4px;line-height:1}
+.search-field .clear-btn.show{display:block}
+
+/* Keyboard hint */
+.kbd-hint{font-size:11px;color:var(--text3);margin-top:8px;display:flex;gap:12px;flex-wrap:wrap}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;font-family:var(--mono);font-size:10px;color:var(--text2);margin:0 2px}
+
+/* Search history */
+.history{margin-top:12px;display:none}
+.history.show{display:block}
+.history-title{font-size:11px;color:var(--text3);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.history-clear{font-size:10px;color:var(--text3);cursor:pointer;background:none;border:none;text-decoration:underline}
+.history-list{display:flex;flex-wrap:wrap;gap:6px}
+.history-item{padding:4px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-size:12px;cursor:pointer;transition:var(--transition);color:var(--text2);display:flex;align-items:center;gap:4px}
+.history-item:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+
+/* Result grid */
+.results{margin-top:16px}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.results-count{font-size:12px;color:var(--text3)}
+.results-info{font-size:11px;color:var(--text3)}
+
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+
+.char-cell{background:var(--surface);border:2px solid var(--border);border-radius:var(--radius);padding:12px 6px 10px;text-align:center;cursor:pointer;transition:var(--transition);position:relative;user-select:none}
+.char-cell:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow-md);z-index:5}
+.char-cell.focused{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light);z-index:5}
+.char-cell .glyph{font-size:30px;line-height:1.2;transition:transform .15s}
+.char-cell:hover .glyph{transform:scale(1.1)}
+.char-cell .code{font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:3px}
+.char-cell .fav-star{position:absolute;top:3px;right:3px;font-size:12px;opacity:0;transition:opacity .2s;cursor:pointer;background:none;border:none;padding:2px;color:var(--orange)}
+.char-cell:hover .fav-star,.char-cell .fav-star.active{opacity:1}
+.char-cell .fav-star.active{color:var(--orange)}
+.char-cell.copy-flash{animation:copyPulse .4s ease}
+@keyframes copyPulse{
+  0%{transform:translateY(-2px) scale(1);background:var(--green-bg)}
+  50%{transform:translateY(-2px) scale(1.05)}
+  100%{transform:translateY(0) scale(1);background:var(--surface)}
+}
+
+/* Empty */
+.empty{padding:40px 20px;text-align:center;color:var(--text3)}
+.empty-icon{font-size:40px;margin-bottom:8px}
+.empty-text{font-size:13px}
+
+/* Sidebar column */
+.sidebar-col{display:flex;flex-direction:column;gap:16px}
+
+/* Favorites panel */
+.fav-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.panel-count{font-size:10px;background:var(--surface2);padding:1px 7px;border-radius:10px;color:var(--text3)}
+.panel-clear{font-size:10px;color:var(--text3);cursor:pointer;background:none;border:none;text-decoration:underline}
+.fav-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:12px}
+.fav-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 4px;text-align:center;font-size:22px;cursor:pointer;transition:var(--transition);position:relative}
+.fav-item:hover{border-color:var(--accent);background:var(--accent-light)}
+.fav-item .fav-remove{position:absolute;top:2px;right:2px;font-size:10px;background:none;border:none;color:var(--red);cursor:pointer;opacity:0;transition:opacity .15s;padding:2px;line-height:1}
+.fav-item:hover .fav-remove{opacity:1}
+.fav-empty{padding:20px;text-align:center;font-size:12px;color:var(--text3)}
+
+/* Composition panel */
+.comp-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.comp-area{padding:16px}
+.comp-preview{min-height:50px;background:var(--bg);border:1px dashed var(--border);border-radius:8px;padding:12px;text-align:center;font-size:28px;letter-spacing:4px;margin-bottom:10px;word-break:break-all;transition:var(--transition)}
+.comp-preview.has-chars{border-color:var(--accent);background:var(--accent-light)}
+.comp-chars{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.comp-char{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:16px;cursor:pointer;transition:var(--transition);display:flex;align-items:center;gap:4px}
+.comp-char:hover{border-color:var(--red);background:var(--red-bg)}
+.comp-char .x{font-size:10px;color:var(--red)}
+.comp-actions{display:flex;gap:6px}
+.comp-btn{flex:1;padding:7px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:11px;cursor:pointer;text-align:center;transition:var(--transition);color:var(--text2)}
+.comp-btn:hover{background:var(--accent-light);border-color:var(--accent);color:var(--accent)}
+.comp-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.comp-btn.primary:hover{background:var(--accent-hover)}
+.comp-hint{font-size:10px;color:var(--text3);margin-top:8px;text-align:center}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#212529;color:#fff;padding:10px 22px;border-radius:10px;font-size:13px;opacity:0;transition:all .3s;z-index:1000;pointer-events:none;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-icon{font-size:16px}
+
+/* Selection info (above grid) */
+.selection-info{background:var(--accent-light);border:1px solid var(--accent);border-radius:8px;padding:10px 14px;margin-bottom:12px;display:none;align-items:center;gap:12px;font-size:13px}
+.selection-info.show{display:flex}
+.selection-glyph{font-size:28px}
+.selection-text{flex:1}
+.selection-text strong{display:block;font-size:14px}
+.selection-text span{font-size:11px;color:var(--text2)}
+.selection-actions{display:flex;gap:6px}
+.sel-btn{padding:5px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:11px;cursor:pointer;transition:var(--transition);color:var(--text2)}
+.sel-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sel-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">U</div>
+      <span class="header-title">CharFinder</span>
+      <span class="header-badge">Interactive</span>
+    </div>
+    <div class="header-right">
+      <button class="header-btn" id="exportFavBtn" title="Export favorites">&#x2B07; Export</button>
+      <button class="header-btn" id="clearAllBtn" title="Clear all data">&#x1F5D1; Clear</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <!-- Left: Search & Results -->
+    <div class="main-col">
+      <div class="search-area">
+        <div class="search-row">
+          <div class="search-field">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="searchInput" placeholder="Search Unicode characters by name, code, or character..." autocomplete="off">
+            <button class="clear-btn" id="clearBtn">&times;</button>
+          </div>
+        </div>
+        <div class="kbd-hint">
+          <span><span class="kbd">&uarr;</span><span class="kbd">&darr;</span><span class="kbd">&larr;</span><span class="kbd">&rarr;</span> navigate</span>
+          <span><span class="kbd">Enter</span> copy</span>
+          <span><span class="kbd">F</span> favorite</span>
+          <span><span class="kbd">Esc</span> clear</span>
+        </div>
+
+        <!-- Search history -->
+        <div class="history" id="history">
+          <div class="history-title">
+            Recent searches
+            <button class="history-clear" id="historyClear">Clear</button>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </div>
+
+      <!-- Selection info -->
+      <div class="selection-info" id="selectionInfo">
+        <div class="selection-glyph" id="selGlyph"></div>
+        <div class="selection-text">
+          <strong id="selName"></strong>
+          <span id="selMeta"></span>
+        </div>
+        <div class="selection-actions">
+          <button class="sel-btn primary" id="selCopy">Copy</button>
+          <button class="sel-btn" id="selFav">Favorite</button>
+          <button class="sel-btn" id="selComp">Compose</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="results">
+        <div class="results-header">
+          <span class="results-count" id="resultCount"></span>
+          <span class="results-info" id="resultInfo"></span>
+        </div>
+        <div class="char-grid" id="charGrid"></div>
+      </div>
+    </div>
+
+    <!-- Right: Sidebar -->
+    <div class="sidebar-col">
+      <!-- Favorites -->
+      <div class="fav-panel">
+        <div class="panel-head">
+          <span class="panel-title">&#9733; Favorites <span class="panel-count" id="favCount">0</span></span>
+          <button class="panel-clear" id="favClear">Clear</button>
+        </div>
+        <div id="favGrid" class="fav-grid"></div>
+      </div>
+
+      <!-- Composition -->
+      <div class="comp-panel">
+        <div class="panel-head">
+          <span class="panel-title">&#9998; Composition</span>
+        </div>
+        <div class="comp-area">
+          <div class="comp-preview" id="compPreview">Click "Compose" on any character</div>
+          <div class="comp-chars" id="compChars"></div>
+          <div class="comp-actions">
+            <button class="comp-btn primary" id="compCopy">Copy All</button>
+            <button class="comp-btn" id="compClear">Clear</button>
+          </div>
+          <div class="comp-hint">Compose characters by clicking "Compose" on selected characters</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="toast-icon">&#10003;</span><span id="toastText"></span></div>
+
+<script>
+// ── Character data ──
+const CHAR_SETS = [
+  { range:[0x0020,0x007E], name:'Latin' },
+  { range:[0x00C0,0x00FF], name:'Latin Supplement' },
+  { range:[0x0100,0x017F], name:'Latin Extended' },
+  { range:[0x0391,0x03C9], name:'Greek' },
+  { range:[0x0400,0x045F], name:'Cyrillic' },
+  { range:[0x0600,0x06FF], name:'Arabic' },
+  { range:[0x2190,0x21FF], name:'Arrows' },
+  { range:[0x2200,0x22FF], name:'Math' },
+  { range:[0x2500,0x257F], name:'Box Drawing' },
+  { range:[0x25A0,0x25FF], name:'Geometric' },
+  { range:[0x2600,0x26FF], name:'Symbols' },
+  { range:[0x2700,0x27BF], name:'Dingbats' },
+  { range:[0x2800,0x283F], name:'Braille' },
+  { range:[0x3040,0x309F], name:'Hiragana' },
+  { range:[0x30A0,0x30FF], name:'Katakana' },
+  { range:[0x4E00,0x4E9F], name:'CJK' },
+  { range:[0x1F600,0x1F64F], name:'Emoji' },
+];
+
+const ALL_CHARS = [];
+CHAR_SETS.forEach(set => {
+  const [s, e] = set.range;
+  for (let i = s; i <= Math.min(e, s + 127); i++) {
+    if (i < 0x20 || (i >= 0x7F && i < 0xA0)) continue;
+    ALL_CHARS.push({
+      char: String.fromCodePoint(i),
+      cp: i,
+      code: 'U+' + i.toString(16).toUpperCase().padStart(4, '0'),
+      name: getCharName(i, set.name),
+      block: set.name,
+    });
+  }
+});
+
+function getCharName(cp, block) {
+  const basicNames = {0x20:'SPACE',0x21:'EXCLAMATION MARK',0x22:'QUOTATION MARK',0x23:'NUMBER SIGN',0x24:'DOLLAR SIGN',0x25:'PERCENT SIGN',0x26:'AMPERSAND',0x27:'APOSTROPHE',0x28:'LEFT PARENTHESIS',0x29:'RIGHT PARENTHESIS',0x2A:'ASTERISK',0x2B:'PLUS SIGN',0x2C:'COMMA',0x2D:'HYPHEN-MINUS',0x2E:'FULL STOP',0x2F:'SOLIDUS',0x3A:'COLON',0x3B:'SEMICOLON',0x3C:'LESS-THAN SIGN',0x3D:'EQUALS SIGN',0x3E:'GREATER-THAN SIGN',0x3F:'QUESTION MARK',0x40:'COMMERCIAL AT',0x5B:'LEFT SQUARE BRACKET',0x5C:'REVERSE SOLIDUS',0x5D:'RIGHT SQUARE BRACKET',0x5E:'CIRCUMFLEX ACCENT',0x5F:'LOW LINE',0x60:'GRAVE ACCENT',0x7B:'LEFT CURLY BRACKET',0x7C:'VERTICAL LINE',0x7D:'RIGHT CURLY BRACKET',0x7E:'TILDE'};
+  if (basicNames[cp]) return basicNames[cp];
+  if (cp >= 0x30 && cp <= 0x39) return 'DIGIT ' + ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][cp-0x30];
+  if (cp >= 0x41 && cp <= 0x5A) return 'LATIN CAPITAL LETTER ' + String.fromCharCode(cp);
+  if (cp >= 0x61 && cp <= 0x7A) return 'LATIN SMALL LETTER ' + String.fromCharCode(cp - 0x20);
+  const mathNames = {0x2200:'FOR ALL',0x2202:'PARTIAL DIFFERENTIAL',0x2203:'THERE EXISTS',0x2205:'EMPTY SET',0x2207:'NABLA',0x2208:'ELEMENT OF',0x220F:'N-ARY PRODUCT',0x2211:'N-ARY SUMMATION',0x221A:'SQUARE ROOT',0x221E:'INFINITY',0x2227:'LOGICAL AND',0x2228:'LOGICAL OR',0x2229:'INTERSECTION',0x222A:'UNION',0x222B:'INTEGRAL',0x2260:'NOT EQUAL TO',0x2261:'IDENTICAL TO',0x2264:'LESS-THAN OR EQUAL TO',0x2265:'GREATER-THAN OR EQUAL TO'};
+  if (mathNames[cp]) return mathNames[cp];
+  const arrowNames = {0x2190:'LEFTWARDS ARROW',0x2191:'UPWARDS ARROW',0x2192:'RIGHTWARDS ARROW',0x2193:'DOWNWARDS ARROW',0x2194:'LEFT RIGHT ARROW',0x21D0:'LEFTWARDS DOUBLE ARROW',0x21D2:'RIGHTWARDS DOUBLE ARROW'};
+  if (arrowNames[cp]) return arrowNames[cp];
+  if (block === 'Emoji') return 'EMOJI U+' + cp.toString(16).toUpperCase();
+  return block.toUpperCase() + ' U+' + cp.toString(16).toUpperCase().padStart(4,'0');
+}
+
+// ── State ──
+let searchQuery = '';
+let filteredChars = ALL_CHARS.slice(0, 200);
+let focusedIndex = -1;
+let selectedChar = null;
+let favorites = JSON.parse(localStorage.getItem('cf_favs') || '[]');
+let searchHistory = JSON.parse(localStorage.getItem('cf_history') || '[]');
+let composition = [];
+
+// ── Elements ──
+const searchInput = document.getElementById('searchInput');
+const clearBtn = document.getElementById('clearBtn');
+const charGrid = document.getElementById('charGrid');
+const historyEl = document.getElementById('history');
+const historyListEl = document.getElementById('historyList');
+const selectionInfo = document.getElementById('selectionInfo');
+const favGridEl = document.getElementById('favGrid');
+const compPreviewEl = document.getElementById('compPreview');
+const compCharsEl = document.getElementById('compChars');
+
+// ── Search ──
+let searchDebounce;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(performSearch, 120);
+});
+
+function performSearch() {
+  searchQuery = searchInput.value.trim();
+  clearBtn.classList.toggle('show', searchQuery.length > 0);
+  focusedIndex = -1;
+  selectedChar = null;
+  selectionInfo.classList.remove('show');
+
+  if (searchQuery.length === 0) {
+    filteredChars = ALL_CHARS.slice(0, 200);
+  } else {
+    const q = searchQuery.toLowerCase();
+    filteredChars = ALL_CHARS.filter(c =>
+      c.char === searchQuery ||
+      c.code.toLowerCase().includes(q) ||
+      c.name.toLowerCase().includes(q) ||
+      c.block.toLowerCase().includes(q)
+    ).slice(0, 300);
+  }
+
+  // Add to history
+  if (searchQuery.length > 1) {
+    addToHistory(searchQuery);
+  }
+
+  renderGrid();
+}
+
+clearBtn.addEventListener('click', () => {
+  searchInput.value = '';
+  searchQuery = '';
+  clearBtn.classList.remove('show');
+  filteredChars = ALL_CHARS.slice(0, 200);
+  focusedIndex = -1;
+  selectedChar = null;
+  selectionInfo.classList.remove('show');
+  renderGrid();
+  searchInput.focus();
+});
+
+// ── Render grid ──
+function renderGrid() {
+  const count = filteredChars.length;
+  document.getElementById('resultCount').textContent = `${count} character${count !== 1 ? 's' : ''}`;
+  document.getElementById('resultInfo').textContent = searchQuery ? `matching "${searchQuery}"` : 'showing popular characters';
+
+  if (count === 0) {
+    charGrid.innerHTML = '<div class="empty"><div class="empty-icon">&#8709;</div><div class="empty-text">No characters found. Try a different search.</div></div>';
+    return;
+  }
+
+  charGrid.innerHTML = filteredChars.map((c, i) => {
+    const isFav = favorites.includes(c.cp);
+    const isFocused = i === focusedIndex;
+    return `<div class="char-cell ${isFocused ? 'focused' : ''}" data-idx="${i}" data-cp="${c.cp}" data-char="${esc(c.char)}" tabindex="-1">
+      <button class="fav-star ${isFav ? 'active' : ''}" data-fav="${c.cp}" title="Toggle favorite">&#9733;</button>
+      <div class="glyph">${esc(c.char)}</div>
+      <div class="code">${c.code}</div>
+    </div>`;
+  }).join('');
+}
+
+function esc(s) { const m={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}; return s.replace(/[&<>"']/g,c=>m[c]); }
+
+// ── Grid interactions ──
+charGrid.addEventListener('click', e => {
+  const cell = e.target.closest('.char-cell');
+  if (!cell) return;
+
+  // Favorite star
+  if (e.target.closest('.fav-star')) {
+    toggleFavorite(parseInt(e.target.closest('.fav-star').dataset.fav));
+    return;
+  }
+
+  // Select and copy
+  const idx = parseInt(cell.dataset.idx);
+  focusedIndex = idx;
+  selectChar(filteredChars[idx]);
+  copyToClipboard(filteredChars[idx].char, `Copied "${filteredChars[idx].char}"`);
+  flashCell(cell);
+  renderGrid();
+});
+
+function flashCell(cell) {
+  cell.classList.add('copy-flash');
+  setTimeout(() => cell.classList.remove('copy-flash'), 400);
+}
+
+// ── Selection ──
+function selectChar(c) {
+  selectedChar = c;
+  document.getElementById('selGlyph').textContent = c.char;
+  document.getElementById('selName').textContent = c.name;
+  document.getElementById('selMeta').textContent = `${c.code} · ${c.block}`;
+  selectionInfo.classList.add('show');
+}
+
+document.getElementById('selCopy').addEventListener('click', () => {
+  if (selectedChar) copyToClipboard(selectedChar.char, `Copied "${selectedChar.char}"`);
+});
+document.getElementById('selFav').addEventListener('click', () => {
+  if (selectedChar) toggleFavorite(selectedChar.cp);
+});
+document.getElementById('selComp').addEventListener('click', () => {
+  if (selectedChar) addToComposition(selectedChar);
+});
+
+// ── Keyboard navigation ──
+searchInput.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    searchInput.value = '';
+    searchQuery = '';
+    clearBtn.classList.remove('show');
+    filteredChars = ALL_CHARS.slice(0, 200);
+    focusedIndex = -1;
+    selectedChar = null;
+    selectionInfo.classList.remove('show');
+    renderGrid();
+    return;
+  }
+  if (filteredChars.length === 0) return;
+
+  const cols = getGridCols();
+  switch(e.key) {
+    case 'ArrowDown':
+      e.preventDefault();
+      focusedIndex = Math.min(focusedIndex + cols, filteredChars.length - 1);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      focusedIndex = Math.max(focusedIndex - cols, 0);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      focusedIndex = Math.min(focusedIndex + 1, filteredChars.length - 1);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'ArrowLeft':
+      e.preventDefault();
+      focusedIndex = Math.max(focusedIndex - 1, 0);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'Enter':
+      if (focusedIndex >= 0 && focusedIndex < filteredChars.length) {
+        e.preventDefault();
+        const c = filteredChars[focusedIndex];
+        copyToClipboard(c.char, `Copied "${c.char}"`);
+        const cell = charGrid.querySelector(`[data-idx="${focusedIndex}"]`);
+        if (cell) flashCell(cell);
+      }
+      break;
+    case 'f':
+    case 'F':
+      if (focusedIndex >= 0 && focusedIndex < filteredChars.length && !e.ctrlKey && !e.metaKey) {
+        if (document.activeElement === searchInput) break; // only when not typing
+      }
+      break;
+  }
+});
+
+// Global keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (document.activeElement === searchInput) return;
+  if (filteredChars.length === 0) return;
+
+  const cols = getGridCols();
+  switch(e.key) {
+    case 'ArrowDown':
+      e.preventDefault();
+      focusedIndex = Math.min((focusedIndex < 0 ? 0 : focusedIndex + cols), filteredChars.length - 1);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'ArrowUp':
+      e.preventDefault();
+      focusedIndex = Math.max((focusedIndex < 0 ? 0 : focusedIndex - cols), 0);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      focusedIndex = Math.min((focusedIndex < 0 ? 0 : focusedIndex + 1), filteredChars.length - 1);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'ArrowLeft':
+      e.preventDefault();
+      focusedIndex = Math.max((focusedIndex < 0 ? 0 : focusedIndex - 1), 0);
+      selectChar(filteredChars[focusedIndex]);
+      renderGrid();
+      scrollToFocused();
+      break;
+    case 'Enter':
+      if (focusedIndex >= 0 && focusedIndex < filteredChars.length) {
+        e.preventDefault();
+        const c = filteredChars[focusedIndex];
+        copyToClipboard(c.char, `Copied "${c.char}"`);
+        const cell = charGrid.querySelector(`[data-idx="${focusedIndex}"]`);
+        if (cell) flashCell(cell);
+      }
+      break;
+    case 'f':
+    case 'F':
+      if (focusedIndex >= 0 && focusedIndex < filteredChars.length) {
+        toggleFavorite(filteredChars[focusedIndex].cp);
+      }
+      break;
+    case '/':
+      e.preventDefault();
+      searchInput.focus();
+      break;
+    case 'Escape':
+      searchInput.focus();
+      break;
+  }
+});
+
+function getGridCols() {
+  const grid = charGrid;
+  if (!grid.children.length) return 1;
+  const first = grid.children[0];
+  const gridWidth = grid.offsetWidth;
+  const colWidth = first.offsetWidth + 8; // gap
+  return Math.max(1, Math.floor(gridWidth / colWidth));
+}
+
+function scrollToFocused() {
+  const cell = charGrid.querySelector('.char-cell.focused');
+  if (cell) cell.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// ── Favorites ──
+function toggleFavorite(cp) {
+  const idx = favorites.indexOf(cp);
+  if (idx >= 0) {
+    favorites.splice(idx, 1);
+    showToast('Removed from favorites', '&#9734;');
+  } else {
+    favorites.push(cp);
+    showToast('Added to favorites', '&#9733;');
+  }
+  localStorage.setItem('cf_favs', JSON.stringify(favorites));
+  renderFavorites();
+  renderGrid();
+}
+
+function renderFavorites() {
+  document.getElementById('favCount').textContent = favorites.length;
+  if (favorites.length === 0) {
+    favGridEl.innerHTML = '<div class="fav-empty">No favorites yet. Click the star on any character.</div>';
+    return;
+  }
+  favGridEl.innerHTML = favorites.map(cp => {
+    const ch = String.fromCodePoint(cp);
+    return `<div class="fav-item" data-cp="${cp}" title="U+${cp.toString(16).toUpperCase().padStart(4,'0')}">
+      <button class="fav-remove" data-rm="${cp}">&times;</button>
+      ${esc(ch)}
+    </div>`;
+  }).join('');
+}
+
+favGridEl.addEventListener('click', e => {
+  const rm = e.target.closest('.fav-remove');
+  if (rm) {
+    toggleFavorite(parseInt(rm.dataset.rm));
+    return;
+  }
+  const item = e.target.closest('.fav-item');
+  if (item) {
+    const cp = parseInt(item.dataset.cp);
+    const ch = String.fromCodePoint(cp);
+    copyToClipboard(ch, `Copied "${ch}"`);
+  }
+});
+
+document.getElementById('favClear').addEventListener('click', () => {
+  favorites = [];
+  localStorage.setItem('cf_favs', '[]');
+  renderFavorites();
+  renderGrid();
+  showToast('Favorites cleared');
+});
+
+// ── Composition ──
+function addToComposition(c) {
+  composition.push(c);
+  renderComposition();
+  showToast(`Added "${c.char}" to composition`);
+}
+
+function renderComposition() {
+  if (composition.length === 0) {
+    compPreviewEl.textContent = 'Click "Compose" on any character';
+    compPreviewEl.classList.remove('has-chars');
+    compCharsEl.innerHTML = '';
+    return;
+  }
+  compPreviewEl.textContent = composition.map(c => c.char).join('');
+  compPreviewEl.classList.add('has-chars');
+  compCharsEl.innerHTML = composition.map((c, i) =>
+    `<div class="comp-char" data-idx="${i}">${esc(c.char)} <span class="x">&times;</span></div>`
+  ).join('');
+}
+
+compCharsEl.addEventListener('click', e => {
+  const el = e.target.closest('.comp-char');
+  if (!el) return;
+  const idx = parseInt(el.dataset.idx);
+  composition.splice(idx, 1);
+  renderComposition();
+});
+
+document.getElementById('compCopy').addEventListener('click', () => {
+  if (composition.length === 0) return;
+  const text = composition.map(c => c.char).join('');
+  copyToClipboard(text, `Copied composition "${text}"`);
+});
+
+document.getElementById('compClear').addEventListener('click', () => {
+  composition = [];
+  renderComposition();
+});
+
+// ── Search history ──
+function addToHistory(query) {
+  if (!query || query.length < 2) return;
+  searchHistory = searchHistory.filter(h => h !== query);
+  searchHistory.unshift(query);
+  if (searchHistory.length > 10) searchHistory.length = 10;
+  localStorage.setItem('cf_history', JSON.stringify(searchHistory));
+  renderHistory();
+}
+
+function renderHistory() {
+  if (searchHistory.length === 0) {
+    historyEl.classList.remove('show');
+    return;
+  }
+  historyEl.classList.add('show');
+  historyListEl.innerHTML = searchHistory.map(h =>
+    `<button class="history-item" data-query="${esc(h)}">${esc(h)}</button>`
+  ).join('');
+}
+
+historyListEl.addEventListener('click', e => {
+  const item = e.target.closest('.history-item');
+  if (!item) return;
+  searchInput.value = item.dataset.query;
+  performSearch();
+  searchInput.focus();
+});
+
+document.getElementById('historyClear').addEventListener('click', () => {
+  searchHistory = [];
+  localStorage.setItem('cf_history', '[]');
+  renderHistory();
+});
+
+// ── Header buttons ──
+document.getElementById('exportFavBtn').addEventListener('click', () => {
+  if (favorites.length === 0) {
+    showToast('No favorites to export');
+    return;
+  }
+  const text = favorites.map(cp => {
+    const ch = String.fromCodePoint(cp);
+    return `${ch}\tU+${cp.toString(16).toUpperCase().padStart(4,'0')}\t${getCharName(cp, 'Export')}`;
+  }).join('\n');
+  copyToClipboard(text, `Exported ${favorites.length} favorites to clipboard`);
+});
+
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  favorites = [];
+  searchHistory = [];
+  composition = [];
+  localStorage.removeItem('cf_favs');
+  localStorage.removeItem('cf_history');
+  renderFavorites();
+  renderHistory();
+  renderComposition();
+  showToast('All data cleared');
+});
+
+// ── Utilities ──
+function copyToClipboard(text, msg) {
+  navigator.clipboard?.writeText(text).then(() => {
+    showToast(msg || 'Copied!');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast(msg || 'Copied!');
+  });
+}
+
+let toastTimer;
+function showToast(msg, icon) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = msg;
+  t.querySelector('.toast-icon').innerHTML = icon || '&#10003;';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Init ──
+renderGrid();
+renderFavorites();
+renderHistory();
+renderComposition();
+searchInput.focus();
+</script>
+</body>
+</html>

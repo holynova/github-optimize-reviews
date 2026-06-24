@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Effects Kit — Masonry Gallery</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a1a;--surface:#12122a;--surface2:#1a1a3a;--text:#e0e0f0;--text-dim:#8888aa;
+  --cyan:#00e5ff;--magenta:#ff00e5;--gold:#ffd700;--lime:#a0ff00;--orange:#ff8c00;
+  --radius:12px;--transition:0.3s cubic-bezier(.4,0,.2,1);
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  min-height:100vh;overflow-x:hidden;line-height:1.6;
+}
+/* Header */
+.header{
+  text-align:center;padding:3rem 1.5rem 1.5rem;
+  background:linear-gradient(180deg,#0f0f2e 0%,var(--bg) 100%);
+}
+.header h1{
+  font-size:clamp(1.6rem,4vw,2.8rem);font-weight:800;letter-spacing:-0.02em;
+  background:linear-gradient(135deg,var(--cyan),var(--magenta),var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;margin-bottom:0.4rem;
+}
+.header p{color:var(--text-dim);font-size:1rem}
+/* Toolbar */
+.toolbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,10,26,0.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(255,255,255,0.06);
+  padding:0.8rem 1.5rem;
+}
+.toolbar-inner{
+  max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;
+}
+.hamburger{display:none;background:none;border:none;color:var(--text);cursor:pointer;padding:6px;border-radius:8px}
+.hamburger svg{width:24px;height:24px}
+.hamburger:hover{background:rgba(255,255,255,0.08)}
+.filter-bar{display:flex;flex-wrap:wrap;gap:0.5rem;flex:1;min-width:0}
+.filter-pill{
+  padding:0.4rem 1rem;border-radius:999px;border:1px solid rgba(255,255,255,0.1);
+  background:transparent;color:var(--text-dim);font-size:0.85rem;font-weight:600;
+  cursor:pointer;transition:all var(--transition);white-space:nowrap;user-select:none;
+}
+.filter-pill:hover{background:rgba(255,255,255,0.06);color:var(--text)}
+.filter-pill.active{color:#fff}
+.filter-pill[data-cat="all"].active{background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3)}
+.filter-pill[data-cat="hover"].active{background:rgba(0,229,255,0.18);border-color:var(--cyan);color:var(--cyan)}
+.filter-pill[data-cat="flip"].active{background:rgba(255,0,229,0.18);border-color:var(--magenta);color:var(--magenta)}
+.filter-pill[data-cat="glow"].active{background:rgba(255,215,0,0.18);border-color:var(--gold);color:var(--gold)}
+.filter-pill[data-cat="parallax"].active{background:rgba(160,255,0,0.18);border-color:var(--lime);color:var(--lime)}
+.filter-pill[data-cat="3d"].active{background:rgba(255,140,0,0.18);border-color:var(--orange);color:var(--orange)}
+.search-wrap{
+  position:relative;min-width:200px;max-width:280px;flex:0 1 280px;margin-left:auto;
+}
+.search-wrap svg{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;
+  color:var(--text-dim);pointer-events:none;
+}
+.search-input{
+  width:100%;padding:0.5rem 0.75rem 0.5rem 2.2rem;border-radius:999px;
+  border:1px solid rgba(255,255,255,0.1);background:var(--surface);color:var(--text);
+  font-size:0.85rem;outline:none;transition:border-color var(--transition);
+}
+.search-input:focus{border-color:var(--cyan)}
+.search-input::placeholder{color:var(--text-dim)}
+.stats-bar{
+  max-width:1400px;margin:1rem auto 0;padding:0 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+}
+.stats-count{font-size:0.85rem;color:var(--text-dim)}
+.stats-count span{color:var(--text);font-weight:700}
+/* Masonry */
+.masonry{
+  max-width:1400px;margin:1.5rem auto;padding:0 1.5rem;
+  columns:3;column-gap:1.25rem;
+}
+@media(max-width:1024px){.masonry{columns:2}}
+@media(max-width:640px){.masonry{columns:1}}
+/* Card */
+.card{
+  break-inside:avoid;margin-bottom:1.25rem;
+  background:var(--surface);border:1px solid rgba(255,255,255,0.06);
+  border-radius:var(--radius);overflow:hidden;
+  transition:transform var(--transition),box-shadow var(--transition),opacity 0.4s ease,max-height 0.4s ease,margin 0.4s ease,padding 0.4s ease;
+  transform:translateY(40px) scale(0.96);opacity:0;
+  will-change:transform,opacity;
+}
+.card.visible{transform:translateY(0) scale(1);opacity:1}
+.card.hidden{transform:scale(0.92);opacity:0;height:0;margin:0;padding:0;border:0;overflow:hidden;pointer-events:none}
+.card:hover{transform:translateY(-4px) scale(1.02);z-index:2}
+.card[data-cat="hover"]:hover{box-shadow:0 8px 40px rgba(0,229,255,0.25),0 0 0 1px rgba(0,229,255,0.2)}
+.card[data-cat="flip"]:hover{box-shadow:0 8px 40px rgba(255,0,229,0.25),0 0 0 1px rgba(255,0,229,0.2)}
+.card[data-cat="glow"]:hover{box-shadow:0 8px 40px rgba(255,215,0,0.25),0 0 0 1px rgba(255,215,0,0.2)}
+.card[data-cat="parallax"]:hover{box-shadow:0 8px 40px rgba(160,255,0,0.25),0 0 0 1px rgba(160,255,0,0.2)}
+.card[data-cat="3d"]:hover{box-shadow:0 8px 40px rgba(255,140,0,0.25),0 0 0 1px rgba(255,140,0,0.2)}
+.card-demo{
+  height:180px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--surface2),var(--bg));
+  display:flex;align-items:center;justify-content:center;
+}
+.card-body{padding:1rem 1.2rem 1.2rem}
+.card-title{font-size:1rem;font-weight:700;margin-bottom:0.3rem}
+.card-desc{font-size:0.82rem;color:var(--text-dim);margin-bottom:0.7rem;line-height:1.5}
+.card-badge{
+  display:inline-flex;align-items:center;gap:0.35rem;
+  font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;
+  padding:0.25rem 0.7rem;border-radius:999px;
+}
+.card-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.card[data-cat="hover"] .card-badge{background:rgba(0,229,255,0.12);color:var(--cyan)}
+.card[data-cat="flip"] .card-badge{background:rgba(255,0,229,0.12);color:var(--magenta)}
+.card[data-cat="glow"] .card-badge{background:rgba(255,215,0,0.12);color:var(--gold)}
+.card[data-cat="parallax"] .card-badge{background:rgba(160,255,0,0.12);color:var(--lime)}
+.card[data-cat="3d"] .card-badge{background:rgba(255,140,0,0.12);color:var(--orange)}
+/* HOVER - Magnetic Pull */
+.demo-magnetic{
+  width:80px;height:80px;border-radius:50%;background:var(--cyan);
+  transition:transform 0.15s ease-out;box-shadow:0 0 30px rgba(0,229,255,0.4);
+}
+/* HOVER - Ripple Wave */
+.demo-ripple .ripple-circle{
+  width:60px;height:60px;border-radius:50%;border:3px solid var(--cyan);
+  animation:ripple-expand 2s ease-out infinite;
+}
+.demo-ripple .ripple-circle:nth-child(2){animation-delay:0.5s}
+.demo-ripple .ripple-circle:nth-child(3){animation-delay:1s}
+@keyframes ripple-expand{
+  0%{transform:scale(0.5);opacity:1}
+  100%{transform:scale(2.5);opacity:0}
+}
+/* HOVER - Tilt Perspective */
+.demo-tilt{
+  width:100px;height:70px;background:linear-gradient(135deg,var(--cyan),#0080a0);
+  border-radius:10px;transition:transform 0.3s ease;transform-style:preserve-3d;
+  box-shadow:0 10px 30px rgba(0,229,255,0.3);
+}
+/* FLIP - 3D Card Flip */
+.demo-flip-card{width:80px;height:110px;perspective:300px}
+.demo-flip-inner{
+  width:100%;height:100%;position:relative;
+  transform-style:preserve-3d;transition:transform 0.7s cubic-bezier(.4,0,.2,1);
+}
+.card-demo:hover .demo-flip-inner{transform:rotateY(180deg)}
+.demo-flip-front,.demo-flip-back{
+  position:absolute;inset:0;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:1.5rem;backface-visibility:hidden;
+}
+.demo-flip-front{background:linear-gradient(135deg,var(--magenta),#a000a0);color:#fff}
+.demo-flip-back{
+  background:linear-gradient(135deg,#3a0050,var(--magenta));
+  color:#fff;transform:rotateY(180deg);
+}
+/* FLIP - Cube Rotation */
+.demo-cube{width:70px;height:70px;perspective:300px}
+.demo-cube-inner{
+  width:100%;height:100%;position:relative;transform-style:preserve-3d;
+  animation:cube-spin 4s linear infinite;
+}
+.card-demo:hover .demo-cube-inner{animation-duration:1.5s}
+@keyframes cube-spin{0%{transform:rotateX(0) rotateY(0)}100%{transform:rotateX(360deg) rotateY(360deg)}}
+.demo-cube-face{
+  position:absolute;width:70px;height:70px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  border:2px solid var(--magenta);background:rgba(255,0,229,0.1);font-size:0.7rem;color:var(--magenta);font-weight:700;
+}
+.demo-cube-face:nth-child(1){transform:translateZ(35px)}
+.demo-cube-face:nth-child(2){transform:rotateY(90deg) translateZ(35px)}
+.demo-cube-face:nth-child(3){transform:rotateY(180deg) translateZ(35px)}
+.demo-cube-face:nth-child(4){transform:rotateY(270deg) translateZ(35px)}
+.demo-cube-face:nth-child(5){transform:rotateX(90deg) translateZ(35px)}
+.demo-cube-face:nth-child(6){transform:rotateX(-90deg) translateZ(35px)}
+/* FLIP - Spiral Flip */
+.demo-spiral{
+  width:90px;height:60px;background:linear-gradient(135deg,var(--magenta),#600080);
+  border-radius:10px;transition:transform 0.6s cubic-bezier(.4,0,.2,1);
+}
+.card-demo:hover .demo-spiral{transform:rotateY(360deg) scale(1.1)}
+/* GLOW - Neon Pulse */
+.demo-neon{
+  font-size:1.8rem;font-weight:900;color:var(--gold);
+  text-shadow:0 0 10px var(--gold),0 0 30px var(--gold),0 0 60px rgba(255,215,0,0.5);
+  animation:neon-flicker 2s ease-in-out infinite;
+}
+@keyframes neon-flicker{
+  0%,100%{opacity:1;text-shadow:0 0 10px var(--gold),0 0 30px var(--gold),0 0 60px rgba(255,215,0,0.5)}
+  50%{opacity:0.85;text-shadow:0 0 5px var(--gold),0 0 15px var(--gold),0 0 30px rgba(255,215,0,0.3)}
+}
+/* GLOW - Aurora Shimmer */
+.demo-aurora{
+  width:120px;height:80px;border-radius:12px;
+  background:linear-gradient(135deg,var(--gold),#ff6b00,var(--gold),#ffd700);
+  background-size:300% 300%;animation:aurora-shift 3s ease infinite;
+}
+@keyframes aurora-shift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+/* GLOW - Plasma Burst */
+.demo-plasma{position:relative;width:100%;height:100%}
+.demo-plasma .plasma-orb{
+  position:absolute;border-radius:50%;
+  animation:plasma-float 3s ease-in-out infinite;
+}
+.demo-plasma .plasma-orb:nth-child(1){
+  width:50px;height:50px;top:50%;left:50%;
+  background:radial-gradient(var(--gold),transparent);
+  transform:translate(-50%,-50%);animation-delay:0s;
+}
+.demo-plasma .plasma-orb:nth-child(2){
+  width:30px;height:30px;top:30%;left:25%;
+  background:radial-gradient(#ffaa00,transparent);animation-delay:0.5s;
+}
+.demo-plasma .plasma-orb:nth-child(3){
+  width:25px;height:25px;top:60%;left:70%;
+  background:radial-gradient(var(--gold),transparent);animation-delay:1s;
+}
+@keyframes plasma-float{
+  0%,100%{transform:translate(0,0) scale(1);opacity:0.8}
+  33%{transform:translate(10px,-15px) scale(1.2);opacity:1}
+  66%{transform:translate(-10px,10px) scale(0.9);opacity:0.6}
+}
+/* PARALLAX - Depth Layers */
+.demo-depth{position:relative;width:100%;height:100%;overflow:hidden}
+.demo-depth .layer{
+  position:absolute;border-radius:8px;transition:transform 0.3s ease;
+}
+.demo-depth .layer-1{
+  width:80px;height:50px;background:rgba(160,255,0,0.15);top:20%;left:10%;
+  border:1px solid rgba(160,255,0,0.3);
+}
+.demo-depth .layer-2{
+  width:60px;height:40px;background:rgba(160,255,0,0.25);top:35%;left:40%;
+  border:1px solid rgba(160,255,0,0.4);
+}
+.demo-depth .layer-3{
+  width:40px;height:30px;background:rgba(160,255,0,0.4);top:50%;left:60%;
+  border:1px solid rgba(160,255,0,0.6);
+}
+.card-demo:hover .demo-depth .layer-1{transform:translate(-8px,-5px)}
+.card-demo:hover .demo-depth .layer-2{transform:translate(5px,-10px)}
+.card-demo:hover .demo-depth .layer-3{transform:translate(12px,-18px)}
+/* PARALLAX - Floating Elements */
+.demo-float{position:relative;width:100%;height:100%}
+.demo-float .float-shape{
+  position:absolute;border-radius:8px;
+  animation:float-gentle 3s ease-in-out infinite;
+}
+.demo-float .float-shape:nth-child(1){
+  width:30px;height:30px;background:var(--lime);top:20%;left:15%;animation-delay:0s;opacity:0.8;
+}
+.demo-float .float-shape:nth-child(2){
+  width:20px;height:20px;background:rgba(160,255,0,0.6);top:50%;left:45%;animation-delay:0.4s;
+  border-radius:50%;
+}
+.demo-float .float-shape:nth-child(3){
+  width:25px;height:25px;background:rgba(160,255,0,0.7);top:35%;left:70%;animation-delay:0.8s;
+  clip-path:polygon(50% 0%,0% 100%,100% 100%);
+}
+.demo-float .float-shape:nth-child(4){
+  width:18px;height:18px;background:var(--lime);top:65%;left:30%;animation-delay:1.2s;opacity:0.7;
+  border-radius:50%;
+}
+@keyframes float-gentle{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-18px)}
+}
+/* PARALLAX - Mouse Follow */
+.demo-mousefollow{position:relative;width:100%;height:100%}
+.demo-mousefollow .follower{
+  position:absolute;width:40px;height:40px;border-radius:50%;
+  background:radial-gradient(var(--lime),rgba(160,255,0,0.2));
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  transition:all 0.15s ease-out;
+}
+.demo-mousefollow .trail{
+  position:absolute;width:25px;height:25px;border-radius:50%;
+  border:2px solid rgba(160,255,0,0.4);top:50%;left:50%;
+  transform:translate(-50%,-50%);transition:all 0.25s ease-out;
+}
+/* HOVER - Shadow Expand */
+.demo-shadow-expand{
+  width:80px;height:80px;border-radius:16px;
+  background:linear-gradient(135deg,var(--cyan),#0080a0);
+  transition:box-shadow 0.4s ease,transform 0.3s ease;
+  box-shadow:0 0 0 rgba(0,229,255,0);
+}
+.card-demo:hover .demo-shadow-expand{
+  box-shadow:0 0 30px rgba(0,229,255,0.5),0 0 60px rgba(0,229,255,0.25),0 0 90px rgba(0,229,255,0.1);
+  transform:scale(1.05);
+}
+/* GLOW - Pulsing Ring */
+.demo-pulse-ring{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.demo-pulse-ring .ring{
+  position:absolute;width:40px;height:40px;border-radius:50%;
+  border:3px solid var(--gold);animation:ring-expand 2s ease-out infinite;
+}
+.demo-pulse-ring .ring:nth-child(2){animation-delay:0.5s}
+.demo-pulse-ring .ring:nth-child(3){animation-delay:1s}
+.demo-pulse-ring .ring:nth-child(4){animation-delay:1.5s}
+@keyframes ring-expand{
+  0%{transform:scale(0.5);opacity:1;border-width:3px}
+  100%{transform:scale(3);opacity:0;border-width:1px}
+}
+/* PARALLAX - Tilt Shift */
+.demo-tilt-shift{position:relative;width:100%;height:100%;perspective:400px}
+.demo-tilt-shift .plane{
+  position:absolute;border-radius:8px;transition:transform 0.4s ease;
+}
+.demo-tilt-shift .plane-1{
+  width:90px;height:45px;background:rgba(160,255,0,0.12);border:1px solid rgba(160,255,0,0.25);
+  top:15%;left:10%;transform:rotateX(15deg);
+}
+.demo-tilt-shift .plane-2{
+  width:70px;height:35px;background:rgba(160,255,0,0.2);border:1px solid rgba(160,255,0,0.35);
+  top:40%;left:35%;transform:rotateX(10deg);
+}
+.demo-tilt-shift .plane-3{
+  width:50px;height:25px;background:rgba(160,255,0,0.3);border:1px solid rgba(160,255,0,0.5);
+  top:60%;left:55%;transform:rotateX(5deg);
+}
+.card-demo:hover .demo-tilt-shift .plane-1{transform:rotateX(30deg) translateZ(10px)}
+.card-demo:hover .demo-tilt-shift .plane-2{transform:rotateX(20deg) translateZ(20px)}
+.card-demo:hover .demo-tilt-shift .plane-3{transform:rotateX(10deg) translateZ(30px)}
+/* 3D - Perspective Rotate */
+.demo-persp{
+  width:90px;height:65px;background:linear-gradient(135deg,var(--orange),#c06000);
+  border-radius:10px;transition:transform 0.4s ease;transform-style:preserve-3d;
+  animation:persp-idle 4s ease-in-out infinite;
+}
+.card-demo:hover .demo-persp{
+  animation:none;transform:perspective(300px) rotateY(25deg) rotateX(-15deg);
+}
+@keyframes persp-idle{
+  0%,100%{transform:perspective(300px) rotateY(-5deg) rotateX(3deg)}
+  50%{transform:perspective(300px) rotateY(5deg) rotateX(-3deg)}
+}
+/* 3D - Fold Open */
+.demo-fold{display:flex;gap:2px;perspective:300px}
+.demo-fold .fold-panel{
+  width:40px;height:70px;border-radius:6px;
+  background:linear-gradient(180deg,var(--orange),#a05000);
+  transition:transform 0.5s cubic-bezier(.4,0,.2,1);transform-origin:center center;
+}
+.card-demo:hover .demo-fold .fold-panel:nth-child(1){transform:rotateY(-30deg)}
+.card-demo:hover .demo-fold .fold-panel:nth-child(2){transform:translateZ(20px) scale(1.05)}
+.card-demo:hover .demo-fold .fold-panel:nth-child(3){transform:rotateY(30deg)}
+/* 3D - Morphing Shape */
+.demo-morph{
+  width:70px;height:70px;background:linear-gradient(135deg,var(--orange),#ff4500);
+  animation:morph-shape 4s ease-in-out infinite;
+  transition:animation-duration 0.3s;
+}
+.card-demo:hover .demo-morph{animation-duration:1.5s}
+@keyframes morph-shape{
+  0%{border-radius:50% 50% 50% 50%}
+  25%{border-radius:30% 70% 70% 30%}
+  50%{border-radius:50% 30% 50% 70%}
+  75%{border-radius:70% 50% 30% 50%}
+  100%{border-radius:50% 50% 50% 50%}
+}
+/* Bottom */
+.bottom-section{
+  max-width:1400px;margin:2rem auto 4rem;padding:0 1.5rem;
+  display:flex;flex-direction:column;align-items:center;gap:1.5rem;
+}
+.load-more{
+  padding:0.75rem 2.5rem;border-radius:999px;
+  border:1px solid rgba(255,255,255,0.15);background:var(--surface);
+  color:var(--text);font-size:0.95rem;font-weight:600;cursor:pointer;
+  transition:all var(--transition);position:relative;overflow:hidden;
+}
+.load-more::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,229,255,0.1),rgba(255,0,229,0.1));
+  opacity:0;transition:opacity var(--transition);
+}
+.load-more:hover{border-color:rgba(255,255,255,0.3);transform:translateY(-2px)}
+.load-more:hover::before{opacity:1}
+.load-more:active{transform:translateY(0)}
+.visible-stats{font-size:0.82rem;color:var(--text-dim);text-align:center}
+.visible-stats span{color:var(--text);font-weight:700}
+/* Mobile filter drawer */
+.filter-drawer{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(10,10,26,0.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  flex-direction:column;align-items:center;justify-content:center;gap:1rem;
+  opacity:0;pointer-events:none;transition:opacity 0.3s ease;
+}
+.filter-drawer.open{opacity:1;pointer-events:auto}
+.filter-drawer .filter-pill{font-size:1.1rem;padding:0.7rem 2rem}
+.filter-drawer-close{
+  position:absolute;top:1.5rem;right:1.5rem;background:none;border:none;
+  color:var(--text);cursor:pointer;font-size:1.5rem;width:40px;height:40px;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;
+}
+.filter-drawer-close:hover{background:rgba(255,255,255,0.08)}
+.no-results{
+  text-align:center;padding:4rem 1rem;color:var(--text-dim);
+  display:none;column-span:all;
+}
+.no-results.show{display:block}
+.no-results svg{width:48px;height:48px;margin-bottom:1rem;opacity:0.4}
+@media(max-width:640px){
+  .filter-bar-desktop{display:none}
+  .hamburger{display:flex}
+  .filter-drawer{display:flex}
+  .search-wrap{max-width:100%;flex:1 1 100%}
+}
+@media(min-width:641px){
+  .filter-drawer{display:none!important}
+}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#2a2a4a;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#3a3a5a}
+</style>
+</head>
+<body>
+<header class="header">
+  <h1>Card Effects Kit — Masonry Gallery</h1>
+  <p>18 interactive card effects with live previews</p>
+</header>
+<nav class="toolbar" role="toolbar" aria-label="Filter and search">
+  <div class="toolbar-inner">
+    <button class="hamburger" aria-label="Open filters" id="hamburgerBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="filter-bar filter-bar-desktop" id="filterBar" role="group" aria-label="Category filters">
+      <button class="filter-pill active" data-cat="all">All</button>
+      <button class="filter-pill" data-cat="hover">Hover</button>
+      <button class="filter-pill" data-cat="flip">Flip</button>
+      <button class="filter-pill" data-cat="glow">Glow</button>
+      <button class="filter-pill" data-cat="parallax">Parallax</button>
+      <button class="filter-pill" data-cat="3d">3D</button>
+    </div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+      <input type="text" class="search-input" id="searchInput" placeholder="Search effects..." aria-label="Search effects">
+    </div>
+  </div>
+</nav>
+<div class="filter-drawer" id="filterDrawer">
+  <button class="filter-drawer-close" id="drawerClose" aria-label="Close filters">&times;</button>
+  <button class="filter-pill active" data-cat="all">All</button>
+  <button class="filter-pill" data-cat="hover">Hover</button>
+  <button class="filter-pill" data-cat="flip">Flip</button>
+  <button class="filter-pill" data-cat="glow">Glow</button>
+  <button class="filter-pill" data-cat="parallax">Parallax</button>
+  <button class="filter-pill" data-cat="3d">3D</button>
+</div>
+<div class="stats-bar">
+  <div class="stats-count">Showing <span id="visibleCount">18</span> of 18 effects</div>
+</div>
+<div class="masonry" id="masonryGrid">
+  <!-- HOVER: Magnetic Pull -->
+  <div class="card" data-cat="hover" data-name="Magnetic Pull" data-desc="Elements gravitate toward the cursor with magnetic attraction">
+    <div class="card-demo">
+      <div class="demo-magnetic"></div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Magnetic Pull</div>
+      <div class="card-desc">Elements gravitate toward the cursor with magnetic attraction</div>
+      <span class="card-badge">Hover</span>
+    </div>
+  </div>
+  <!-- HOVER: Ripple Wave -->
+  <div class="card" data-cat="hover" data-name="Ripple Wave" data-desc="Expanding concentric rings ripple outward from the interaction point">
+    <div class="card-demo">
+      <div class="demo-ripple" style="display:flex;align-items:center;justify-content:center;position:relative;width:100%;height:100%">
+        <div class="ripple-circle" style="position:absolute"></div>
+        <div class="ripple-circle" style="position:absolute"></div>
+        <div class="ripple-circle" style="position:absolute"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Ripple Wave</div>
+      <div class="card-desc">Expanding concentric rings ripple outward from the interaction point</div>
+      <span class="card-badge">Hover</span>
+    </div>
+  </div>
+  <!-- HOVER: Tilt Perspective -->
+  <div class="card" data-cat="hover" data-name="Tilt Perspective" data-desc="3D tilt response follows cursor position with depth shadow">
+    <div class="card-demo" style="perspective:400px">
+      <div class="demo-tilt"></div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Tilt Perspective</div>
+      <div class="card-desc">3D tilt response follows cursor position with depth shadow</div>
+      <span class="card-badge">Hover</span>
+    </div>
+  </div>
+  <!-- HOVER: Shadow Expand -->
+  <div class="card" data-cat="hover" data-name="Shadow Expand" data-desc="Glowing shadow radiates outward from the element on hover">
+    <div class="card-demo">
+      <div class="demo-shadow-expand"></div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Shadow Expand</div>
+      <div class="card-desc">Glowing shadow radiates outward from the element on hover</div>
+      <span class="card-badge">Hover</span>
+    </div>
+  </div>
+  <!-- FLIP: 3D Card Flip -->
+  <div class="card" data-cat="flip" data-name="3D Card Flip" data-desc="Classic two-face card with smooth Y-axis rotation revealing the back">
+    <div class="card-demo">
+      <div class="demo-flip-card">
+        <div class="demo-flip-inner">
+          <div class="demo-flip-front">?</div>
+          <div class="demo-flip-back">!</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">3D Card Flip</div>
+      <div class="card-desc">Classic two-face card with smooth Y-axis rotation revealing the back</div>
+      <span class="card-badge">Flip</span>
+    </div>
+  </div>
+  <!-- FLIP: Cube Rotation -->
+  <div class="card" data-cat="flip" data-name="Cube Rotation" data-desc="A 3D cube continuously rotates through all axes, speeds up on hover">
+    <div class="card-demo">
+      <div class="demo-cube">
+        <div class="demo-cube-inner">
+          <div class="demo-cube-face">A</div>
+          <div class="demo-cube-face">B</div>
+          <div class="demo-cube-face">C</div>
+          <div class="demo-cube-face">D</div>
+          <div class="demo-cube-face">E</div>
+          <div class="demo-cube-face">F</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Cube Rotation</div>
+      <div class="card-desc">A 3D cube continuously rotates through all axes, speeds up on hover</div>
+      <span class="card-badge">Flip</span>
+    </div>
+  </div>
+  <!-- FLIP: Spiral Flip -->
+  <div class="card" data-cat="flip" data-name="Spiral Flip" data-desc="Full 360-degree Y-axis spin with easing and scale bounce">
+    <div class="card-demo">
+      <div class="demo-spiral"></div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Spiral Flip</div>
+      <div class="card-desc">Full 360-degree Y-axis spin with easing and scale bounce</div>
+      <span class="card-badge">Flip</span>
+    </div>
+  </div>
+  <!-- GLOW: Neon Pulse -->
+  <div class="card" data-cat="glow" data-name="Neon Pulse" data-desc="Pulsating neon text glow with realistic flicker effect">
+    <div class="card-demo">
+      <div class="demo-neon">NEON</div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Neon Pulse</div>
+      <div class="card-desc">Pulsating neon text glow with realistic flicker effect</div>
+      <span class="card-badge">Glow</span>
+    </div>
+  </div>
+  <!-- GLOW: Aurora Shimmer -->
+  <div class="card" data-cat="glow" data-name="Aurora Shimmer" data-desc="Gradient surface shifts colors like the northern lights">
+    <div class="card-demo">
+      <div class="demo-aurora"></div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Aurora Shimmer</div>
+      <div class="card-desc">Gradient surface shifts colors like the northern lights</div>
+      <span class="card-badge">Glow</span>
+    </div>
+  </div>
+  <!-- GLOW: Plasma Burst -->
+  <div class="card" data-cat="glow" data-name="Plasma Burst" data-desc="Floating orbs of light orbit and pulse with plasma energy">
+    <div class="card-demo">
+      <div class="demo-plasma">
+        <div class="plasma-orb"></div>
+        <div class="plasma-orb"></div>
+        <div class="plasma-orb"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Plasma Burst</div>
+      <div class="card-desc">Floating orbs of light orbit and pulse with plasma energy</div>
+      <span class="card-badge">Glow</span>
+    </div>
+  </div>
+  <!-- GLOW: Pulsing Ring -->
+  <div class="card" data-cat="glow" data-name="Pulsing Ring" data-desc="Concentric rings expand outward with fading golden glow">
+    <div class="card-demo">
+      <div class="demo-pulse-ring">
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="ring"></div>
+        <div class="ring"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Pulsing Ring</div>
+      <div class="card-desc">Concentric rings expand outward with fading golden glow</div>
+      <span class="card-badge">Glow</span>
+    </div>
+  </div>
+  <!-- PARALLAX: Depth Layers -->
+  <div class="card" data-cat="parallax" data-name="Depth Layers" data-desc="Multiple layers move at different speeds creating depth illusion">
+    <div class="card-demo">
+      <div class="demo-depth">
+        <div class="layer layer-1"></div>
+        <div class="layer layer-2"></div>
+        <div class="layer layer-3"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Depth Layers</div>
+      <div class="card-desc">Multiple layers move at different speeds creating depth illusion</div>
+      <span class="card-badge">Parallax</span>
+    </div>
+  </div>
+  <!-- PARALLAX: Floating Elements -->
+  <div class="card" data-cat="parallax" data-name="Floating Elements" data-desc="Geometric shapes gently float and drift in 3D space">
+    <div class="card-demo">
+      <div class="demo-float">
+        <div class="float-shape"></div>
+        <div class="float-shape"></div>
+        <div class="float-shape"></div>
+        <div class="float-shape"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Floating Elements</div>
+      <div class="card-desc">Geometric shapes gently float and drift in 3D space</div>
+      <span class="card-badge">Parallax</span>
+    </div>
+  </div>
+  <!-- PARALLAX: Mouse Follow -->
+  <div class="card" data-cat="parallax" data-name="Mouse Follow" data-desc="A glowing orb tracks cursor movement with eased lag">
+    <div class="card-demo">
+      <div class="demo-mousefollow">
+        <div class="trail"></div>
+        <div class="follower"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Mouse Follow</div>
+      <div class="card-desc">A glowing orb tracks cursor movement with eased lag</div>
+      <span class="card-badge">Parallax</span>
+    </div>
+  </div>
+  <!-- PARALLAX: Tilt Shift -->
+  <div class="card" data-cat="parallax" data-name="Tilt Shift" data-desc="Layered planes tilt at different angles creating depth parallax">
+    <div class="card-demo">
+      <div class="demo-tilt-shift">
+        <div class="plane plane-1"></div>
+        <div class="plane plane-2"></div>
+        <div class="plane plane-3"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Tilt Shift</div>
+      <div class="card-desc">Layered planes tilt at different angles creating depth parallax</div>
+      <span class="card-badge">Parallax</span>
+    </div>
+  </div>
+  <!-- 3D: Perspective Rotate -->
+  <div class="card" data-cat="3d" data-name="Perspective Rotate" data-desc="Gentle idle rotation in 3D space snaps to angle on hover">
+    <div class="card-demo" style="perspective:300px">
+      <div class="demo-persp"></div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Perspective Rotate</div>
+      <div class="card-desc">Gentle idle rotation in 3D space snaps to angle on hover</div>
+      <span class="card-badge">3D</span>
+    </div>
+  </div>
+  <!-- 3D: Fold Open -->
+  <div class="card" data-cat="3d" data-name="Fold Open" data-desc="Three panels fold apart like opening a brochure in 3D">
+    <div class="card-demo" style="perspective:300px">
+      <div class="demo-fold">
+        <div class="fold-panel"></div>
+        <div class="fold-panel"></div>
+        <div class="fold-panel"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Fold Open</div>
+      <div class="card-desc">Three panels fold apart like opening a brochure in 3D</div>
+      <span class="card-badge">3D</span>
+    </div>
+  </div>
+  <!-- 3D: Morphing Shape -->
+  <div class="card" data-cat="3d" data-name="Morphing Shape" data-desc="Organic shape continuously morphs between blob forms, accelerates on hover">
+    <div class="card-demo">
+      <div class="demo-morph"></div>
+    </div>
+    <div class="card-body">
+      <div class="card-title">Morphing Shape</div>
+      <div class="card-desc">Organic shape continuously morphs between blob forms, accelerates on hover</div>
+      <span class="card-badge">3D</span>
+    </div>
+  </div>
+  <div class="no-results" id="noResults">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/><line x1="8" y1="8" x2="14" y2="14"/><line x1="14" y1="8" x2="8" y2="14"/></svg>
+    <p>No effects match your search.</p>
+  </div>
+</div>
+<section class="bottom-section">
+  <button class="load-more" id="loadMoreBtn">Load More Effects</button>
+  <div class="visible-stats">Showing <span id="bottomCount">18</span> of 18 effects</div>
+</section>
+<script>
+(function(){
+  'use strict';
+  var cards=Array.from(document.querySelectorAll('.card'));
+  var filterPills=Array.from(document.querySelectorAll('.filter-pill'));
+  var searchInput=document.getElementById('searchInput');
+  var visibleCountEl=document.getElementById('visibleCount');
+  var bottomCountEl=document.getElementById('bottomCount');
+  var noResults=document.getElementById('noResults');
+  var hamburgerBtn=document.getElementById('hamburgerBtn');
+  var filterDrawer=document.getElementById('filterDrawer');
+  var drawerClose=document.getElementById('drawerClose');
+  var loadMoreBtn=document.getElementById('loadMoreBtn');
+  var activeCategory='all';
+  var searchQuery='';
+  // Stagger entrance via IntersectionObserver
+  function revealCards(){
+    cards.forEach(function(card,i){
+      setTimeout(function(){card.classList.add('visible');},60*i);
+    });
+  }
+  if('IntersectionObserver' in window){
+    var revealed=false;
+    var obs=new IntersectionObserver(function(entries){
+      if(entries[0].isIntersecting&&!revealed){revealed=true;revealCards();obs.disconnect();}
+    },{threshold:0.1});
+    obs.observe(document.getElementById('masonryGrid'));
+  }else{revealCards();}
+  // Filtering
+  function applyFilters(){
+    var count=0;
+    cards.forEach(function(card){
+      var cat=card.getAttribute('data-cat');
+      var name=card.getAttribute('data-name').toLowerCase();
+      var desc=card.getAttribute('data-desc').toLowerCase();
+      var catMatch=activeCategory==='all'||cat===activeCategory;
+      var searchMatch=searchQuery===''||name.indexOf(searchQuery)!==-1||desc.indexOf(searchQuery)!==-1;
+      if(catMatch&&searchMatch){card.classList.remove('hidden');card.classList.add('visible');count++;}
+      else{card.classList.add('hidden');}
+    });
+    visibleCountEl.textContent=count;
+    bottomCountEl.textContent=count;
+    noResults.classList.toggle('show',count===0);
+  }
+  // Filter pills
+  filterPills.forEach(function(pill){
+    pill.addEventListener('click',function(){
+      activeCategory=pill.getAttribute('data-cat');
+      filterPills.forEach(function(p){p.classList.toggle('active',p.getAttribute('data-cat')===activeCategory);});
+      applyFilters();
+      filterDrawer.classList.remove('open');
+    });
+  });
+  // Search with debounce
+  var searchTimeout;
+  searchInput.addEventListener('input',function(){
+    clearTimeout(searchTimeout);
+    searchTimeout=setTimeout(function(){
+      searchQuery=searchInput.value.trim().toLowerCase();
+      applyFilters();
+    },150);
+  });
+  // Mobile drawer
+  hamburgerBtn.addEventListener('click',function(){filterDrawer.classList.add('open');});
+  drawerClose.addEventListener('click',function(){filterDrawer.classList.remove('open');});
+  filterDrawer.addEventListener('click',function(e){if(e.target===filterDrawer)filterDrawer.classList.remove('open');});
+  // Mouse follow effect for Parallax: Mouse Follow card
+  document.querySelectorAll('.demo-mousefollow').forEach(function(demo){
+    var follower=demo.querySelector('.follower');
+    var trail=demo.querySelector('.trail');
+    demo.addEventListener('mousemove',function(e){
+      var rect=demo.getBoundingClientRect();
+      var x=e.clientX-rect.left;
+      var y=e.clientY-rect.top;
+      follower.style.left=x+'px';follower.style.top=y+'px';
+      trail.style.left=x+'px';trail.style.top=y+'px';
+    });
+    demo.addEventListener('mouseleave',function(){
+      follower.style.left='50%';follower.style.top='50%';
+      trail.style.left='50%';trail.style.top='50%';
+    });
+  });
+  // Magnetic pull effect for Hover: Magnetic Pull card
+  document.querySelectorAll('.card-demo').forEach(function(demo){
+    var magnetic=demo.querySelector('.demo-magnetic');
+    if(!magnetic)return;
+    demo.addEventListener('mousemove',function(e){
+      var rect=demo.getBoundingClientRect();
+      var cx=rect.width/2;var cy=rect.height/2;
+      var x=e.clientX-rect.left-cx;var y=e.clientY-rect.top-cy;
+      magnetic.style.transform='translate('+(x*0.4)+'px,'+(y*0.4)+'px) scale(1.15)';
+    });
+    demo.addEventListener('mouseleave',function(){
+      magnetic.style.transform='translate(0,0) scale(1)';
+    });
+  });
+  // Tilt perspective effect for Hover: Tilt Perspective card
+  document.querySelectorAll('.card-demo').forEach(function(demo){
+    var tilt=demo.querySelector('.demo-tilt');
+    if(!tilt)return;
+    demo.addEventListener('mousemove',function(e){
+      var rect=demo.getBoundingClientRect();
+      var cx=rect.width/2;var cy=rect.height/2;
+      var x=(e.clientX-rect.left-cx)/cx;var y=(e.clientY-rect.top-cy)/cy;
+      tilt.style.transform='perspective(400px) rotateY('+(x*20)+'deg) rotateX('+(-y*15)+'deg)';
+    });
+    demo.addEventListener('mouseleave',function(){
+      tilt.style.transform='perspective(400px) rotateY(0) rotateX(0)';
+    });
+  });
+  // Load More (cosmetic)
+  loadMoreBtn.addEventListener('click',function(){
+    loadMoreBtn.textContent='All effects loaded!';
+    loadMoreBtn.style.opacity='0.6';loadMoreBtn.style.pointerEvents='none';
+    setTimeout(function(){
+      loadMoreBtn.textContent='Load More Effects';
+      loadMoreBtn.style.opacity='1';loadMoreBtn.style.pointerEvents='auto';
+    },2000);
+  });
+  // Keyboard shortcuts
+  document.addEventListener('keydown',function(e){
+    if(e.key==='/'&&document.activeElement!==searchInput){e.preventDefault();searchInput.focus();}
+    if(e.key==='Escape'){searchInput.blur();filterDrawer.classList.remove('open');}
+  });
+})();
+</script>
+</body>
+</html>

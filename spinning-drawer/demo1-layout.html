@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spirograph Studio — Layout Demo</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sidebar-w: 280px;
+    --panel-w: 240px;
+    --header-h: 52px;
+    --bg: #0e1015;
+    --surface: #181b22;
+    --surface-hover: #1e222b;
+    --border: rgba(255,255,255,0.06);
+    --text: #e4e6eb;
+    --text-muted: #8b8f99;
+    --accent: #6c8cff;
+    --accent-dim: rgba(108,140,255,0.15);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 180ms ease;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ───────────────────────────────────────────────── */
+  .header {
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    flex-shrink: 0;
+    z-index: 100;
+  }
+  .header-brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 600; font-size: 15px; letter-spacing: -0.02em;
+  }
+  .header-brand svg { width: 26px; height: 26px; }
+  .header-actions { display: flex; gap: 8px; }
+  .header-actions button {
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .header-actions button:hover { background: var(--accent-dim); color: var(--accent); border-color: rgba(108,140,255,0.3); }
+  .header-actions .btn-primary {
+    background: var(--accent); color: #fff; border-color: transparent;
+  }
+  .header-actions .btn-primary:hover { background: #5a7af0; }
+
+  /* ── Main layout ──────────────────────────────────────────── */
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── Left sidebar (controls) ─────────────────────────────── */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.08) transparent;
+  }
+  .sidebar-section {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-section:last-child { border-bottom: none; }
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+
+  /* Controls */
+  .control-group { margin-bottom: 14px; }
+  .control-group:last-child { margin-bottom: 0; }
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .control-label span:first-child {
+    font-size: 13px; font-weight: 500;
+  }
+  .control-value {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    background: var(--accent-dim);
+    padding: 2px 8px;
+    border-radius: 999px;
+    min-width: 44px;
+    text-align: center;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--surface);
+    box-shadow: 0 0 0 1px rgba(108,140,255,0.4);
+    cursor: pointer;
+    transition: transform var(--transition);
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--surface);
+    box-shadow: 0 0 0 1px rgba(108,140,255,0.4);
+    cursor: pointer;
+  }
+
+  /* Color swatches */
+  .color-swatches {
+    display: flex; flex-wrap: wrap; gap: 8px;
+  }
+  .swatch {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all var(--transition);
+    position: relative;
+  }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  /* Shape buttons */
+  .shape-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .shape-btn {
+    aspect-ratio: 1;
+    background: var(--surface-hover);
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+    padding: 8px;
+  }
+  .shape-btn svg { width: 100%; height: 100%; }
+  .shape-btn:hover { border-color: rgba(255,255,255,0.12); }
+  .shape-btn.active { border-color: var(--accent); background: var(--accent-dim); }
+
+  /* Action buttons */
+  .action-row {
+    display: flex; gap: 8px; margin-top: 4px;
+  }
+  .action-btn {
+    flex: 1;
+    padding: 10px 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-hover);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .action-btn:hover { background: var(--accent-dim); color: var(--accent); border-color: rgba(108,140,255,0.3); }
+  .action-btn.accent {
+    background: var(--accent); border-color: transparent; color: #fff;
+  }
+  .action-btn.accent:hover { background: #5a7af0; }
+
+  /* Speed selector */
+  .speed-pills {
+    display: flex; gap: 6px;
+  }
+  .speed-pill {
+    flex: 1;
+    padding: 7px 0;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .speed-pill:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+  .speed-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ── Center canvas area ───────────────────────────────────── */
+  .canvas-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(108,140,255,0.03) 0%, transparent 70%),
+      var(--bg);
+  }
+  .canvas-area canvas {
+    display: block;
+    border-radius: 4px;
+  }
+
+  /* Canvas toolbar */
+  .canvas-toolbar {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    background: rgba(24,27,34,0.92);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px;
+  }
+  .canvas-toolbar button {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition);
+  }
+  .canvas-toolbar button:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+  .canvas-toolbar button.active { background: var(--accent-dim); color: var(--accent); }
+  .canvas-toolbar .sep { width: 1px; background: var(--border); margin: 4px 2px; }
+
+  /* Canvas info badges */
+  .canvas-info {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: flex; gap: 8px;
+  }
+  .info-badge {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    background: rgba(24,27,34,0.85);
+    backdrop-filter: blur(12px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── Right panel (presets) ─────────────────────────────────── */
+  .panel {
+    width: var(--panel-w);
+    flex-shrink: 0;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.08) transparent;
+  }
+  .panel-header {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-header h3 {
+    font-size: 13px; font-weight: 600;
+  }
+  .panel-header span {
+    font-size: 11px; color: var(--text-muted);
+  }
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px;
+  }
+  .preset-card {
+    aspect-ratio: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    overflow: hidden;
+    transition: all var(--transition);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .preset-card:hover {
+    border-color: rgba(108,140,255,0.4);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .preset-card canvas { width: 100%; height: 100%; }
+  .preset-label {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    font-size: 10px;
+    text-align: center;
+    padding: 4px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.7));
+    color: rgba(255,255,255,0.8);
+  }
+
+  /* ── Mobile sidebar toggle ─────────────────────────────────── */
+  .mobile-toggle {
+    display: none;
+    position: absolute;
+    top: 10px; left: 10px;
+    z-index: 200;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 149;
+  }
+
+  /* ── Responsive ────────────────────────────────────────────── */
+  @media (max-width: 1100px) {
+    .panel { width: 200px; }
+    .preset-grid { gap: 6px; padding: 10px; }
+  }
+  @media (max-width: 900px) {
+    .panel { display: none; }
+  }
+  @media (max-width: 720px) {
+    .mobile-toggle { display: flex; }
+    .sidebar {
+      position: fixed;
+      top: var(--header-h);
+      left: 0; bottom: 0;
+      z-index: 150;
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+      width: 300px;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+    .canvas-info { top: 10px; left: 60px; }
+    .header-brand span.full { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-brand">
+    <svg viewBox="0 0 26 26" fill="none">
+      <circle cx="13" cy="13" r="11" stroke="#6c8cff" stroke-width="1.5" opacity="0.4"/>
+      <circle cx="13" cy="13" r="7" stroke="#6c8cff" stroke-width="1.5" opacity="0.7"/>
+      <circle cx="13" cy="8" r="2.5" fill="#6c8cff"/>
+    </svg>
+    <span class="full">Spirograph Studio</span>
+    <span style="display:none" class="short">Spiro</span>
+  </div>
+  <div class="header-actions">
+    <button>Undo</button>
+    <button>Redo</button>
+    <button class="btn-primary">Export PNG</button>
+  </div>
+</header>
+
+<!-- Main area -->
+<div class="main">
+
+  <!-- Mobile toggle -->
+  <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle controls">&#9776;</button>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Left sidebar -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Geometry section -->
+    <div class="sidebar-section">
+      <div class="section-title">Geometry</div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Outer Radius (R)</span>
+          <span class="control-value" id="valR">200</span>
+        </div>
+        <input type="range" id="sliderR" min="80" max="300" value="200">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Inner Radius (r)</span>
+          <span class="control-value" id="valR2">80</span>
+        </div>
+        <input type="range" id="sliderR2" min="10" max="200" value="80">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Pen Offset (d)</span>
+          <span class="control-value" id="valD">60</span>
+        </div>
+        <input type="range" id="sliderD" min="5" max="200" value="60">
+      </div>
+    </div>
+
+    <!-- Animation section -->
+    <div class="sidebar-section">
+      <div class="section-title">Animation</div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Speed</span></div>
+        <div class="speed-pills">
+          <button class="speed-pill" data-speed="0.5">0.5x</button>
+          <button class="speed-pill active" data-speed="1">1x</button>
+          <button class="speed-pill" data-speed="2">2x</button>
+          <button class="speed-pill" data-speed="4">4x</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Color section -->
+    <div class="sidebar-section">
+      <div class="section-title">Color Scheme</div>
+      <div class="color-swatches" id="colorSwatches"></div>
+    </div>
+
+    <!-- Shape section -->
+    <div class="sidebar-section">
+      <div class="section-title">Stator Shape</div>
+      <div class="shape-grid" id="shapeGrid"></div>
+    </div>
+
+    <!-- Actions -->
+    <div class="sidebar-section">
+      <div class="section-title">Actions</div>
+      <div class="action-row">
+        <button class="action-btn accent" id="btnDraw">&#9654; Draw</button>
+        <button class="action-btn" id="btnClear">Clear</button>
+      </div>
+      <div class="action-row">
+        <button class="action-btn" id="btnRandom">&#9861; Random</button>
+        <button class="action-btn" id="btnInstant">&#9889; Instant</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Center canvas -->
+  <div class="canvas-area" id="canvasArea">
+    <canvas id="mainCanvas"></canvas>
+
+    <div class="canvas-info">
+      <span class="info-badge" id="infoPoints">Points: 0</span>
+      <span class="info-badge" id="infoRatio">Ratio: 5:2</span>
+    </div>
+
+    <div class="canvas-toolbar">
+      <button id="tbZoomIn" title="Zoom in">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><line x1="12" y1="12" x2="16" y2="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><line x1="5.5" y1="8" x2="10.5" y2="8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><line x1="8" y1="5.5" x2="8" y2="10.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="tbZoomOut" title="Zoom out">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><line x1="12" y1="12" x2="16" y2="16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><line x1="5.5" y1="8" x2="10.5" y2="8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="sep"></div>
+      <button id="tbGrid" title="Toggle grid">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="2" y="2" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.2"/><line x1="2" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="0.8" opacity="0.5"/><line x1="9" y1="2" x2="9" y2="16" stroke="currentColor" stroke-width="0.8" opacity="0.5"/></svg>
+      </button>
+      <button id="tbCenter" title="Reset view">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1" opacity="0.4"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Right panel (presets) -->
+  <aside class="panel">
+    <div class="panel-header">
+      <h3>Presets</h3>
+      <span>12 patterns</span>
+    </div>
+    <div class="preset-grid" id="presetGrid"></div>
+  </aside>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ── Canvas setup ─────────────────────────────────────────── */
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const area = document.getElementById('canvasArea');
+
+  function resizeCanvas() {
+    const rect = area.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const size = Math.min(rect.width, rect.height) - 20;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + 'px';
+    canvas.style.height = size + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawFull();
+  }
+
+  /* ── Color schemes ─────────────────────────────────────────── */
+  const colorSchemes = [
+    { name: 'Neon Blue',    colors: ['#6c8cff','#4ecdc4','#45b7d1','#96e6a1'] },
+    { name: 'Sunset',       colors: ['#ff6b6b','#ffa07a','#ffd93d','#ff8a5c'] },
+    { name: 'Purple Haze',  colors: ['#a855f7','#6366f1','#ec4899','#8b5cf6'] },
+    { name: 'Emerald',      colors: ['#10b981','#34d399','#6ee7b7','#059669'] },
+    { name: 'Fire',         colors: ['#ef4444','#f97316','#eab308','#dc2626'] },
+    { name: 'Ocean',        colors: ['#0ea5e9','#06b6d4','#14b8a6','#0284c7'] },
+    { name: 'Monochrome',   colors: ['#e2e8f0','#94a3b8','#64748b','#cbd5e1'] },
+    { name: 'Rainbow',      colors: ['#ef4444','#f97316','#22c55e','#3b82f6'] },
+    { name: 'Coral',        colors: ['#fb7185','#f43f5e','#e11d48','#fda4af'] },
+    { name: 'Cyber',        colors: ['#00f5d4','#00bbf9','#9b5de5','#f15bb5'] },
+  ];
+
+  let currentScheme = 0;
+  let animationId = null;
+  let angle = 0;
+  let animating = false;
+  let speed = 1;
+  let showGrid = false;
+  let zoom = 1;
+
+  /* ── Build color swatches ──────────────────────────────────── */
+  const swatchContainer = document.getElementById('colorSwatches');
+  colorSchemes.forEach((scheme, i) => {
+    const el = document.createElement('div');
+    el.className = 'swatch' + (i === 0 ? ' active' : '');
+    el.style.background = `linear-gradient(135deg, ${scheme.colors[0]}, ${scheme.colors[2]})`;
+    el.title = scheme.name;
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+      currentScheme = i;
+      drawFull();
+    });
+    swatchContainer.appendChild(el);
+  });
+
+  /* ── Build shape grid ──────────────────────────────────────── */
+  const shapes = [
+    { id: 'circle',   label: 'Circle',   path: 'M12,4 A8,8,0,1,1,12,20 A8,8,0,1,1,12,4' },
+    { id: 'triangle', label: 'Triangle', path: 'M12,4 L20,20 L4,20 Z' },
+    { id: 'square',   label: 'Square',   path: 'M5,5 L19,5 L19,19 L5,19 Z' },
+    { id: 'pentagon', label: 'Pentagon', path: 'M12,3 L20.5,10.5 L17.5,20 L6.5,20 L3.5,10.5 Z' },
+    { id: 'hexagon',  label: 'Hexagon',  path: 'M12,3 L20,7.5 L20,16.5 L12,21 L4,16.5 L4,7.5 Z' },
+    { id: 'star',     label: 'Star',     path: 'M12,3 L14.5,9 L21,9 L16,13.5 L18,20 L12,16 L6,20 L8,13.5 L3,9 L9.5,9 Z' },
+    { id: 'ellipse',  label: 'Ellipse',  path: 'M12,5 A7,4,0,1,1,12,19 A7,4,0,1,1,12,5' },
+    { id: 'diamond',  label: 'Diamond',  path: 'M12,3 L21,12 L12,21 L3,12 Z' },
+  ];
+  const shapeContainer = document.getElementById('shapeGrid');
+  shapes.forEach((shape, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'shape-btn' + (i === 0 ? ' active' : '');
+    btn.title = shape.label;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none"><path d="${shape.path}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+    shapeContainer.appendChild(btn);
+  });
+
+  /* ── Speed pills ───────────────────────────────────────────── */
+  document.querySelectorAll('.speed-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.speed-pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      speed = parseFloat(pill.dataset.speed);
+    });
+  });
+
+  /* ── Slider bindings ───────────────────────────────────────── */
+  function bindSlider(id, valId) {
+    const slider = document.getElementById(id);
+    const display = document.getElementById(valId);
+    slider.addEventListener('input', () => {
+      display.textContent = slider.value;
+      updateRatio();
+      drawFull();
+    });
+  }
+  bindSlider('sliderR', 'valR');
+  bindSlider('sliderR2', 'valR2');
+  bindSlider('sliderD', 'valD');
+
+  function updateRatio() {
+    const R = +document.getElementById('sliderR').value;
+    const r = +document.getElementById('sliderR2').value;
+    const g = gcd(R, r);
+    document.getElementById('infoRatio').textContent = `Ratio: ${R/g}:${r/g}`;
+  }
+
+  function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+  /* ── Spirograph drawing ────────────────────────────────────── */
+  function drawSpirograph(R, r, d, maxAngle, colorScheme, lineAlpha) {
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const cx = w / 2, cy = w / 2;
+
+    const colors = colorScheme.colors;
+    const steps = Math.max(2000, Math.floor(maxAngle * 20));
+    const dt = maxAngle / steps;
+
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    let prevX, prevY;
+    for (let i = 0; i <= steps; i++) {
+      const t = i * dt;
+      const x = cx + (R - r) * Math.cos(t) + d * Math.cos((R - r) / r * t);
+      const y = cy + (R - r) * Math.sin(t) - d * Math.sin((R - r) / r * t);
+
+      if (i > 0) {
+        const seg = Math.floor(i / (steps / colors.length)) % colors.length;
+        ctx.strokeStyle = colors[seg];
+        ctx.globalAlpha = lineAlpha || 0.85;
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      prevX = x; prevY = y;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGrid(w) {
+    const cx = w / 2, cy = w / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 0.5;
+    for (let r = 40; r < w / 2; r += 40) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, w);
+    ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+    ctx.stroke();
+  }
+
+  function drawFull() {
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, w, w);
+
+    if (showGrid) drawGrid(w);
+
+    const R = +document.getElementById('sliderR').value;
+    const r = +document.getElementById('sliderR2').value;
+    const d = +document.getElementById('sliderD').value;
+    const fullAngle = 2 * Math.PI * (r / gcd(R, r));
+    drawSpirograph(R, r, d, fullAngle, colorSchemes[currentScheme], 0.85);
+    document.getElementById('infoPoints').textContent = `Points: ${Math.floor(fullAngle * 20)}`;
+  }
+
+  /* ── Animation ─────────────────────────────────────────────── */
+  function animate() {
+    const R = +document.getElementById('sliderR').value;
+    const r = +document.getElementById('sliderR2').value;
+    const d = +document.getElementById('sliderD').value;
+    const fullAngle = 2 * Math.PI * (r / gcd(R, r));
+
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const cx = w / 2, cy = w / 2;
+    const colors = colorSchemes[currentScheme].colors;
+
+    function frame() {
+      if (!animating) return;
+      angle += 0.04 * speed;
+      if (angle > fullAngle) angle = 0;
+
+      ctx.clearRect(0, 0, w, w);
+      if (showGrid) drawGrid(w);
+      drawSpirograph(R, r, d, angle, colorSchemes[currentScheme], 0.85);
+
+      // Draw rotor indicator
+      const rx = cx + (R - r) * Math.cos(angle);
+      const ry = cy + (R - r) * Math.sin(angle);
+      ctx.strokeStyle = 'rgba(108,140,255,0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(rx, ry, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const px = rx + d * Math.cos((R - r) / r * angle);
+      const py = ry - d * Math.sin((R - r) / r * angle);
+      ctx.fillStyle = '#6c8cff';
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      document.getElementById('infoPoints').textContent = `Angle: ${(angle / fullAngle * 100).toFixed(0)}%`;
+      animationId = requestAnimationFrame(frame);
+    }
+    frame();
+  }
+
+  /* ── Action buttons ────────────────────────────────────────── */
+  document.getElementById('btnDraw').addEventListener('click', () => {
+    if (animating) {
+      animating = false;
+      cancelAnimationFrame(animationId);
+      document.getElementById('btnDraw').innerHTML = '&#9654; Draw';
+    } else {
+      angle = 0;
+      animating = true;
+      document.getElementById('btnDraw').innerHTML = '&#9646;&#9646; Pause';
+      animate();
+    }
+  });
+
+  document.getElementById('btnClear').addEventListener('click', () => {
+    animating = false;
+    cancelAnimationFrame(animationId);
+    angle = 0;
+    document.getElementById('btnDraw').innerHTML = '&#9654; Draw';
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, w, w);
+    if (showGrid) drawGrid(w);
+    document.getElementById('infoPoints').textContent = 'Points: 0';
+  });
+
+  document.getElementById('btnInstant').addEventListener('click', () => {
+    animating = false;
+    cancelAnimationFrame(animationId);
+    document.getElementById('btnDraw').innerHTML = '&#9654; Draw';
+    drawFull();
+  });
+
+  document.getElementById('btnRandom').addEventListener('click', () => {
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    document.getElementById('sliderR').value = randInt(100, 280);
+    document.getElementById('sliderR2').value = randInt(20, 180);
+    document.getElementById('sliderD').value = randInt(10, 180);
+    document.getElementById('valR').textContent = document.getElementById('sliderR').value;
+    document.getElementById('valR2').textContent = document.getElementById('sliderR2').value;
+    document.getElementById('valD').textContent = document.getElementById('sliderD').value;
+    currentScheme = randInt(0, colorSchemes.length - 1);
+    document.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('active', i === currentScheme));
+    updateRatio();
+    drawFull();
+  });
+
+  /* ── Toolbar ───────────────────────────────────────────────── */
+  document.getElementById('tbGrid').addEventListener('click', function() {
+    showGrid = !showGrid;
+    this.classList.toggle('active', showGrid);
+    drawFull();
+  });
+  document.getElementById('tbCenter').addEventListener('click', () => {
+    zoom = 1;
+    drawFull();
+  });
+
+  /* ── Mobile sidebar ────────────────────────────────────────── */
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  document.getElementById('mobileToggle').addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('open');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('open');
+  });
+
+  /* ── Presets ───────────────────────────────────────────────── */
+  const presets = [
+    { R: 200, r: 80,  d: 60,  name: 'Classic' },
+    { R: 200, r: 50,  d: 50,  name: 'Pentagram' },
+    { R: 250, r: 100, d: 80,  name: 'Flower' },
+    { R: 180, r: 60,  d: 55,  name: 'Starfish' },
+    { R: 220, r: 70,  d: 70,  name: 'Mandala' },
+    { R: 200, r: 120, d: 90,  name: 'Loops' },
+    { R: 160, r: 45,  d: 40,  name: 'Spiro Star' },
+    { R: 240, r: 90,  d: 100, name: 'Rosette' },
+    { R: 200, r: 150, d: 75,  name: 'Turban' },
+    { R: 180, r: 36,  d: 36,  name: 'Sun' },
+    { R: 260, r: 65,  d: 60,  name: 'Gear' },
+    { R: 200, r: 95,  d: 85,  name: 'Kaleidoscope' },
+  ];
+
+  const presetGrid = document.getElementById('presetGrid');
+  presets.forEach((preset, i) => {
+    const card = document.createElement('div');
+    card.className = 'preset-card';
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 160;
+    card.appendChild(c);
+    const label = document.createElement('div');
+    label.className = 'preset-label';
+    label.textContent = preset.name;
+    card.appendChild(label);
+
+    card.addEventListener('click', () => {
+      document.getElementById('sliderR').value = preset.R;
+      document.getElementById('sliderR2').value = preset.r;
+      document.getElementById('sliderD').value = preset.d;
+      document.getElementById('valR').textContent = preset.R;
+      document.getElementById('valR2').textContent = preset.r;
+      document.getElementById('valD').textContent = preset.d;
+      updateRatio();
+      drawFull();
+    });
+
+    presetGrid.appendChild(card);
+
+    // Draw mini preview
+    const pctx = c.getContext('2d');
+    const scheme = colorSchemes[i % colorSchemes.length];
+    const w = 160, pcx = 80, pcy = 80;
+    const scale = 0.32;
+    const fullAngle = 2 * Math.PI * (preset.r / gcd(preset.R, preset.r));
+    const steps = 1500;
+    const dt = fullAngle / steps;
+
+    pctx.lineWidth = 1;
+    pctx.lineCap = 'round';
+    let px, py;
+    for (let j = 0; j <= steps; j++) {
+      const t = j * dt;
+      const x = pcx + ((preset.R - preset.r) * Math.cos(t) + preset.d * Math.cos((preset.R - preset.r) / preset.r * t)) * scale;
+      const y = pcy + ((preset.R - preset.r) * Math.sin(t) - preset.d * Math.sin((preset.R - preset.r) / preset.r * t)) * scale;
+      if (j > 0) {
+        const seg = Math.floor(j / (steps / scheme.colors.length)) % scheme.colors.length;
+        pctx.strokeStyle = scheme.colors[seg];
+        pctx.globalAlpha = 0.8;
+        pctx.beginPath();
+        pctx.moveTo(px, py);
+        pctx.lineTo(x, y);
+        pctx.stroke();
+      }
+      px = x; py = y;
+    }
+    pctx.globalAlpha = 1;
+  });
+
+  /* ── Init ──────────────────────────────────────────────────── */
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  updateRatio();
+  drawFull();
+
+})();
+</script>
+</body>
+</html>

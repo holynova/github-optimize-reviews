@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 2 — 视觉风格定义 | AI 视频提示词生成器</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-deep: #07070f;
+    --bg-base: #0a0a1a;
+    --bg-surface: rgba(255,255,255,0.04);
+    --bg-card: rgba(255,255,255,0.05);
+    --border-subtle: rgba(255,255,255,0.07);
+    --border-hover: rgba(124,58,237,0.4);
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #475569;
+    --purple: #7c3aed;
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --pink: #ec4899;
+    --green: #10b981;
+    --gradient-main: linear-gradient(135deg, var(--purple), var(--blue));
+    --gradient-accent: linear-gradient(135deg, var(--cyan), var(--purple));
+    --glow-purple: 0 0 20px rgba(124,58,237,0.3), 0 0 60px rgba(124,58,237,0.1);
+    --glow-cyan: 0 0 20px rgba(6,182,212,0.3), 0 0 60px rgba(6,182,212,0.1);
+    --glow-blue: 0 0 20px rgba(59,130,246,0.3), 0 0 60px rgba(59,130,246,0.1);
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── Animated Background ── */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .bg-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(100px);
+    pointer-events: none;
+    z-index: 0;
+    animation: orb-float 12s ease-in-out infinite;
+  }
+  .bg-orb-1 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(124,58,237,0.15), transparent 70%);
+    top: -100px; left: -100px;
+    animation-delay: 0s;
+  }
+  .bg-orb-2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(59,130,246,0.12), transparent 70%);
+    bottom: -50px; right: -50px;
+    animation-delay: -4s;
+  }
+  .bg-orb-3 {
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(6,182,212,0.1), transparent 70%);
+    top: 40%; left: 50%;
+    animation-delay: -8s;
+  }
+  @keyframes orb-float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(30px, -20px) scale(1.05); }
+    66% { transform: translate(-20px, 15px) scale(0.95); }
+  }
+
+  .page-content {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(7,7,15,0.8);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-subtle);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: var(--gradient-main);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: var(--glow-purple);
+    position: relative;
+    overflow: hidden;
+  }
+  .logo-icon::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.2) 50%, transparent 60%);
+    animation: shimmer 3s infinite;
+  }
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .logo-text {
+    font-size: 1.2rem;
+    font-weight: 700;
+    background: var(--gradient-main);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .logo-badge {
+    font-size: 0.6rem;
+    background: rgba(124,58,237,0.2);
+    color: #a78bfa;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(124,58,237,0.3);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Section Layout ── */
+  .section {
+    padding: 48px 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title .accent-line {
+    width: 4px;
+    height: 24px;
+    background: var(--gradient-main);
+    border-radius: 2px;
+  }
+  .section-subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 32px;
+  }
+
+  /* ── Color System Display ── */
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+  .color-swatch {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    transition: all 0.3s;
+    cursor: default;
+  }
+  .color-swatch:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-3px);
+    box-shadow: var(--glow-purple);
+  }
+  .color-block {
+    height: 80px;
+    position: relative;
+  }
+  .color-block::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 30%;
+    background: linear-gradient(transparent, rgba(0,0,0,0.3));
+  }
+  .color-info {
+    padding: 10px 12px;
+    background: var(--bg-card);
+    backdrop-filter: blur(8px);
+  }
+  .color-name {
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .color-hex {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-family: 'SF Mono', monospace;
+  }
+
+  /* ── Glow Effects Demo ── */
+  .glow-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .glow-card {
+    padding: 28px 24px;
+    border-radius: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .glow-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    padding: 1px;
+    background: linear-gradient(135deg, transparent, transparent);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    transition: background 0.3s;
+  }
+  .glow-card.glow-purple { box-shadow: var(--glow-purple); border-color: rgba(124,58,237,0.3); }
+  .glow-card.glow-purple::before { background: linear-gradient(135deg, var(--purple), var(--blue)); }
+  .glow-card.glow-cyan { box-shadow: var(--glow-cyan); border-color: rgba(6,182,212,0.3); }
+  .glow-card.glow-cyan::before { background: linear-gradient(135deg, var(--cyan), var(--green)); }
+  .glow-card.glow-blue { box-shadow: var(--glow-blue); border-color: rgba(59,130,246,0.3); }
+  .glow-card.glow-blue::before { background: linear-gradient(135deg, var(--blue), var(--purple)); }
+  .glow-card.glow-pink { box-shadow: 0 0 20px rgba(236,72,153,0.3); border-color: rgba(236,72,153,0.3); }
+  .glow-card.glow-pink::before { background: linear-gradient(135deg, var(--pink), var(--purple)); }
+
+  .glow-card:hover { transform: translateY(-4px); }
+
+  .glow-icon {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+  }
+  .glow-purple .glow-icon { background: rgba(124,58,237,0.15); }
+  .glow-cyan .glow-icon { background: rgba(6,182,212,0.15); }
+  .glow-blue .glow-icon { background: rgba(59,130,246,0.15); }
+  .glow-pink .glow-icon { background: rgba(236,72,153,0.15); }
+
+  .glow-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .glow-desc {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+
+  /* ── Cinematic Cards ── */
+  .cinema-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .cinema-card {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    transition: all 0.35s;
+    cursor: pointer;
+    position: relative;
+  }
+  .cinema-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-5px);
+    box-shadow: var(--glow-purple);
+  }
+  .cinema-thumb {
+    width: 100%;
+    aspect-ratio: 16/9;
+    position: relative;
+    overflow: hidden;
+  }
+  .cinema-thumb-bg {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    position: relative;
+  }
+  .cinema-thumb-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 50%, rgba(7,7,15,0.8));
+  }
+  .cinema-thumb-bg.bg-1 { background: linear-gradient(135deg, #1a0a2e, #16213e, #0f3460); }
+  .cinema-thumb-bg.bg-2 { background: linear-gradient(135deg, #2d1b69, #11998e, #38ef7d); }
+  .cinema-thumb-bg.bg-3 { background: linear-gradient(135deg, #0c0c0c, #1a1a2e, #e94560); }
+  .cinema-thumb-bg.bg-4 { background: linear-gradient(135deg, #141e30, #243b55, #4facfe); }
+  .cinema-thumb-bg.bg-5 { background: linear-gradient(135deg, #200122, #6f0000, #200122); }
+  .cinema-thumb-bg.bg-6 { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); }
+
+  .cinema-badge {
+    position: absolute;
+    top: 12px; left: 12px;
+    z-index: 2;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    backdrop-filter: blur(8px);
+    letter-spacing: 0.03em;
+  }
+  .cinema-badge.badge-runway { background: rgba(124,58,237,0.3); color: #c4b5fd; border: 1px solid rgba(124,58,237,0.4); }
+  .cinema-badge.badge-sora { background: rgba(6,182,212,0.3); color: #67e8f9; border: 1px solid rgba(6,182,212,0.4); }
+  .cinema-badge.badge-kling { background: rgba(16,185,129,0.3); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .cinema-badge.badge-pika { background: rgba(236,72,153,0.3); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.4); }
+
+  .cinema-duration {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    z-index: 2;
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    font-family: 'SF Mono', monospace;
+  }
+
+  .cinema-body {
+    padding: 16px 18px;
+  }
+  .cinema-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .cinema-desc {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cinema-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .cinema-tag {
+    font-size: 0.65rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text-secondary);
+  }
+
+  /* ── Style Icons ── */
+  .style-icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+  .style-icon-card {
+    padding: 24px 16px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .style-icon-card:hover {
+    border-color: var(--border-hover);
+    transform: translateY(-3px);
+    box-shadow: var(--glow-purple);
+  }
+  .style-icon-card.selected {
+    border-color: var(--purple);
+    background: rgba(124,58,237,0.1);
+  }
+  .style-icon-card.selected::after {
+    content: '';
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--gradient-main);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .style-icon-emoji {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .style-icon-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .style-icon-en {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Typography Demo ── */
+  .type-demo {
+    margin-bottom: 48px;
+  }
+  .type-row {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .type-label {
+    width: 120px;
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .type-sample { flex: 1; }
+  .type-h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    background: var(--gradient-main);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .type-h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .type-h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .type-body {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+  .type-caption {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .type-mono {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.85rem;
+    color: #a78bfa;
+    background: rgba(124,58,237,0.1);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  /* ── Button Styles ── */
+  .btn-showcase {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 48px;
+  }
+  .btn-primary {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 12px;
+    background: var(--gradient-main);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--glow-purple);
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.15) 50%, transparent 60%);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+  .btn-primary:hover::after { transform: translateX(100%); }
+  .btn-primary:hover { box-shadow: 0 0 30px rgba(124,58,237,0.5), 0 0 80px rgba(124,58,237,0.2); transform: translateY(-1px); }
+
+  .btn-secondary {
+    padding: 12px 28px;
+    border: 1px solid rgba(124,58,237,0.4);
+    border-radius: 12px;
+    background: transparent;
+    color: #a78bfa;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover {
+    background: rgba(124,58,237,0.1);
+    border-color: var(--purple);
+    box-shadow: var(--glow-purple);
+  }
+
+  .btn-ghost-sm {
+    padding: 8px 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-ghost-sm:hover { border-color: var(--border-hover); color: var(--text-primary); }
+
+  .btn-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-icon:hover {
+    border-color: var(--border-hover);
+    color: #a78bfa;
+    box-shadow: var(--glow-purple);
+  }
+
+  /* ── Input Demo ── */
+  .input-showcase {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .input-demo-group label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .input-glow {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.25s;
+  }
+  .input-glow:focus {
+    border-color: var(--purple);
+    box-shadow: var(--glow-purple);
+    background: rgba(124,58,237,0.05);
+  }
+  .input-glow::placeholder { color: var(--text-muted); }
+
+  /* ── Card Component Demo ── */
+  .card-showcase {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .glass-card {
+    padding: 24px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    transition: all 0.3s;
+  }
+  .glass-card:hover {
+    border-color: var(--border-hover);
+    background: rgba(255,255,255,0.06);
+    transform: translateY(-3px);
+    box-shadow: var(--glow-purple);
+  }
+  .glass-card h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .glass-card p {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ── Gradient Text Showcase ── */
+  .gradient-text-demo {
+    text-align: center;
+    padding: 48px 32px;
+    margin-bottom: 48px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-subtle);
+  }
+  .gradient-title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+  .gradient-sub {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* ── Loading / Skeleton ── */
+  .skeleton-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 48px;
+  }
+  .skeleton-card {
+    flex: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+  }
+  .skeleton-img {
+    width: 100%;
+    height: 120px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-pulse 1.5s infinite;
+  }
+  .skeleton-body { padding: 14px; }
+  .skeleton-line {
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-pulse 1.5s infinite;
+    margin-bottom: 8px;
+  }
+  .skeleton-line.short { width: 60%; }
+  @keyframes skeleton-pulse {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 767px) {
+    .section { padding: 32px 16px; }
+    .header { padding: 14px 16px; }
+    .cinema-grid { grid-template-columns: 1fr; }
+    .glow-grid { grid-template-columns: 1fr 1fr; }
+    .style-icon-grid { grid-template-columns: repeat(3, 1fr); }
+    .color-grid { grid-template-columns: repeat(3, 1fr); }
+    .gradient-title { font-size: 1.8rem; }
+    .skeleton-row { flex-direction: column; }
+    .type-row { flex-direction: column; gap: 6px; }
+    .type-label { width: auto; }
+    .input-showcase { grid-template-columns: 1fr; }
+    .card-showcase { grid-template-columns: 1fr; }
+    .btn-showcase { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Background Effects -->
+<div class="bg-grid"></div>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<div class="bg-orb bg-orb-3"></div>
+
+<div class="page-content">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">&#9654;</div>
+      <span class="logo-text">AI Video Prompt</span>
+      <span class="logo-badge">VISUAL SYSTEM</span>
+    </div>
+  </header>
+
+  <!-- Hero Gradient Text -->
+  <div class="section" style="padding-bottom:0;">
+    <div class="gradient-text-demo">
+      <div class="gradient-title">AI 视频提示词生成器<br>视觉设计系统</div>
+      <div class="gradient-sub">暗色调、发光元素、电影卡片、风格图标 — 打造专业级 AI 创作工具的视觉语言</div>
+    </div>
+  </div>
+
+  <!-- Color System -->
+  <div class="section">
+    <div class="section-title">
+      <span class="accent-line"></span>
+      色彩体系
+    </div>
+    <div class="section-subtitle">主色、强调色与中性色构成完整的暗色调色板</div>
+
+    <div class="color-grid">
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, #7c3aed, #6d28d9);"></div>
+        <div class="color-info"><div class="color-name">Purple</div><div class="color-hex">#7c3aed</div></div>
+      </div>
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, #3b82f6, #2563eb);"></div>
+        <div class="color-info"><div class="color-name">Blue</div><div class="color-hex">#3b82f6</div></div>
+      </div>
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, #06b6d4, #0891b2);"></div>
+        <div class="color-info"><div class="color-name">Cyan</div><div class="color-hex">#06b6d4</div></div>
+      </div>
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, #ec4899, #db2777);"></div>
+        <div class="color-info"><div class="color-name">Pink</div><div class="color-hex">#ec4899</div></div>
+      </div>
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, #10b981, #059669);"></div>
+        <div class="color-info"><div class="color-name">Green</div><div class="color-hex">#10b981</div></div>
+      </div>
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, #0f0f1a, #1a1a2e);"></div>
+        <div class="color-info"><div class="color-name">Background</div><div class="color-hex">#0f0f1a</div></div>
+      </div>
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.08));"></div>
+        <div class="color-info"><div class="color-name">Surface</div><div class="color-hex">white 5%</div></div>
+      </div>
+      <div class="color-swatch">
+        <div class="color-block" style="background: linear-gradient(135deg, #e2e8f0, #cbd5e1);"></div>
+        <div class="color-info"><div class="color-name">Text Primary</div><div class="color-hex">#e2e8f0</div></div>
+      </div>
+    </div>
+
+    <!-- Gradient Text -->
+    <div class="section-title" style="margin-top:20px;">
+      <span class="accent-line"></span>
+      渐变文字
+    </div>
+    <div class="section-subtitle">标题使用紫蓝渐变，增强科技感</div>
+    <div style="margin-bottom:48px;">
+      <div class="type-h1" style="margin-bottom:8px;">Generate Cinematic Video Prompts</div>
+      <div style="font-size:0.85rem;color:var(--text-muted);font-family:'SF Mono',monospace;">
+        background: linear-gradient(135deg, #7c3aed, #3b82f6);
+      </div>
+    </div>
+
+    <!-- Glow Effects -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      发光效果
+    </div>
+    <div class="section-subtitle">关键元素使用 glow 效果引导视觉焦点</div>
+
+    <div class="glow-grid">
+      <div class="glow-card glow-purple">
+        <div class="glow-icon">&#9889;</div>
+        <div class="glow-title">主操作</div>
+        <div class="glow-desc">核心按钮 / 焦点输入框</div>
+      </div>
+      <div class="glow-card glow-cyan">
+        <div class="glow-icon">&#10024;</div>
+        <div class="glow-title">AI 生成</div>
+        <div class="glow-desc">AI 相关操作 / 提示</div>
+      </div>
+      <div class="glow-card glow-blue">
+        <div class="glow-icon">&#128203;</div>
+        <div class="glow-title">信息提示</div>
+        <div class="glow-desc">辅助信息 / 链接</div>
+      </div>
+      <div class="glow-card glow-pink">
+        <div class="glow-icon">&#10084;</div>
+        <div class="glow-title">收藏</div>
+        <div class="glow-desc">收藏 / 标记 / 点赞</div>
+      </div>
+    </div>
+
+    <!-- Style Icons -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      风格图标
+    </div>
+    <div class="section-subtitle">为每种视觉风格设计专属标识，支持点选</div>
+
+    <div class="style-icon-grid">
+      <div class="style-icon-card selected" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#127916;</span>
+        <div class="style-icon-name">电影级</div>
+        <div class="style-icon-en">Cinematic</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#127761;</span>
+        <div class="style-icon-name">赛博朋克</div>
+        <div class="style-icon-en">Cyberpunk</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#127912;</span>
+        <div class="style-icon-name">动漫</div>
+        <div class="style-icon-en">Anime</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#127339;</span>
+        <div class="style-icon-name">复古胶片</div>
+        <div class="style-icon-en">Vintage Film</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#9728;</span>
+        <div class="style-icon-name">黑白</div>
+        <div class="style-icon-en">Monochrome</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#127752;</span>
+        <div class="style-icon-name">水彩</div>
+        <div class="style-icon-en">Watercolor</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#128302;</span>
+        <div class="style-icon-name">梦幻</div>
+        <div class="style-icon-en">Dreamy</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#127744;</span>
+        <div class="style-icon-name">写实</div>
+        <div class="style-icon-en">Realistic</div>
+      </div>
+      <div class="style-icon-card" onclick="toggleStyleCard(this)">
+        <span class="style-icon-emoji">&#10024;</span>
+        <div class="style-icon-name">抽象</div>
+        <div class="style-icon-en">Abstract</div>
+      </div>
+    </div>
+
+    <!-- Cinematic Cards -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      电影卡片
+    </div>
+    <div class="section-subtitle">16:9 宽高比，渐变背景，微光边框，悬浮发光</div>
+
+    <div class="cinema-grid">
+      <div class="cinema-card">
+        <div class="cinema-thumb">
+          <div class="cinema-thumb-bg bg-1">&#127916;</div>
+          <span class="cinema-badge badge-runway">Runway Gen-3</span>
+          <span class="cinema-duration">0:04</span>
+        </div>
+        <div class="cinema-body">
+          <div class="cinema-title">Astronaut on Alien Cliff</div>
+          <div class="cinema-desc">A lone astronaut standing on the edge of a massive alien cliff, twin suns setting on the horizon, cape flowing in alien wind</div>
+          <div class="cinema-meta">
+            <span class="cinema-tag">cinematic</span>
+            <span class="cinema-tag">epic</span>
+            <span class="cinema-tag">anamorphic</span>
+          </div>
+        </div>
+      </div>
+      <div class="cinema-card">
+        <div class="cinema-thumb">
+          <div class="cinema-thumb-bg bg-2">&#128113;</div>
+          <span class="cinema-badge badge-sora">Sora</span>
+          <span class="cinema-duration">0:08</span>
+        </div>
+        <div class="cinema-body">
+          <div class="cinema-title">Ghibli Countryside Dreams</div>
+          <div class="cinema-desc">A young girl sitting on a giant cat floating through clouds, cherry blossom petals drifting, magical sparkles trailing behind</div>
+          <div class="cinema-meta">
+            <span class="cinema-tag">anime</span>
+            <span class="cinema-tag">dreamy</span>
+            <span class="cinema-tag">whimsical</span>
+          </div>
+        </div>
+      </div>
+      <div class="cinema-card">
+        <div class="cinema-thumb">
+          <div class="cinema-thumb-bg bg-3">&#128113;&#8205;&#128187;</div>
+          <span class="cinema-badge badge-kling">Kling</span>
+          <span class="cinema-duration">0:05</span>
+        </div>
+        <div class="cinema-body">
+          <div class="cinema-title">Cyberpunk Rain Alley</div>
+          <div class="cinema-desc">A cybernetic woman with glowing neural implants, rain-soaked neon-lit alley, holographic ads reflecting in puddles</div>
+          <div class="cinema-meta">
+            <span class="cinema-tag">cyberpunk</span>
+            <span class="cinema-tag">neon</span>
+            <span class="cinema-tag">noir</span>
+          </div>
+        </div>
+      </div>
+      <div class="cinema-card">
+        <div class="cinema-thumb">
+          <div class="cinema-thumb-bg bg-4">&#127912;</div>
+          <span class="cinema-badge badge-pika">Pika</span>
+          <span class="cinema-duration">0:03</span>
+        </div>
+        <div class="cinema-body">
+          <div class="cinema-title">Perfume Bottle Levitation</div>
+          <div class="cinema-desc">A luxury perfume bottle floating in mid-air, glass catching prismatic light reflections, dark studio setting</div>
+          <div class="cinema-meta">
+            <span class="cinema-tag">product</span>
+            <span class="cinema-tag">studio</span>
+            <span class="cinema-tag">elegant</span>
+          </div>
+        </div>
+      </div>
+      <div class="cinema-card">
+        <div class="cinema-thumb">
+          <div class="cinema-thumb-bg bg-5">&#127796;</div>
+          <span class="cinema-badge badge-runway">Runway Gen-3</span>
+          <span class="cinema-duration">0:06</span>
+        </div>
+        <div class="cinema-body">
+          <div class="cinema-title">Storm Over Scottish Highlands</div>
+          <div class="cinema-desc">Massive thunderstorm clouds rolling over green mountains, lightning illuminating clouds from within, ancient stone ruins</div>
+          <div class="cinema-meta">
+            <span class="cinema-tag">nature</span>
+            <span class="cinema-tag">epic</span>
+            <span class="cinema-tag">aerial</span>
+          </div>
+        </div>
+      </div>
+      <div class="cinema-card">
+        <div class="cinema-thumb">
+          <div class="cinema-thumb-bg bg-6">&#10024;</div>
+          <span class="cinema-badge badge-sora">Sora</span>
+          <span class="cinema-duration">0:10</span>
+        </div>
+        <div class="cinema-body">
+          <div class="cinema-title">Geometric Fractal Evolution</div>
+          <div class="cinema-desc">Infinite geometric fractals morphing and evolving, iridescent surfaces, sacred geometry patterns unfolding in deep space</div>
+          <div class="cinema-meta">
+            <span class="cinema-tag">abstract</span>
+            <span class="cinema-tag">fractal</span>
+            <span class="cinema-tag">volumetric</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typography -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      文字层级
+    </div>
+    <div class="section-subtitle">清晰的字号与颜色层级确保信息可读性</div>
+
+    <div class="type-demo">
+      <div class="type-row">
+        <div class="type-label">H1 / 渐变标题</div>
+        <div class="type-sample type-h1">Generate Cinematic Prompts</div>
+      </div>
+      <div class="type-row">
+        <div class="type-label">H2 / 章节标题</div>
+        <div class="type-sample type-h2">视觉风格选择</div>
+      </div>
+      <div class="type-row">
+        <div class="type-label">H3 / 卡片标题</div>
+        <div class="type-sample type-h3">电影级场景模板</div>
+      </div>
+      <div class="type-row">
+        <div class="type-label">Body / 正文</div>
+        <div class="type-sample type-body">通过结构化表单快速生成适用于 Runway、Sora、Kling 等 AI 视频平台的高质量提示词。</div>
+      </div>
+      <div class="type-row">
+        <div class="type-label">Caption / 辅助</div>
+        <div class="type-sample type-caption">最后更新: 2026-06-23 · 已生成 1,247 条提示词</div>
+      </div>
+      <div class="type-row">
+        <div class="type-label">Mono / 代码</div>
+        <div class="type-sample"><span class="type-mono">cinematic, 16:9, 4K, anamorphic lens</span></div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      按钮样式
+    </div>
+    <div class="section-subtitle">主按钮渐变发光，次按钮描边，幽灵按钮轻量</div>
+
+    <div class="btn-showcase">
+      <button class="btn-primary">&#9889; 生成提示词</button>
+      <button class="btn-secondary">&#128203; 复制</button>
+      <button class="btn-ghost-sm">&#9734; 收藏</button>
+      <button class="btn-ghost-sm">&#128260; 随机生成</button>
+      <button class="btn-icon">&#9881;</button>
+      <button class="btn-icon">&#127912;</button>
+      <button class="btn-icon">&#128221;</button>
+    </div>
+
+    <!-- Input Controls -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      输入控件
+    </div>
+    <div class="section-subtitle">聚焦时紫色边框发光，引导用户注意力</div>
+
+    <div class="input-showcase">
+      <div class="input-demo-group">
+        <label>主体描述</label>
+        <input class="input-glow" type="text" placeholder="例：一位穿着红色斗篷的女战士...">
+      </div>
+      <div class="input-demo-group">
+        <label>环境场景</label>
+        <input class="input-glow" type="text" placeholder="例：暴风雨前的海岸悬崖...">
+      </div>
+      <div class="input-demo-group">
+        <label>运动描述</label>
+        <input class="input-glow" type="text" placeholder="例：缓慢转身，斗篷随风飘扬...">
+      </div>
+    </div>
+
+    <!-- Glass Cards -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      毛玻璃卡片
+    </div>
+    <div class="section-subtitle">backdrop-filter 模糊 + 半透明背景，悬浮发光边框</div>
+
+    <div class="card-showcase">
+      <div class="glass-card">
+        <h4>&#127916; 电影级场景</h4>
+        <p>史诗感构图，宽银幕比例，戏剧性光影，专业级色彩分级</p>
+      </div>
+      <div class="glass-card">
+        <h4>&#128230; 产品展示</h4>
+        <p>极简纯色背景，柔和均匀光线，缓慢旋转展示，高端质感</p>
+      </div>
+      <div class="glass-card">
+        <h4>&#128113; 人物特写</h4>
+        <p>浅景深虚化，自然表情捕捉，85mm人像焦段，柔和光线</p>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div class="section-title">
+      <span class="accent-line"></span>
+      加载骨架屏
+    </div>
+    <div class="section-subtitle">内容加载时展示骨架占位，微光扫过动画</div>
+
+    <div class="skeleton-row">
+      <div class="skeleton-card">
+        <div class="skeleton-img"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-img"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      </div>
+      <div class="skeleton-card">
+        <div class="skeleton-img"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function toggleStyleCard(el) {
+    el.classList.toggle('selected');
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unicode Character Finder — Layout Demo</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f7f8;--surface:#fff;--surface2:#f0f0f2;--text:#1a1a2e;--text2:#555;--text3:#999;
+  --accent:#2563eb;--accent-light:#dbeafe;--accent-hover:#1d4ed8;
+  --green:#10b981;--orange:#f59e0b;--red:#ef4444;--purple:#8b5cf6;
+  --border:#e5e5e5;--radius:10px;--shadow:0 1px 3px rgba(0,0,0,.06);
+  --shadow-lg:0 8px 30px rgba(0,0,0,.12);
+  --sidebar-w:260px;
+  --header-h:60px;
+}
+html{font-size:15px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--text);line-height:1.5;overflow:hidden;height:100vh}
+
+/* Layout */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.sidebar-head{padding:16px;border-bottom:1px solid var(--border)}
+.logo{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+.cat-filter{width:100%;margin-top:10px;padding:7px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg)}
+.cat-filter:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.cat-list{flex:1;overflow-y:auto;padding:8px 0;list-style:none}
+.cat-item{padding:9px 16px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;color:var(--text2);transition:all .15s;border-left:3px solid transparent}
+.cat-item:hover{background:var(--bg);color:var(--text)}
+.cat-item.active{background:var(--accent-light);color:var(--accent);font-weight:600;border-left-color:var(--accent)}
+.cat-badge{font-size:11px;background:var(--surface2);padding:1px 8px;border-radius:10px;color:var(--text3);font-weight:500}
+.cat-item.active .cat-badge{background:rgba(37,99,235,.15);color:var(--accent)}
+.cat-emoji{margin-right:8px;font-size:15px}
+.sidebar-foot{padding:12px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);text-align:center}
+
+/* Main area */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:var(--header-h);padding:0 24px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.topbar-title{font-size:13px;color:var(--text2);white-space:nowrap}
+.topbar-title strong{color:var(--text);font-size:18px;display:block;margin-top:1px;font-weight:700}
+.search-wrap{flex:1;min-width:180px;position:relative}
+.search-input{width:100%;padding:9px 14px 9px 38px;border:1px solid var(--border);border-radius:9px;font-size:13px;background:var(--bg);transition:all .2s}
+.search-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1);background:var(--surface)}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;display:none;padding:4px}
+.search-clear.visible{display:block}
+
+/* Info bar */
+.info-bar{padding:10px 24px;display:flex;align-items:center;gap:16px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.info-pill{font-size:12px;padding:4px 12px;background:var(--bg);border-radius:20px;color:var(--text2);display:flex;align-items:center;gap:4px}
+.info-pill strong{color:var(--text)}
+.result-count{font-size:13px;color:var(--text2);margin-left:auto}
+
+/* Grid area */
+.grid-wrap{flex:1;overflow-y:auto;padding:20px 24px;background:var(--bg)}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+
+/* Character cell */
+.char-cell{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 8px 10px;text-align:center;cursor:pointer;transition:all .2s;position:relative;user-select:none}
+.char-cell:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow-lg);z-index:10}
+.char-cell.selected{border-color:var(--accent);background:var(--accent-light);box-shadow:0 0 0 2px rgba(37,99,235,.2)}
+.char-glyph{font-size:34px;line-height:1.2;margin-bottom:4px;transition:transform .2s}
+.char-cell:hover .char-glyph{transform:scale(1.1)}
+.char-name{font-size:10px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.char-code{font-size:10px;color:var(--accent);font-family:"SF Mono",Monaco,Consolas,"Fira Code",monospace;margin-top:2px}
+
+/* Copy button */
+.copy-btn{position:absolute;top:5px;right:5px;background:var(--accent);color:#fff;border:none;width:24px;height:24px;border-radius:7px;font-size:12px;cursor:pointer;opacity:0;transition:all .2s;display:flex;align-items:center;justify-content:center;z-index:5}
+.copy-btn.copied{background:var(--green)}
+.char-cell:hover .copy-btn{opacity:1}
+.char-cell.selected .copy-btn{opacity:1}
+
+/* Info panel */
+.info-panel{width:280px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;transition:width .3s}
+.info-panel.collapsed{width:0;border:none}
+.info-panel-head{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.info-panel-title{font-size:13px;font-weight:600;color:var(--text2)}
+.info-close{background:none;border:none;font-size:18px;cursor:pointer;color:var(--text3);padding:4px}
+.info-panel-body{flex:1;overflow-y:auto;padding:20px}
+.info-glyph{font-size:72px;text-align:center;line-height:1.2;margin-bottom:16px;background:var(--bg);border-radius:var(--radius);padding:20px}
+.info-name{font-size:15px;font-weight:600;text-align:center;margin-bottom:4px}
+.info-subtitle{font-size:12px;color:var(--text3);text-align:center;margin-bottom:16px}
+.info-table{width:100%;font-size:12px;border-collapse:collapse}
+.info-table td{padding:7px 0;border-bottom:1px solid var(--border)}
+.info-table td:first-child{color:var(--text3);width:90px;font-weight:500}
+.info-table td:last-child{color:var(--text);font-family:"SF Mono",Monaco,Consolas,monospace;font-size:12px}
+.info-actions{display:flex;gap:8px;margin-top:16px}
+.info-btn{flex:1;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;cursor:pointer;text-align:center;transition:all .15s;color:var(--text)}
+.info-btn:hover{background:var(--bg);border-color:var(--accent);color:var(--accent)}
+.info-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.info-btn.primary:hover{background:var(--accent-hover)}
+.info-related{margin-top:20px}
+.info-related-title{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px}
+.info-related-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.info-related-char{background:var(--bg);border-radius:8px;padding:10px 4px;text-align:center;font-size:22px;cursor:pointer;transition:all .15s;border:1px solid transparent}
+.info-related-char:hover{border-color:var(--accent);background:var(--accent-light)}
+
+/* Empty state */
+.empty{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-text{font-size:14px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;opacity:0;transition:all .3s;z-index:1000;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Responsive */
+@media(max-width:900px){
+  .info-panel{display:none}
+}
+@media(max-width:768px){
+  .app{flex-direction:column}
+  .sidebar{width:100%;height:auto;max-height:45vh;border-right:none;border-bottom:1px solid var(--border)}
+  .cat-list{display:flex;flex-wrap:nowrap;overflow-x:auto;padding:6px 10px;gap:2px}
+  .cat-item{white-space:nowrap;padding:7px 14px;border-radius:20px;border-left:none;border:1px solid var(--border);font-size:12px;flex-shrink:0}
+  .cat-item.active{border-color:var(--accent);border-left:none}
+  .sidebar-foot,.cat-filter{display:none}
+  .topbar{padding:0 14px;gap:10px}
+  .topbar-title strong{font-size:15px}
+  .grid-wrap{padding:14px}
+  .char-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
+  .char-cell{padding:10px 6px 8px}
+  .char-glyph{font-size:28px}
+  .info-bar{padding:8px 14px}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <div class="logo"><div class="logo-icon">U</div> CharFinder</div>
+      <input class="cat-filter" type="text" placeholder="Filter categories..." id="catFilter">
+    </div>
+    <ul class="cat-list" id="catList"></ul>
+    <div class="sidebar-foot">Unicode 15.1 &middot; 154,000+ characters</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-title">Browsing<strong id="currentCat">Basic Latin</strong></div>
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="search-input" type="text" placeholder="Search by name, code point, or character..." id="searchInput">
+        <button class="search-clear" id="searchClear">&times;</button>
+      </div>
+    </div>
+    <div class="info-bar" id="infoBar">
+      <span class="info-pill"><strong id="charCount">95</strong> chars</span>
+      <span class="info-pill">U+0020 &ndash; U+007E</span>
+      <span class="result-count" id="resultLabel"></span>
+    </div>
+    <div class="grid-wrap">
+      <div class="char-grid" id="charGrid"></div>
+    </div>
+  </main>
+
+  <!-- Info Panel -->
+  <aside class="info-panel" id="infoPanel">
+    <div class="info-panel-head">
+      <span class="info-panel-title">Character Details</span>
+      <button class="info-close" id="infoClose">&times;</button>
+    </div>
+    <div class="info-panel-body" id="infoBody">
+      <div class="empty" style="padding:40px 10px">
+        <div class="empty-icon">?</div>
+        <div class="empty-text">Select a character to view details</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Character data ──
+const CATEGORIES = [
+  { id:'latin',    name:'Basic Latin',       emoji:'A',  range:[0x0020,0x007E] },
+  { id:'latinext', name:'Latin Extended',    emoji:'A',  range:[0x00C0,0x024F] },
+  { id:'cjk',      name:'CJK Unified',       emoji:'汉', range:[0x4E00,0x4E9F] },
+  { id:'cjkext',   name:'CJK Extension A',   emoji:'汉', range:[0x3400,0x345F] },
+  { id:'symbols',  name:'General Symbols',   emoji:'#',  range:[0x2000,0x206F] },
+  { id:'math',     name:'Math Operators',    emoji:'+',  range:[0x2200,0x22FF] },
+  { id:'currency', name:'Currency Symbols',  emoji:'$',  range:[0x20A0,0x20CF] },
+  { id:'arrows',   name:'Arrows',            emoji:'→', range:[0x2190,0x21FF] },
+  { id:'boxdraw',  name:'Box Drawing',       emoji:'─', range:[0x2500,0x257F] },
+  { id:'geometric',name:'Geometric Shapes',  emoji:'◆', range:[0x25A0,0x25FF] },
+  { id:'emoji',    name:'Emoji',             emoji:'😊', range:[0x1F600,0x1F64F] },
+  { id:'dingbat',  name:'Dingbats',          emoji:'✦', range:[0x2700,0x27BF] },
+  { id:'braille',  name:'Braille Patterns',  emoji:'⠿', range:[0x2800,0x28FF] },
+  { id:'hira',     name:'Hiragana',          emoji:'あ', range:[0x3040,0x309F] },
+  { id:'kata',     name:'Katakana',          emoji:'ア', range:[0x30A0,0x30FF] },
+  { id:'arabic',   name:'Arabic',            emoji:'ع', range:[0x0600,0x06FF] },
+];
+
+// Build character list for a category (cap at 200 for performance)
+function buildChars(cat) {
+  const [start, end] = cat.range;
+  const chars = [];
+  const limit = Math.min(end, start + 199);
+  for (let i = start; i <= limit; i++) {
+    const ch = String.fromCodePoint(i);
+    // skip control characters
+    if (i < 0x20 || (i >= 0x7F && i < 0xA0)) continue;
+    chars.push({
+      char: ch,
+      code: `U+${i.toString(16).toUpperCase().padStart(4,'0')}`,
+      cp: i,
+      name: getCharName(i, cat),
+      block: cat.name,
+    });
+  }
+  return chars;
+}
+
+function getCharName(cp, cat) {
+  // Basic Latin readable names
+  const basicNames = {
+    0x20:'SPACE',0x21:'EXCLAMATION MARK',0x22:'QUOTATION MARK',0x23:'NUMBER SIGN',
+    0x24:'DOLLAR SIGN',0x25:'PERCENT SIGN',0x26:'AMPERSAND',0x27:'APOSTROPHE',
+    0x28:'LEFT PARENTHESIS',0x29:'RIGHT PARENTHESIS',0x2A:'ASTERISK',0x2B:'PLUS SIGN',
+    0x2C:'COMMA',0x2D:'HYPHEN-MINUS',0x2E:'FULL STOP',0x2F:'SOLIDUS',
+    0x30:'DIGIT ZERO',0x31:'DIGIT ONE',0x32:'DIGIT TWO',0x33:'DIGIT THREE',
+    0x34:'DIGIT FOUR',0x35:'DIGIT FIVE',0x36:'DIGIT SIX',0x37:'DIGIT SEVEN',
+    0x38:'DIGIT EIGHT',0x39:'DIGIT NINE',0x3A:'COLON',0x3B:'SEMICOLON',
+    0x3C:'LESS-THAN SIGN',0x3D:'EQUALS SIGN',0x3E:'GREATER-THAN SIGN',0x3F:'QUESTION MARK',
+    0x40:'COMMERCIAL AT',0x41:'LATIN CAPITAL LETTER A',0x42:'LATIN CAPITAL LETTER B',
+    0x43:'LATIN CAPITAL LETTER C',0x44:'LATIN CAPITAL LETTER D',0x45:'LATIN CAPITAL LETTER E',
+    0x46:'LATIN CAPITAL LETTER F',0x47:'LATIN CAPITAL LETTER G',0x48:'LATIN CAPITAL LETTER H',
+    0x49:'LATIN CAPITAL LETTER I',0x4A:'LATIN CAPITAL LETTER J',0x4B:'LATIN CAPITAL LETTER K',
+    0x4C:'LATIN CAPITAL LETTER L',0x4D:'LATIN CAPITAL LETTER M',0x4E:'LATIN CAPITAL LETTER N',
+    0x4F:'LATIN CAPITAL LETTER O',0x50:'LATIN CAPITAL LETTER P',0x51:'LATIN CAPITAL LETTER Q',
+    0x52:'LATIN CAPITAL LETTER R',0x53:'LATIN CAPITAL LETTER S',0x54:'LATIN CAPITAL LETTER T',
+    0x55:'LATIN CAPITAL LETTER U',0x56:'LATIN CAPITAL LETTER V',0x57:'LATIN CAPITAL LETTER W',
+    0x58:'LATIN CAPITAL LETTER X',0x59:'LATIN CAPITAL LETTER Y',0x5A:'LATIN CAPITAL LETTER Z',
+    0x5B:'LEFT SQUARE BRACKET',0x5C:'REVERSE SOLIDUS',0x5D:'RIGHT SQUARE BRACKET',
+    0x5E:'CIRCUMFLEX ACCENT',0x5F:'LOW LINE',0x60:'GRAVE ACCENT',
+    0x61:'LATIN SMALL LETTER A',0x62:'LATIN SMALL LETTER B',0x63:'LATIN SMALL LETTER C',
+    0x64:'LATIN SMALL LETTER D',0x65:'LATIN SMALL LETTER E',0x66:'LATIN SMALL LETTER F',
+    0x67:'LATIN SMALL LETTER G',0x68:'LATIN SMALL LETTER H',0x69:'LATIN SMALL LETTER I',
+    0x6A:'LATIN SMALL LETTER J',0x6B:'LATIN SMALL LETTER K',0x6C:'LATIN SMALL LETTER L',
+    0x6D:'LATIN SMALL LETTER M',0x6E:'LATIN SMALL LETTER N',0x6F:'LATIN SMALL LETTER O',
+    0x70:'LATIN SMALL LETTER P',0x71:'LATIN SMALL LETTER Q',0x72:'LATIN SMALL LETTER R',
+    0x73:'LATIN SMALL LETTER S',0x74:'LATIN SMALL LETTER T',0x75:'LATIN SMALL LETTER U',
+    0x76:'LATIN SMALL LETTER V',0x77:'LATIN SMALL LETTER W',0x78:'LATIN SMALL LETTER X',
+    0x79:'LATIN SMALL LETTER Y',0x7A:'LATIN SMALL LETTER Z',
+    0x7B:'LEFT CURLY BRACKET',0x7C:'VERTICAL LINE',0x7D:'RIGHT CURLY BRACKET',
+    0x7E:'TILDE',
+  };
+  if (basicNames[cp]) return basicNames[cp];
+  if (cat.id === 'emoji') return 'EMOJI ' + cp.toString(16).toUpperCase();
+  return cat.name.toUpperCase() + ' ' + cp.toString(16).toUpperCase();
+}
+
+// ── State ──
+let currentCatId = 'latin';
+let allChars = {};  // cache
+let selectedChar = null;
+let searchQuery = '';
+
+function getChars(catId) {
+  if (!allChars[catId]) {
+    const cat = CATEGORIES.find(c => c.id === catId);
+    allChars[catId] = buildChars(cat);
+  }
+  return allChars[catId];
+}
+
+// ── Render sidebar ──
+const catListEl = document.getElementById('catList');
+function renderCategories(filter = '') {
+  const lf = filter.toLowerCase();
+  catListEl.innerHTML = CATEGORIES
+    .filter(c => c.name.toLowerCase().includes(lf) || c.id.includes(lf))
+    .map(c => {
+      const count = getChars(c.id).length;
+      return `<li class="cat-item ${c.id===currentCatId?'active':''}" data-cat="${c.id}">
+        <span><span class="cat-emoji">${c.emoji}</span>${c.name}</span>
+        <span class="cat-badge">${count}</span>
+      </li>`;
+    }).join('');
+}
+renderCategories();
+
+catListEl.addEventListener('click', e => {
+  const item = e.target.closest('.cat-item');
+  if (!item) return;
+  currentCatId = item.dataset.cat;
+  searchQuery = '';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchClear').classList.remove('visible');
+  renderCategories(document.getElementById('catFilter').value);
+  renderGrid();
+  const cat = CATEGORIES.find(c => c.id === currentCatId);
+  document.getElementById('currentCat').textContent = cat.name;
+});
+
+document.getElementById('catFilter').addEventListener('input', e => {
+  renderCategories(e.target.value);
+});
+
+// ── Render grid ──
+const gridEl = document.getElementById('charGrid');
+function renderGrid() {
+  let chars = getChars(currentCatId);
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    chars = chars.filter(c =>
+      c.char === searchQuery ||
+      c.code.toLowerCase().includes(q) ||
+      c.name.toLowerCase().includes(q)
+    );
+  }
+  document.getElementById('charCount').textContent = chars.length;
+  const cat = CATEGORIES.find(c => c.id === currentCatId);
+  document.getElementById('resultLabel').textContent = searchQuery
+    ? `${chars.length} result${chars.length!==1?'s':''} for "${searchQuery}"`
+    : '';
+
+  if (chars.length === 0) {
+    gridEl.innerHTML = '<div class="empty"><div class="empty-icon">∅</div><div class="empty-text">No characters found</div></div>';
+    return;
+  }
+
+  gridEl.innerHTML = chars.map(c => `
+    <div class="char-cell ${selectedChar && selectedChar.code===c.code ? 'selected' : ''}"
+         data-char="${c.char}" data-code="${c.code}" data-cp="${c.cp}" data-name="${c.name}" data-block="${c.block}">
+      <button class="copy-btn" title="Copy to clipboard">C</button>
+      <div class="char-glyph">${escapeHtml(c.char)}</div>
+      <div class="char-name" title="${c.name}">${c.name.toLowerCase()}</div>
+      <div class="char-code">${c.code}</div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(s) {
+  const map = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"};
+  return s.replace(/[&<>"']/g, c => map[c]);
+}
+
+// ── Search ──
+const searchInput = document.getElementById('searchInput');
+const searchClear = document.getElementById('searchClear');
+searchInput.addEventListener('input', e => {
+  searchQuery = e.target.value.trim();
+  searchClear.classList.toggle('visible', searchQuery.length > 0);
+  renderGrid();
+});
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  searchQuery = '';
+  searchClear.classList.remove('visible');
+  renderGrid();
+  searchInput.focus();
+});
+
+// ── Grid interactions ──
+gridEl.addEventListener('click', e => {
+  const cell = e.target.closest('.char-cell');
+  if (!cell) return;
+
+  // Copy button
+  if (e.target.closest('.copy-btn')) {
+    copyChar(cell.dataset.char, e.target.closest('.copy-btn'));
+    return;
+  }
+
+  // Select
+  selectChar(cell);
+});
+
+function selectChar(cell) {
+  const data = {
+    char: cell.dataset.char,
+    code: cell.dataset.code,
+    cp: parseInt(cell.dataset.cp),
+    name: cell.dataset.name,
+    block: cell.dataset.block,
+  };
+  selectedChar = data;
+  renderGrid();
+  showInfoPanel(data);
+}
+
+function copyChar(text, btn) {
+  navigator.clipboard?.writeText(text).then(() => {
+    if (btn) {
+      btn.textContent = '✓';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'C'; btn.classList.remove('copied'); }, 1200);
+    }
+    showToast(`Copied "${text}" to clipboard`);
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast(`Copied "${text}" to clipboard`);
+  });
+}
+
+// ── Info panel ──
+const infoPanel = document.getElementById('infoPanel');
+const infoBody = document.getElementById('infoBody');
+document.getElementById('infoClose').addEventListener('click', () => {
+  infoPanel.classList.toggle('collapsed');
+});
+
+function showInfoPanel(data) {
+  const hex = data.cp.toString(16).toUpperCase().padStart(4,'0');
+  const utf8 = getUtf8Bytes(data.cp);
+  const utf16 = getUtf16(data.cp);
+  // Find nearby characters
+  const chars = getChars(currentCatId);
+  const idx = chars.findIndex(c => c.cp === data.cp);
+  const related = [];
+  for (let i = idx - 4; i <= idx + 4; i++) {
+    if (i >= 0 && i < chars.length && i !== idx) related.push(chars[i]);
+  }
+
+  infoBody.innerHTML = `
+    <div class="info-glyph">${escapeHtml(data.char)}</div>
+    <div class="info-name">${data.name}</div>
+    <div class="info-subtitle">${data.block}</div>
+    <table class="info-table">
+      <tr><td>Code Point</td><td>${data.code}</td></tr>
+      <tr><td>Hex</td><td>0x${hex}</td></tr>
+      <tr><td>Decimal</td><td>${data.cp}</td></tr>
+      <tr><td>HTML Entity</td><td>&amp;#${data.cp};</td></tr>
+      <tr><td>CSS</td><td>\\${hex}</td></tr>
+      <tr><td>JavaScript</td><td>\\u${hex}</td></tr>
+      <tr><td>UTF-8</td><td>${utf8}</td></tr>
+      <tr><td>UTF-16</td><td>${utf16}</td></tr>
+    </table>
+    <div class="info-actions">
+      <button class="info-btn primary" onclick="copyChar('${escapeHtml(data.char)}',this)">Copy Char</button>
+      <button class="info-btn" onclick="copyChar('${data.code}',this)">Copy Code</button>
+      <button class="info-btn" onclick="copyChar('&amp;#${data.cp};',this)">Copy Entity</button>
+    </div>
+    ${related.length ? `
+    <div class="info-related">
+      <div class="info-related-title">Nearby Characters</div>
+      <div class="info-related-grid">
+        ${related.map(r => `<div class="info-related-char" onclick="copyChar('${escapeHtml(r.char)}')" title="${r.name}">${escapeHtml(r.char)}</div>`).join('')}
+      </div>
+    </div>` : ''}
+  `;
+}
+
+function getUtf8Bytes(cp) {
+  if (cp < 0x80) return cp.toString(16).toUpperCase().padStart(2,'0');
+  if (cp < 0x800) {
+    const b1 = 0xC0 | (cp >> 6);
+    const b2 = 0x80 | (cp & 0x3F);
+    return b1.toString(16).toUpperCase() + ' ' + b2.toString(16).toUpperCase();
+  }
+  if (cp < 0x10000) {
+    const b1 = 0xE0 | (cp >> 12);
+    const b2 = 0x80 | ((cp >> 6) & 0x3F);
+    const b3 = 0x80 | (cp & 0x3F);
+    return [b1,b2,b3].map(b => b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+  }
+  const b1 = 0xF0 | (cp >> 18);
+  const b2 = 0x80 | ((cp >> 12) & 0x3F);
+  const b3 = 0x80 | ((cp >> 6) & 0x3F);
+  const b4 = 0x80 | (cp & 0x3F);
+  return [b1,b2,b3,b4].map(b => b.toString(16).toUpperCase().padStart(2,'0')).join(' ');
+}
+
+function getUtf16(cp) {
+  if (cp < 0x10000) return cp.toString(16).toUpperCase().padStart(4,'0');
+  const hi = Math.floor((cp - 0x10000) / 0x400) + 0xD800;
+  const lo = (cp - 0x10000) % 0x400 + 0xDC00;
+  return hi.toString(16).toUpperCase() + ' ' + lo.toString(16).toUpperCase();
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ── Initial render ──
+renderGrid();
+</script>
+</body>
+</html>

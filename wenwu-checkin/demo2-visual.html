@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>文物打卡 — 博物馆美学视觉</title>
+<style>
+  :root {
+    --gold: #B8860B;
+    --gold-light: #DAA520;
+    --bronze: #8B4513;
+    --bronze-deep: #5C2E0A;
+    --parchment: #F5ECD7;
+    --parchment-dark: #E8DCC4;
+    --ink: #1A1008;
+    --ink-light: #3D2B1F;
+    --ink-mid: #6B5B4F;
+    --cream: #FFFDF5;
+    --shadow-warm: rgba(139,69,19,0.15);
+    --font-song: "Noto Serif SC", "Source Han Serif SC", "SimSun", "STSong", serif;
+    --font-kai: "KaiTi", "STKaiti", "AR PL UKai CN", serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    font-family: var(--font-song);
+    background: var(--ink);
+    color: var(--parchment);
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── Ambient Light Effect ─── */
+  body::before {
+    content: ''; position: fixed; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 50% 30%, rgba(218,165,32,0.06) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ─── Chinese Pattern Border ─── */
+  .pattern-border {
+    height: 12px; width: 100%;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--gold) 0px, var(--gold) 4px,
+      transparent 4px, transparent 8px,
+      var(--bronze) 8px, var(--bronze) 12px,
+      transparent 12px, transparent 16px
+    );
+    opacity: 0.6;
+  }
+  .pattern-border-top {
+    height: 3px;
+    background: linear-gradient(90deg,
+      transparent 0%, var(--gold) 20%, var(--gold) 80%, transparent 100%
+    );
+    opacity: 0.4;
+    margin: 0 20px;
+  }
+
+  /* ─── Huiwen Pattern (回纹) ─── */
+  .huiwen-divider {
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px 20px; gap: 12px;
+  }
+  .huiwen-line {
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.3;
+  }
+  .huiwen-symbol {
+    color: var(--gold); font-size: 16px; opacity: 0.5;
+    letter-spacing: 8px;
+    font-family: var(--font-song);
+  }
+
+  /* ─── Yunwen Pattern (云纹) Background ─── */
+  .yunwen-bg {
+    position: relative; overflow: hidden;
+  }
+  .yunwen-bg::after {
+    content: ''; position: absolute; inset: 0;
+    opacity: 0.03;
+    background-image:
+      radial-gradient(circle at 20% 30%, var(--gold) 1px, transparent 1px),
+      radial-gradient(circle at 60% 70%, var(--gold) 1px, transparent 1px),
+      radial-gradient(circle at 80% 20%, var(--gold) 1px, transparent 1px);
+    background-size: 60px 60px, 80px 80px, 50px 50px;
+    pointer-events: none;
+  }
+
+  /* ─── Header ─── */
+  .header {
+    background: linear-gradient(180deg, rgba(26,16,8,0.95) 0%, rgba(26,16,8,0.8) 100%);
+    padding: 16px 20px 20px;
+    position: relative;
+    backdrop-filter: blur(10px);
+  }
+  .header-nav {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .back-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(184,134,11,0.1); border: 1px solid rgba(184,134,11,0.2);
+    color: var(--gold); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header-title {
+    font-family: var(--font-kai);
+    font-size: 14px; letter-spacing: 4px; color: var(--gold);
+    opacity: 0.8;
+  }
+  .share-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(184,134,11,0.1); border: 1px solid rgba(184,134,11,0.2);
+    color: var(--gold); font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ─── Hero Artifact ─── */
+  .hero {
+    position: relative; padding: 0 20px; margin-top: -10px;
+  }
+  .hero-frame {
+    position: relative; border-radius: 16px; overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgba(184,134,11,0.2),
+      0 0 0 4px rgba(26,16,8,0.5),
+      0 0 0 5px rgba(184,134,11,0.15),
+      0 20px 60px rgba(0,0,0,0.5);
+  }
+  .hero-image {
+    width: 100%; aspect-ratio: 4/3;
+    background: linear-gradient(145deg, #2A1F14 0%, #1A1008 30%, #0D0804 100%);
+    position: relative; overflow: hidden;
+  }
+  /* Simulated warm museum spotlight */
+  .hero-image::before {
+    content: ''; position: absolute; top: -30%; left: 20%; width: 60%; height: 100%;
+    background: radial-gradient(ellipse, rgba(255,220,150,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-image::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 40%;
+    background: linear-gradient(to top, rgba(26,16,8,0.6), transparent);
+    pointer-events: none;
+  }
+  .artifact-display {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    text-align: center; z-index: 1;
+  }
+  .artifact-emoji { font-size: 100px; filter: drop-shadow(0 8px 24px rgba(0,0,0,0.5)); }
+  .museum-light {
+    position: absolute; top: 5%; left: 50%; transform: translateX(-50%);
+    width: 4px; height: 20px;
+    background: linear-gradient(to bottom, var(--gold-light), transparent);
+    opacity: 0.4;
+  }
+
+  .hero-caption {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 20px; z-index: 2;
+  }
+  .hero-dynasty {
+    font-size: 12px; color: var(--gold-light); letter-spacing: 4px;
+    margin-bottom: 6px; font-family: var(--font-kai);
+  }
+  .hero-name {
+    font-family: var(--font-song); font-size: 28px; font-weight: 700;
+    color: var(--parchment); letter-spacing: 6px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .hero-en {
+    font-size: 11px; color: rgba(245,236,215,0.4); margin-top: 4px;
+    font-style: italic; letter-spacing: 1px;
+  }
+
+  /* ─── Seal Stamp ─── */
+  .seal-stamp {
+    position: absolute; top: 16px; right: 16px; z-index: 3;
+    width: 52px; height: 52px;
+    border: 2px solid #C41E3A; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: #C41E3A; font-family: var(--font-kai);
+    font-size: 14px; font-weight: 700; line-height: 1.1;
+    transform: rotate(-12deg);
+    opacity: 0.7;
+    text-shadow: 0 0 4px rgba(196,30,58,0.3);
+  }
+
+  /* ─── Info Card ─── */
+  .info-section {
+    padding: 24px 20px;
+    position: relative; z-index: 1;
+  }
+  .info-card {
+    background: linear-gradient(145deg, rgba(42,31,20,0.8), rgba(26,16,8,0.9));
+    border: 1px solid rgba(184,134,11,0.15);
+    border-radius: 16px; padding: 20px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+
+  .info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+  .info-item { padding: 12px; background: rgba(184,134,11,0.04); border-radius: 10px; border: 1px solid rgba(184,134,11,0.08); }
+  .info-label { font-size: 11px; color: var(--gold); letter-spacing: 2px; margin-bottom: 6px; opacity: 0.7; }
+  .info-value { font-size: 14px; color: var(--parchment); line-height: 1.5; }
+  .info-highlight { color: var(--gold-light); font-weight: 600; }
+
+  /* ─── Description ─── */
+  .description-section { padding: 0 20px 24px; position: relative; z-index: 1; }
+  .desc-title {
+    font-family: var(--font-kai); font-size: 16px; color: var(--gold);
+    letter-spacing: 4px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .desc-title::before, .desc-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(184,134,11,0.3), transparent);
+  }
+  .desc-text {
+    font-size: 15px; line-height: 2; color: rgba(245,236,215,0.75);
+    text-indent: 2em; text-align: justify;
+    font-family: var(--font-song);
+  }
+
+  /* ─── Parchment Text Section ─── */
+  .parchment-section {
+    margin: 0 20px 24px;
+    background: linear-gradient(145deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+    border-radius: 16px; padding: 24px 20px;
+    position: relative; overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .parchment-section::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(139,69,19,0.05) 27px, rgba(139,69,19,0.05) 28px);
+    pointer-events: none;
+  }
+  .parchment-section::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='0.5' fill='%238B4513' opacity='0.05'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+  .parchment-title {
+    font-family: var(--font-kai); font-size: 18px; color: var(--bronze);
+    letter-spacing: 6px; text-align: center; margin-bottom: 16px;
+    font-weight: 700;
+  }
+  .parchment-text {
+    font-family: var(--font-song); font-size: 14px; line-height: 2.2;
+    color: var(--ink-light); text-indent: 2em; text-align: justify;
+    position: relative; z-index: 1;
+  }
+  .parchment-seal {
+    text-align: right; margin-top: 16px; position: relative; z-index: 1;
+  }
+  .parchment-seal span {
+    display: inline-block; border: 1.5px solid #C41E3A; color: #C41E3A;
+    font-family: var(--font-kai); font-size: 12px; padding: 4px 8px;
+    border-radius: 2px; transform: rotate(-3deg); opacity: 0.6;
+  }
+
+  /* ─── Timeline ─── */
+  .timeline-section { padding: 0 20px 24px; position: relative; z-index: 1; }
+  .timeline-title {
+    font-family: var(--font-kai); font-size: 16px; color: var(--gold);
+    letter-spacing: 4px; margin-bottom: 16px; text-align: center;
+  }
+  .timeline {
+    position: relative; padding-left: 24px;
+  }
+  .timeline::before {
+    content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 1px;
+    background: linear-gradient(to bottom, var(--gold), rgba(184,134,11,0.1));
+  }
+  .timeline-item {
+    position: relative; padding: 0 0 20px 16px;
+  }
+  .timeline-item::before {
+    content: ''; position: absolute; left: -21px; top: 6px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--bronze); border: 2px solid var(--gold);
+    box-shadow: 0 0 8px rgba(184,134,11,0.3);
+  }
+  .timeline-year {
+    font-size: 12px; color: var(--gold); font-family: var(--font-kai);
+    letter-spacing: 2px; margin-bottom: 4px;
+  }
+  .timeline-event {
+    font-size: 13px; color: rgba(245,236,215,0.65); line-height: 1.6;
+  }
+
+  /* ─── CTA Button ─── */
+  .cta-section { padding: 0 20px 40px; position: relative; z-index: 1; }
+  .cta-btn {
+    width: 100%; padding: 16px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, var(--bronze) 0%, var(--gold) 100%);
+    color: var(--parchment); font-family: var(--font-kai);
+    font-size: 16px; letter-spacing: 6px; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(139,69,19,0.4);
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .cta-btn::before {
+    content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transition: left 0.6s;
+  }
+  .cta-btn:active::before { left: 100%; }
+  .cta-btn:active { transform: scale(0.98); }
+
+  /* ─── Bottom Nav (Museum Style) ─── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: linear-gradient(to top, rgba(26,16,8,0.98), rgba(26,16,8,0.9));
+    border-top: 1px solid rgba(184,134,11,0.15);
+    display: flex; justify-content: space-around;
+    padding: 10px 0 env(safe-area-inset-bottom, 14px);
+    z-index: 200; backdrop-filter: blur(12px);
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 10px; color: rgba(245,236,215,0.4); cursor: pointer;
+    padding: 4px 12px; border: none; background: none;
+    letter-spacing: 1px; transition: color 0.3s;
+  }
+  .nav-item .nav-icon { font-size: 20px; }
+  .nav-item.active { color: var(--gold); }
+  .nav-item.active .nav-icon { filter: drop-shadow(0 0 6px rgba(184,134,11,0.4)); }
+
+  /* ─── Related Artifacts Carousel ─── */
+  .related-section { padding: 0 20px 24px; position: relative; z-index: 1; }
+  .related-scroll {
+    display: flex; gap: 12px; overflow-x: auto;
+    scrollbar-width: none; -ms-overflow-style: none;
+    padding: 4px 0;
+  }
+  .related-scroll::-webkit-scrollbar { display: none; }
+  .related-card {
+    flex-shrink: 0; width: 140px; border-radius: 12px; overflow: hidden;
+    background: rgba(42,31,20,0.6);
+    border: 1px solid rgba(184,134,11,0.1);
+    transition: border-color 0.3s;
+  }
+  .related-card:active { border-color: rgba(184,134,11,0.3); }
+  .related-img {
+    width: 100%; aspect-ratio: 1;
+    background: linear-gradient(135deg, #2A1F14, #1A1008);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px;
+  }
+  .related-info { padding: 10px; }
+  .related-name {
+    font-size: 13px; color: var(--parchment); font-weight: 600;
+    margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .related-dynasty {
+    font-size: 11px; color: var(--gold); opacity: 0.7;
+  }
+
+  /* ─── Glow Animation ─── */
+  @keyframes warmGlow {
+    0%, 100% { opacity: 0.08; }
+    50% { opacity: 0.15; }
+  }
+  .hero-image::before { animation: warmGlow 4s ease-in-out infinite; }
+
+  /* ─── Page Transition ─── */
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .hero { animation: fadeInUp 0.8s ease-out; }
+  .info-section { animation: fadeInUp 0.8s ease-out 0.2s backwards; }
+  .description-section { animation: fadeInUp 0.8s ease-out 0.3s backwards; }
+  .parchment-section { animation: fadeInUp 0.8s ease-out 0.4s backwards; }
+</style>
+</head>
+<body>
+
+<!-- Pattern Border Top -->
+<div class="pattern-border"></div>
+
+<!-- Header -->
+<div class="header yunwen-bg">
+  <div class="header-nav">
+    <button class="back-btn">&#8592;</button>
+    <div class="header-title">文 物 详 情</div>
+    <button class="share-btn">&#9741;</button>
+  </div>
+</div>
+
+<!-- Hero Artifact -->
+<div class="hero">
+  <div class="hero-frame">
+    <div class="hero-image">
+      <div class="museum-light"></div>
+      <div class="artifact-display">
+        <div class="artifact-emoji">&#127880;</div>
+      </div>
+      <div class="hero-caption">
+        <div class="hero-dynasty">商 代 晚 期</div>
+        <div class="hero-name">后母戊鼎</div>
+        <div class="hero-en">Houmuwu Ding &middot; circa 1300-1046 BCE</div>
+      </div>
+      <div class="seal-stamp">国<br>宝</div>
+    </div>
+  </div>
+</div>
+
+<!-- Info Grid -->
+<div class="info-section">
+  <div class="info-card">
+    <div class="info-grid">
+      <div class="info-item">
+        <div class="info-label">年 代</div>
+        <div class="info-value info-highlight">商代晚期</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">类 别</div>
+        <div class="info-value">青铜器</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">尺 寸</div>
+        <div class="info-value">高133cm<br>重832.84kg</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">馆 藏</div>
+        <div class="info-value info-highlight">中国国家博物馆</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">出 土</div>
+        <div class="info-value">1939年<br>河南安阳殷墟</div>
+      </div>
+      <div class="info-item">
+        <div class="info-label">批 次</div>
+        <div class="info-value info-highlight">第一批禁止出境</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Huiwen Divider -->
+<div class="huiwen-divider">
+  <div class="huiwen-line"></div>
+  <div class="huiwen-symbol">&#22278;&#22278;&#22278;</div>
+  <div class="huiwen-line"></div>
+</div>
+
+<!-- Description -->
+<div class="description-section">
+  <div class="desc-title">文物简介</div>
+  <p class="desc-text">
+    后母戊鼎，又称司母戊鼎，是中国商代晚期的青铜礼器。1939年出土于河南省安阳市武官村，是目前世界上已发现的最大最重的青铜器。鼎腹内壁铸有"后母戊"三字铭文，是商王祖庚或祖甲为其母戊所铸的祭器。该鼎造型庄重典雅，纹饰精美，充分体现了商代青铜铸造技术的高超水平，是中华文明的重要象征之一。
+  </p>
+</div>
+
+<!-- Parchment Text Section -->
+<div class="parchment-section">
+  <div class="parchment-title">历 史 背 景</div>
+  <p class="parchment-text">
+    后母戊鼎的铸造需要大量的金属原料和高超的铸造技术。据研究，铸造此鼎需要约1000公斤以上的金属原料，熔化铜液需要70个以上的熔炉同时工作，还需要二三百名工匠的密切协作。这不仅反映了商代高度发达的青铜铸造工业，也体现了当时社会组织的严密和生产力的发展水平。
+  </p>
+  <p class="parchment-text" style="margin-top:12px;">
+    1939年出土后，为避免被日军掠走，当地村民将其重新掩埋。1946年重新挖出后运往南京。1959年调拨至中国国家博物馆收藏至今。2002年被列入首批禁止出境展览文物名录。
+  </p>
+  <div class="parchment-seal">
+    <span>国家宝藏</span>
+  </div>
+</div>
+
+<!-- Timeline -->
+<div class="timeline-section">
+  <div class="huiwen-divider" style="padding:0 0 16px;">
+    <div class="huiwen-line"></div>
+    <div class="huiwen-symbol">&#9670;</div>
+    <div class="huiwen-line"></div>
+  </div>
+  <div class="timeline-title">文物年表</div>
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-year">约公元前 1300 年</div>
+      <div class="timeline-event">商王武丁时期铸造，为祭祀其母"戊"而制</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">约公元前 1046 年</div>
+      <div class="timeline-event">商朝灭亡，鼎随墓葬深埋地下</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">公 元 1939 年</div>
+      <div class="timeline-event">河南安阳武官村农民吴培文等人发掘出土</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">公 元 1946 年</div>
+      <div class="timeline-event">重新出土，运往南京，由中央博物院筹备处收藏</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">公 元 1959 年</div>
+      <div class="timeline-event">调拨至中国历史博物馆（今中国国家博物馆）</div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-year">公 元 2002 年</div>
+      <div class="timeline-event">列入首批禁止出境展览文物名录</div>
+    </div>
+  </div>
+</div>
+
+<!-- Related Artifacts -->
+<div class="related-section">
+  <div class="desc-title" style="justify-content:center;">同期文物</div>
+  <div class="related-scroll">
+    <div class="related-card">
+      <div class="related-img">&#127879;</div>
+      <div class="related-info">
+        <div class="related-name">四羊方尊</div>
+        <div class="related-dynasty">商代晚期</div>
+      </div>
+    </div>
+    <div class="related-card">
+      <div class="related-img">&#9876;</div>
+      <div class="related-info">
+        <div class="related-name">妇好鸮尊</div>
+        <div class="related-dynasty">商代晚期</div>
+      </div>
+    </div>
+    <div class="related-card">
+      <div class="related-img">&#127939;</div>
+      <div class="related-info">
+        <div class="related-name">大盂鼎</div>
+        <div class="related-dynasty">西周早期</div>
+      </div>
+    </div>
+    <div class="related-card">
+      <div class="related-img">&#127881;</div>
+      <div class="related-info">
+        <div class="related-name">三星堆面具</div>
+        <div class="related-dynasty">商代</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-section">
+  <button class="cta-btn" id="checkinBtn">&#127751; &nbsp;盖 章 打 卡</button>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <button class="nav-item">
+    <span class="nav-icon">&#127968;</span>
+    <span>首页</span>
+  </button>
+  <button class="nav-item active">
+    <span class="nav-icon">&#128218;</span>
+    <span>图鉴</span>
+  </button>
+  <button class="nav-item">
+    <span class="nav-icon">&#128506;</span>
+    <span>打卡</span>
+  </button>
+  <button class="nav-item">
+    <span class="nav-icon">&#127942;</span>
+    <span>成就</span>
+  </button>
+  <button class="nav-item">
+    <span class="nav-icon">&#128100;</span>
+    <span>我的</span>
+  </button>
+</div>
+
+<script>
+  // CTA Button interaction
+  document.getElementById('checkinBtn').addEventListener('click', function() {
+    this.style.transform = 'scale(0.95)';
+    this.innerHTML = '&#9989; &nbsp;打 卡 成 功';
+    this.style.background = 'linear-gradient(135deg, #2E7D32, #4CAF50)';
+    setTimeout(() => { this.style.transform = ''; }, 200);
+  });
+
+  // Nav items
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+
+  // Warm light parallax on scroll
+  const heroImage = document.querySelector('.hero-image');
+  window.addEventListener('scroll', () => {
+    const scrolled = window.scrollY;
+    if (heroImage && scrolled < 500) {
+      const light = heroImage.querySelector('::before');
+      heroImage.style.setProperty('--light-y', `${30 + scrolled * 0.05}%`);
+    }
+  });
+</script>
+</body>
+</html>

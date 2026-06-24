@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cut & Remix - Media Editor</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-dark: #1a1a2e;
+    --bg-panel: #16213e;
+    --bg-surface: #0f3460;
+    --accent: #e94560;
+    --accent-hover: #ff6b81;
+    --text-primary: #eee;
+    --text-secondary: #aaa;
+    --border: #2a2a4a;
+    --toolbar-h: 48px;
+    --timeline-h: 180px;
+    --panel-w: 240px;
+    --inspector-w: 260px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top Toolbar ── */
+  .toolbar {
+    height: var(--toolbar-h);
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .toolbar .logo {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--accent);
+    margin-right: 24px;
+    letter-spacing: 1px;
+  }
+  .toolbar .transport {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .toolbar .transport button {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: background .15s;
+  }
+  .toolbar .transport button:hover { background: rgba(233,69,96,.2); }
+  .toolbar .transport button.active { background: var(--accent); color: #fff; }
+  .toolbar .time-display {
+    font-family: 'SF Mono', 'Consolas', monospace;
+    font-size: 13px;
+    background: #111;
+    padding: 6px 14px;
+    border-radius: 6px;
+    color: var(--accent);
+    margin-left: 16px;
+    min-width: 110px;
+    text-align: center;
+  }
+  .toolbar .spacer { flex: 1; }
+  .toolbar .project-name {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* ── Main Area ── */
+  .main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* ── Left Panel: File Browser ── */
+  .panel-left {
+    width: var(--panel-w);
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .panel-left .panel-header {
+    padding: 12px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-left .search-box {
+    margin: 10px 14px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    font-size: 12px;
+    outline: none;
+  }
+  .panel-left .search-box:focus { border-color: var(--accent); }
+  .file-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .file-list::-webkit-scrollbar { width: 5px; }
+  .file-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .15s;
+    margin-bottom: 2px;
+  }
+  .file-item:hover { background: rgba(255,255,255,.05); }
+  .file-item.selected { background: rgba(233,69,96,.15); border: 1px solid rgba(233,69,96,.3); }
+  .file-thumb {
+    width: 48px;
+    height: 34px;
+    border-radius: 4px;
+    background: var(--bg-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .file-thumb::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), #ff6b81);
+  }
+  .file-info { flex: 1; min-width: 0; }
+  .file-info .name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-info .meta { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* ── Center: Video Preview ── */
+  .preview-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0a0a1a;
+    position: relative;
+    min-width: 0;
+  }
+  .video-container {
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 16/9;
+    background: #000;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 4px 30px rgba(0,0,0,.5);
+  }
+  .video-placeholder {
+    text-align: center;
+    color: var(--text-secondary);
+  }
+  .video-placeholder .icon { font-size: 64px; margin-bottom: 12px; opacity: .3; }
+  .video-placeholder p { font-size: 14px; }
+  .video-overlay {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 11px;
+    background: rgba(0,0,0,.6);
+    padding: 4px 10px;
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: monospace;
+  }
+
+  /* ── Right Panel: Inspector ── */
+  .panel-right {
+    width: var(--inspector-w);
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .panel-right .panel-header {
+    padding: 12px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+  }
+  .inspector-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .inspector-content::-webkit-scrollbar { width: 5px; }
+  .inspector-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .prop-group {
+    margin-bottom: 18px;
+  }
+  .prop-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .prop-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .prop-row label {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .prop-row input[type="range"] {
+    width: 100px;
+    accent-color: var(--accent);
+  }
+  .prop-row .value {
+    font-size: 11px;
+    font-family: monospace;
+    color: var(--accent);
+    min-width: 36px;
+    text-align: right;
+  }
+  .prop-row select, .prop-row input[type="text"] {
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    width: 120px;
+  }
+  .color-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+  }
+
+  /* ── Bottom: Timeline ── */
+  .timeline-area {
+    height: var(--timeline-h);
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .timeline-toolbar {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .timeline-toolbar button {
+    padding: 4px 10px;
+    font-size: 11px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .timeline-toolbar button:hover { border-color: var(--accent); color: var(--text-primary); }
+  .timeline-toolbar .zoom-info {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-left: auto;
+    font-family: monospace;
+  }
+  .timeline-tracks {
+    flex: 1;
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .timeline-tracks::-webkit-scrollbar { height: 6px; }
+  .timeline-tracks::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .track {
+    height: 50%;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+  }
+  .track-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 80px;
+    background: rgba(22,33,62,.9);
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    z-index: 2;
+    border-right: 1px solid var(--border);
+  }
+  .track-content {
+    position: absolute;
+    left: 80px;
+    right: 0;
+    top: 6px;
+    bottom: 6px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding-right: 20px;
+  }
+  .clip {
+    height: 100%;
+    border-radius: 4px;
+    min-width: 60px;
+    position: relative;
+    cursor: pointer;
+    transition: box-shadow .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: rgba(255,255,255,.7);
+  }
+  .clip:hover { box-shadow: 0 0 0 2px var(--accent); }
+  .clip.video-clip { background: linear-gradient(135deg, #1a5276, #2e86c1); }
+  .clip.audio-clip { background: linear-gradient(135deg, #1e8449, #27ae60); }
+  .clip .clip-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    background: rgba(255,255,255,.1);
+  }
+  .clip .clip-handle.left { left: 0; border-radius: 4px 0 0 4px; }
+  .clip .clip-handle.right { right: 0; border-radius: 0 4px 4px 0; }
+  .clip .clip-handle:hover { background: rgba(255,255,255,.3); }
+  .waveform {
+    position: absolute;
+    left: 80px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    opacity: .4;
+    padding-right: 20px;
+  }
+  .waveform svg { width: 100%; height: 60%; }
+  .playhead {
+    position: absolute;
+    left: 200px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    z-index: 5;
+    pointer-events: none;
+  }
+  .playhead::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -5px;
+    width: 12px;
+    height: 8px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .time-ruler {
+    position: absolute;
+    left: 80px;
+    right: 0;
+    top: 0;
+    height: 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 9px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: flex-end;
+    padding-bottom: 2px;
+    z-index: 1;
+  }
+  .time-ruler span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  /* ── Mobile Responsive ── */
+  @media (max-width: 900px) {
+    .panel-left { display: none; }
+    .panel-right { display: none; }
+    :root { --timeline-h: 140px; }
+  }
+  @media (max-width: 600px) {
+    .toolbar .logo { display: none; }
+    .toolbar .project-name { display: none; }
+    .video-container { border-radius: 0; }
+    :root { --timeline-h: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Toolbar ── -->
+<div class="toolbar">
+  <div class="logo">CUT & REMIX</div>
+  <div class="transport">
+    <button title="Rewind" onclick="rewind()">⏮</button>
+    <button title="Play" id="btnPlay" onclick="togglePlay()">▶</button>
+    <button title="Stop" onclick="stop()">⏹</button>
+    <button title="Record" style="color:#e94560">⏺</button>
+  </div>
+  <div class="time-display" id="timeDisplay">00:00:00:00</div>
+  <div class="spacer"></div>
+  <div class="project-name">project_untitled.crp</div>
+</div>
+
+<!-- ── Main ── -->
+<div class="main">
+
+  <!-- Left Panel -->
+  <div class="panel-left">
+    <div class="panel-header">
+      <span>Media Browser</span>
+      <span style="cursor:pointer;font-size:16px" title="Import">+</span>
+    </div>
+    <input class="search-box" type="text" placeholder="Search files...">
+    <div class="file-list" id="fileList"></div>
+  </div>
+
+  <!-- Preview -->
+  <div class="preview-area">
+    <div class="video-container">
+      <div class="video-placeholder">
+        <div class="icon">🎬</div>
+        <p>Drop media here or select from browser</p>
+      </div>
+      <div class="video-overlay" id="videoInfo">1920 × 1080 · 30fps</div>
+    </div>
+  </div>
+
+  <!-- Right Panel: Inspector -->
+  <div class="panel-right">
+    <div class="panel-header">Properties</div>
+    <div class="inspector-content">
+      <div class="prop-group">
+        <div class="prop-group-title">Transform</div>
+        <div class="prop-row">
+          <label>Position X</label>
+          <input type="range" min="-500" max="500" value="0">
+          <span class="value">0</span>
+        </div>
+        <div class="prop-row">
+          <label>Position Y</label>
+          <input type="range" min="-500" max="500" value="0">
+          <span class="value">0</span>
+        </div>
+        <div class="prop-row">
+          <label>Scale</label>
+          <input type="range" min="10" max="300" value="100">
+          <span class="value">100%</span>
+        </div>
+        <div class="prop-row">
+          <label>Rotation</label>
+          <input type="range" min="-180" max="180" value="0">
+          <span class="value">0°</span>
+        </div>
+      </div>
+      <div class="prop-group">
+        <div class="prop-group-title">Opacity & Blend</div>
+        <div class="prop-row">
+          <label>Opacity</label>
+          <input type="range" min="0" max="100" value="100">
+          <span class="value">100%</span>
+        </div>
+        <div class="prop-row">
+          <label>Blend Mode</label>
+          <select>
+            <option>Normal</option>
+            <option>Multiply</option>
+            <option>Screen</option>
+            <option>Overlay</option>
+          </select>
+        </div>
+      </div>
+      <div class="prop-group">
+        <div class="prop-group-title">Color</div>
+        <div class="prop-row">
+          <label>Brightness</label>
+          <input type="range" min="-100" max="100" value="0">
+          <span class="value">0</span>
+        </div>
+        <div class="prop-row">
+          <label>Contrast</label>
+          <input type="range" min="-100" max="100" value="0">
+          <span class="value">0</span>
+        </div>
+        <div class="prop-row">
+          <label>Saturation</label>
+          <input type="range" min="-100" max="100" value="0">
+          <span class="value">0</span>
+        </div>
+        <div class="prop-row">
+          <label>Hue</label>
+          <input type="range" min="-180" max="180" value="0">
+          <span class="value">0°</span>
+        </div>
+      </div>
+      <div class="prop-group">
+        <div class="prop-group-title">Audio</div>
+        <div class="prop-row">
+          <label>Volume</label>
+          <input type="range" min="0" max="200" value="100">
+          <span class="value">100%</span>
+        </div>
+        <div class="prop-row">
+          <label>Pan</label>
+          <input type="range" min="-100" max="100" value="0">
+          <span class="value">C</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Timeline ── -->
+<div class="timeline-area">
+  <div class="timeline-toolbar">
+    <button onclick="zoomTimeline(1)">+ Zoom In</button>
+    <button onclick="zoomTimeline(-1)">− Zoom Out</button>
+    <button>Split</button>
+    <button>Delete</button>
+    <span class="zoom-info" id="zoomInfo">100%</span>
+  </div>
+  <div class="timeline-tracks" id="timelineTracks">
+    <div class="time-ruler" id="timeRuler"></div>
+    <div class="playhead" id="playhead"></div>
+    <div class="track" style="height:50%">
+      <div class="track-label">V1 · Video</div>
+      <div class="track-content">
+        <div class="clip video-clip" style="width:200px">
+          <div class="clip-handle left"></div>
+          interview_a.mp4
+          <div class="clip-handle right"></div>
+        </div>
+        <div class="clip video-clip" style="width:140px">
+          <div class="clip-handle left"></div>
+          broll_01.mp4
+          <div class="clip-handle right"></div>
+        </div>
+        <div class="clip video-clip" style="width:180px">
+          <div class="clip-handle left"></div>
+          cutaway_03.mp4
+          <div class="clip-handle right"></div>
+        </div>
+      </div>
+    </div>
+    <div class="track" style="height:50%">
+      <div class="track-label">A1 · Audio</div>
+      <div class="track-content">
+        <div class="clip audio-clip" style="width:520px">
+          <div class="clip-handle left"></div>
+          <div class="waveform">
+            <svg viewBox="0 0 500 40" preserveAspectRatio="none">
+              <g fill="#4ade80">
+                <rect x="0" y="8" width="2" height="24" rx="1"/>
+                <rect x="5" y="5" width="2" height="30" rx="1"/>
+                <rect x="10" y="10" width="2" height="20" rx="1"/>
+                <rect x="15" y="3" width="2" height="34" rx="1"/>
+                <rect x="20" y="12" width="2" height="16" rx="1"/>
+                <rect x="25" y="6" width="2" height="28" rx="1"/>
+                <rect x="30" y="9" width="2" height="22" rx="1"/>
+                <rect x="35" y="4" width="2" height="32" rx="1"/>
+                <rect x="40" y="11" width="2" height="18" rx="1"/>
+                <rect x="45" y="7" width="2" height="26" rx="1"/>
+                <rect x="50" y="14" width="2" height="12" rx="1"/>
+                <rect x="55" y="5" width="2" height="30" rx="1"/>
+                <rect x="60" y="8" width="2" height="24" rx="1"/>
+                <rect x="65" y="3" width="2" height="34" rx="1"/>
+                <rect x="70" y="10" width="2" height="20" rx="1"/>
+                <rect x="75" y="6" width="2" height="28" rx="1"/>
+                <rect x="80" y="12" width="2" height="16" rx="1"/>
+                <rect x="85" y="4" width="2" height="32" rx="1"/>
+                <rect x="90" y="9" width="2" height="22" rx="1"/>
+                <rect x="95" y="7" width="2" height="26" rx="1"/>
+                <rect x="100" y="13" width="2" height="14" rx="1"/>
+                <rect x="105" y="5" width="2" height="30" rx="1"/>
+                <rect x="110" y="8" width="2" height="24" rx="1"/>
+                <rect x="115" y="11" width="2" height="18" rx="1"/>
+                <rect x="120" y="3" width="2" height="34" rx="1"/>
+                <rect x="125" y="10" width="2" height="20" rx="1"/>
+                <rect x="130" y="6" width="2" height="28" rx="1"/>
+                <rect x="135" y="14" width="2" height="12" rx="1"/>
+                <rect x="140" y="4" width="2" height="32" rx="1"/>
+                <rect x="145" y="8" width="2" height="24" rx="1"/>
+                <rect x="150" y="5" width="2" height="30" rx="1"/>
+                <rect x="155" y="12" width="2" height="16" rx="1"/>
+                <rect x="160" y="9" width="2" height="22" rx="1"/>
+                <rect x="165" y="3" width="2" height="34" rx="1"/>
+                <rect x="170" y="11" width="2" height="18" rx="1"/>
+                <rect x="175" y="7" width="2" height="26" rx="1"/>
+                <rect x="180" y="13" width="2" height="14" rx="1"/>
+                <rect x="185" y="5" width="2" height="30" rx="1"/>
+                <rect x="190" y="10" width="2" height="20" rx="1"/>
+                <rect x="195" y="4" width="2" height="32" rx="1"/>
+                <rect x="200" y="8" width="2" height="24" rx="1"/>
+                <rect x="205" y="6" width="2" height="28" rx="1"/>
+                <rect x="210" y="12" width="2" height="16" rx="1"/>
+                <rect x="215" y="9" width="2" height="22" rx="1"/>
+                <rect x="220" y="3" width="2" height="34" rx="1"/>
+                <rect x="225" y="14" width="2" height="12" rx="1"/>
+                <rect x="230" y="7" width="2" height="26" rx="1"/>
+                <rect x="235" y="5" width="2" height="30" rx="1"/>
+                <rect x="240" y="11" width="2" height="18" rx="1"/>
+                <rect x="245" y="8" width="2" height="24" rx="1"/>
+              </g>
+            </svg>
+          </div>
+          <div class="clip-handle right"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Populate file browser
+  const files = [
+    { icon: '🎬', name: 'interview_a.mp4', meta: '1080p · 2:34 · 45MB' },
+    { icon: '🎬', name: 'broll_01.mp4', meta: '4K · 0:45 · 120MB' },
+    { icon: '🎬', name: 'cutaway_03.mp4', meta: '720p · 1:12 · 28MB' },
+    { icon: '🎵', name: 'bgm_chill.wav', meta: '48kHz · 3:20 · 32MB' },
+    { icon: '🎵', name: 'voiceover_01.wav', meta: '44.1kHz · 1:58 · 18MB' },
+    { icon: '🖼️', name: 'logo_final.png', meta: '512×512 · 2.1MB' },
+    { icon: '🎬', name: 'timelapse_02.mp4', meta: '4K · 0:30 · 85MB' },
+    { icon: '🎵', name: 'sfx_transition.wav', meta: '48kHz · 0:02 · 0.5MB' },
+  ];
+  const fileList = document.getElementById('fileList');
+  files.forEach((f, i) => {
+    const el = document.createElement('div');
+    el.className = 'file-item' + (i === 0 ? ' selected' : '');
+    el.innerHTML = `
+      <div class="file-thumb">${f.icon}</div>
+      <div class="file-info">
+        <div class="name">${f.name}</div>
+        <div class="meta">${f.meta}</div>
+      </div>`;
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.file-item').forEach(e => e.classList.remove('selected'));
+      el.classList.add('selected');
+    });
+    fileList.appendChild(el);
+  });
+
+  // Time ruler
+  const ruler = document.getElementById('timeRuler');
+  for (let i = 0; i <= 20; i++) {
+    const span = document.createElement('span');
+    span.style.left = (i * 5) + '%';
+    const m = Math.floor(i * 3);
+    const s = (i * 3) % 60;
+    span.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    ruler.appendChild(span);
+  }
+
+  // Playback simulation
+  let playing = false;
+  let frame = 0;
+  let animId = null;
+  const timeDisplay = document.getElementById('timeDisplay');
+  const playhead = document.getElementById('playhead');
+  const btnPlay = document.getElementById('btnPlay');
+
+  function formatTime(f) {
+    const totalSec = f / 30;
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = Math.floor(totalSec % 60);
+    const fr = f % 30;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(fr).padStart(2,'0')}`;
+  }
+
+  function tick() {
+    frame++;
+    timeDisplay.textContent = formatTime(frame);
+    const pct = (frame % 900) / 900;
+    playhead.style.left = `calc(80px + ${pct} * (100% - 80px))`;
+    animId = requestAnimationFrame(tick);
+  }
+
+  function togglePlay() {
+    playing = !playing;
+    btnPlay.textContent = playing ? '⏸' : '▶';
+    btnPlay.classList.toggle('active', playing);
+    if (playing) tick();
+    else cancelAnimationFrame(animId);
+  }
+
+  function stop() {
+    playing = false;
+    btnPlay.textContent = '▶';
+    btnPlay.classList.remove('active');
+    cancelAnimationFrame(animId);
+    frame = 0;
+    timeDisplay.textContent = formatTime(0);
+    playhead.style.left = '80px';
+  }
+
+  function rewind() {
+    frame = 0;
+    timeDisplay.textContent = formatTime(0);
+    playhead.style.left = '80px';
+  }
+
+  // Slider value display
+  document.querySelectorAll('.prop-row input[type="range"]').forEach(slider => {
+    const valEl = slider.parentElement.querySelector('.value');
+    const update = () => {
+      let v = slider.value;
+      if (valEl.textContent.includes('%')) valEl.textContent = v + '%';
+      else if (valEl.textContent.includes('°')) valEl.textContent = v + '°';
+      else valEl.textContent = v;
+    };
+    slider.addEventListener('input', update);
+  });
+
+  // Zoom
+  let zoomLevel = 100;
+  function zoomTimeline(dir) {
+    zoomLevel = Math.max(25, Math.min(400, zoomLevel + dir * 25));
+    document.getElementById('zoomInfo').textContent = zoomLevel + '%';
+  }
+</script>
+
+</body>
+</html>

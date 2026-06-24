@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo 1 -- 布局改进: 影院画廊混合网格</title>
+<style>
+/* =============================================
+   CSS Variables & Reset
+   ============================================= */
+:root {
+  --ink: #f4efe5;
+  --muted: #a99d8c;
+  --accent: #a8362d;
+  --bg-deep: #11100e;
+  --bg-card: rgba(244,239,229,.05);
+  --line: rgba(244,239,229,.12);
+  --shadow: rgba(0,0,0,.5);
+  --radius: 14px;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-deep);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+/* Film grain overlay */
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 100;
+  opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+img { display: block; max-width: 100%; }
+
+/* =============================================
+   Scroll Progress Bar
+   ============================================= */
+.scroll-progress {
+  position: fixed; top: 0; left: 0;
+  width: 0%; height: 3px;
+  background: linear-gradient(90deg, var(--accent), #d4644a, var(--accent));
+  z-index: 200;
+  transition: width .1s linear;
+}
+
+/* =============================================
+   Top Navigation
+   ============================================= */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  border-bottom: 1px solid var(--line);
+  background: rgba(17,16,14,.88);
+  backdrop-filter: blur(20px) saturate(140%);
+}
+.topbar-inner {
+  max-width: 1400px; margin: 0 auto;
+  padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 60px; gap: 16px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted);
+  white-space: nowrap;
+}
+.brand-icon {
+  width: 32px; height: 32px;
+  border: 1px solid var(--line); border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--font-serif); font-size: 14px;
+  color: var(--ink);
+}
+.nav-filters {
+  display: flex; gap: 6px; align-items: center;
+  flex-wrap: wrap;
+}
+.filter-btn {
+  appearance: none; border: 1px solid transparent;
+  background: transparent; color: var(--muted);
+  border-radius: 999px; padding: 7px 14px;
+  font-size: 12px; letter-spacing: .03em;
+  transition: all .25s ease; white-space: nowrap;
+}
+.filter-btn:hover, .filter-btn[aria-pressed="true"] {
+  color: var(--ink); border-color: var(--line);
+  background: rgba(244,239,229,.07);
+}
+.filter-count {
+  display: inline-block;
+  min-width: 18px; height: 18px;
+  line-height: 18px; text-align: center;
+  font-size: 10px; border-radius: 999px;
+  background: var(--accent); color: var(--ink);
+  margin-left: 4px;
+}
+
+/* =============================================
+   Hero Section -- Compact
+   ============================================= */
+.hero {
+  max-width: 1400px; margin: 0 auto;
+  padding: 48px 32px 40px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px; align-items: center;
+}
+.hero-text h1 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: clamp(36px, 5vw, 64px);
+  line-height: 1.05; letter-spacing: -.04em;
+  margin-bottom: 16px;
+}
+.hero-text .subtitle {
+  color: var(--muted); font-size: 15px;
+  max-width: 40ch; line-height: 1.7;
+}
+.hero-text .quick-stats {
+  display: flex; gap: 28px; margin-top: 24px;
+}
+.stat-item {
+  text-align: center;
+}
+.stat-num {
+  display: block; font-family: var(--font-serif);
+  font-size: 36px; font-weight: 400;
+  color: var(--accent); line-height: 1;
+}
+.stat-label {
+  display: block; font-size: 12px;
+  color: var(--muted); margin-top: 4px;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.hero-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+  max-height: 380px;
+}
+.preview-card {
+  border-radius: var(--radius); overflow: hidden;
+  background: #0b0a09;
+  position: relative;
+}
+.preview-card:first-child {
+  grid-row: span 2;
+}
+.preview-card img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform .6s ease;
+}
+.preview-card:hover img {
+  transform: scale(1.05);
+}
+.preview-card .overlay-label {
+  position: absolute; bottom: 10px; left: 10px;
+  padding: 4px 10px; border-radius: 6px;
+  background: rgba(0,0,0,.6); backdrop-filter: blur(8px);
+  font-size: 11px; color: var(--muted);
+}
+
+/* =============================================
+   Series Divider -- Interstitial
+   ============================================= */
+.series-divider {
+  position: relative;
+  padding: 80px 32px;
+  text-align: center;
+  overflow: hidden;
+}
+.series-divider::before {
+  content: "";
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, var(--bg-deep), rgba(17,16,14,.92) 30%, rgba(17,16,14,.92) 70%, var(--bg-deep)),
+    radial-gradient(ellipse at center, rgba(168,54,45,.15), transparent 60%);
+}
+.series-divider-content {
+  position: relative; z-index: 1;
+}
+.series-divider .divider-line {
+  width: 80px; height: 1px;
+  background: var(--accent); margin: 0 auto 24px;
+}
+.series-divider h2 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: clamp(28px, 3.5vw, 48px);
+  letter-spacing: -.03em; margin-bottom: 12px;
+}
+.series-divider p {
+  color: var(--muted); font-size: 15px;
+  max-width: 50ch; margin: 0 auto;
+}
+.series-divider .episode-tag {
+  display: inline-block;
+  padding: 4px 16px; border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 20px;
+}
+
+/* =============================================
+   Gallery Section
+   ============================================= */
+.gallery-section {
+  max-width: 1400px; margin: 0 auto;
+  padding: 20px 32px 60px;
+}
+.section-header {
+  display: flex; justify-content: space-between;
+  align-items: baseline; margin-bottom: 28px;
+  flex-wrap: wrap; gap: 12px;
+}
+.section-header h2 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: clamp(28px, 3vw, 44px);
+  letter-spacing: -.03em;
+}
+.section-header .result-count {
+  font-size: 13px; color: var(--muted);
+}
+
+/* Mixed Grid Layout */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.gallery-grid .card { min-width: 0; }
+
+/* Card Sizes */
+.card.card-xl {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.card.card-wide {
+  grid-column: span 2;
+}
+
+/* Card Base */
+.card {
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--bg-card);
+  transition: transform .4s ease, box-shadow .4s ease, opacity .6s ease;
+  opacity: 0; transform: translateY(20px);
+  display: flex; flex-direction: column;
+}
+.card.is-visible {
+  opacity: 1; transform: translateY(0);
+}
+.card.is-hidden { display: none; }
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 60px var(--shadow);
+}
+.card-img-wrap {
+  position: relative; overflow: hidden;
+  background: #0b0a09;
+  cursor: zoom-in;
+}
+.card-img-wrap img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform .6s cubic-bezier(.16,1,.3,1), filter .5s ease;
+}
+.card:hover .card-img-wrap img {
+  transform: scale(1.03);
+  filter: saturate(1.1);
+}
+.card-xl .card-img-wrap { aspect-ratio: auto; flex: 1; min-height: 280px; }
+.card-wide .card-img-wrap { aspect-ratio: 2.4/1; }
+.card:not(.card-xl):not(.card-wide) .card-img-wrap { aspect-ratio: 3/2; }
+
+/* Frame Number Badge */
+.card-number {
+  position: absolute; top: 12px; left: 12px;
+  padding: 3px 10px; border-radius: 6px;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(8px);
+  font-size: 11px; letter-spacing: .1em;
+  color: var(--accent);
+}
+
+/* Card Text */
+.card-body {
+  padding: 14px 16px 16px;
+  flex: 1; display: flex; flex-direction: column;
+}
+.card-body .director-name {
+  font-family: var(--font-serif); font-size: 16px;
+  font-weight: 400; letter-spacing: -.02em;
+  margin-bottom: 2px;
+}
+.card-body .director-name-en {
+  font-size: 12px; color: var(--muted);
+  margin-bottom: 6px;
+}
+.card-body .card-desc {
+  font-size: 13px; color: var(--muted);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-xl .card-body .director-name { font-size: 20px; }
+.card-xl .card-body .card-desc { -webkit-line-clamp: 5; font-size: 14px; }
+.card-xl .card-body { padding: 20px 22px 22px; }
+
+/* =============================================
+   Lightbox
+   ============================================= */
+.lightbox {
+  position: fixed; inset: 0; z-index: 150;
+  display: none; place-items: center;
+  padding: 24px;
+  background: rgba(5,5,4,.92);
+  backdrop-filter: blur(24px);
+}
+.lightbox.is-open { display: grid; }
+.lightbox-inner {
+  width: min(1100px, 100%);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.lightbox-img {
+  width: 100%; max-height: 70dvh;
+  object-fit: contain; border-radius: 12px;
+  background: #0a0908;
+}
+.lightbox-info {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 20px;
+}
+.lightbox-info h3 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: 22px;
+}
+.lightbox-info p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.lightbox-progress {
+  font-size: 13px; color: var(--muted);
+  white-space: nowrap;
+}
+.lightbox-btns {
+  display: flex; gap: 8px; align-items: center;
+}
+.lb-btn {
+  appearance: none; border: 0;
+  border-radius: 999px;
+  background: rgba(244,239,229,.1);
+  color: var(--ink); padding: 9px 16px;
+  font-size: 13px; white-space: nowrap;
+}
+.lb-btn:hover { background: rgba(244,239,229,.18); }
+.lb-edge {
+  position: fixed; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 68px; border: 0;
+  border-radius: 999px; background: rgba(244,239,229,.08);
+  color: var(--ink); font-size: 28px;
+  cursor: pointer; z-index: 151;
+}
+.lb-edge:hover { background: rgba(244,239,229,.16); }
+.lb-edge.prev { left: 18px; }
+.lb-edge.next { right: 18px; }
+
+/* =============================================
+   Back to Top
+   ============================================= */
+.back-to-top {
+  position: fixed; bottom: 28px; right: 28px;
+  width: 44px; height: 44px;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: rgba(17,16,14,.85);
+  backdrop-filter: blur(12px);
+  color: var(--ink); font-size: 18px;
+  display: grid; place-items: center;
+  cursor: pointer; z-index: 60;
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.back-to-top.show {
+  opacity: 1; pointer-events: auto;
+}
+.back-to-top:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+/* =============================================
+   Footer
+   ============================================= */
+.site-footer {
+  max-width: 1400px; margin: 0 auto;
+  padding: 40px 32px;
+  border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between;
+  font-size: 13px; color: var(--muted);
+  flex-wrap: wrap; gap: 12px;
+}
+
+/* =============================================
+   Responsive
+   ============================================= */
+@media (max-width: 1024px) {
+  .hero { grid-template-columns: 1fr; gap: 32px; }
+  .hero-preview { max-height: 280px; }
+  .gallery-grid { grid-template-columns: repeat(3, 1fr); }
+  .card-xl { grid-column: span 2; grid-row: span 1; }
+  .card-xl .card-img-wrap { aspect-ratio: 2/1; min-height: auto; }
+}
+@media (max-width: 768px) {
+  .topbar-inner { padding: 0 16px; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .nav-filters { width: 100%; overflow-x: auto; padding-bottom: 4px; }
+  .hero { padding: 32px 16px 28px; }
+  .hero-preview { grid-template-columns: 1fr 1fr; max-height: 200px; }
+  .gallery-section { padding: 16px 16px 40px; }
+  .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .card-xl, .card-wide { grid-column: span 2; }
+  .card-xl .card-img-wrap { aspect-ratio: 2/1; }
+  .series-divider { padding: 56px 16px; }
+  .lb-edge { display: none; }
+  .lightbox-info { flex-direction: column; }
+}
+@media (max-width: 480px) {
+  .gallery-grid { grid-template-columns: 1fr; }
+  .card-xl, .card-wide { grid-column: span 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- Scroll Progress Bar -->
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- Top Navigation -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-icon">D</span>
+      <span>Director Cinema</span>
+    </a>
+    <nav class="nav-filters" aria-label="Gallery filters">
+      <button class="filter-btn" data-filter="all" aria-pressed="true">全部 <span class="filter-count" id="countAll">100</span></button>
+      <button class="filter-btn" data-filter="motorcycle" aria-pressed="false">摩托城市 <span class="filter-count" id="countMoto">50</span></button>
+      <button class="filter-btn" data-filter="catwindow" aria-pressed="false">猫窗系列 <span class="filter-count" id="countCat">50</span></button>
+      <button class="filter-btn" data-filter="chinese" aria-pressed="false">华语导演</button>
+      <button class="filter-btn" data-filter="asia" aria-pressed="false">亚洲大师</button>
+      <button class="filter-btn" data-filter="global" aria-pressed="false">世界电影</button>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero Section -- Compact with Quick Preview -->
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Private Cinema Gallery</h1>
+      <p class="subtitle">
+        100 张以 50 位世界级导演风格为灵感的 AI 电影影像。女人、摩托、猫与窗。
+        每一帧都是一封写给电影的情书。
+      </p>
+      <div class="quick-stats">
+        <div class="stat-item">
+          <span class="stat-num">100</span>
+          <span class="stat-label">影像</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">50</span>
+          <span class="stat-label">导演</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-num">2</span>
+          <span class="stat-label">系列</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-preview">
+      <div class="preview-card">
+        <img src="https://holynova.github.io/director-motorcycle-cinema/assets/images/director02.webp" alt="Preview">
+        <span class="overlay-label">王家卫 / Wong Kar-wai</span>
+      </div>
+      <div class="preview-card">
+        <img src="https://holynova.github.io/director-motorcycle-cinema/assets/images/director33.webp" alt="Preview">
+        <span class="overlay-label">Wes Anderson</span>
+      </div>
+      <div class="preview-card">
+        <img src="https://holynova.github.io/director-motorcycle-cinema/assets/images/director29.webp" alt="Preview">
+        <span class="overlay-label">Ridley Scott</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Motorcycle Series -->
+  <section class="gallery-section" id="motorcycle-section">
+    <div class="section-header">
+      <h2>The Motorcycle Program</h2>
+      <span class="result-count" id="motoResultCount">显示 20 / 20 张</span>
+    </div>
+    <div class="gallery-grid" id="motoGallery"></div>
+  </section>
+
+  <!-- Series Divider -->
+  <div class="series-divider">
+    <div class="series-divider-content">
+      <span class="episode-tag">Program II</span>
+      <div class="divider-line"></div>
+      <h2>Cat Window Series</h2>
+      <p>一个女人抱着猫，坐在窗前看世界。同样的 50 位导演，另一种安静的表达。</p>
+    </div>
+  </div>
+
+  <!-- Cat Window Series -->
+  <section class="gallery-section" id="catwindow-section">
+    <div class="section-header">
+      <h2>The Cat Window Program</h2>
+      <span class="result-count" id="catResultCount">显示 20 / 20 张</span>
+    </div>
+    <div class="gallery-grid" id="catGallery"></div>
+  </section>
+
+</main>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <button class="lb-edge prev" type="button" aria-label="Previous">&#8249;</button>
+  <button class="lb-edge next" type="button" aria-label="Next">&#8250;</button>
+  <div class="lightbox-inner">
+    <img class="lightbox-img" id="lbImage" src="" alt="">
+    <div class="lightbox-info">
+      <div>
+        <h3 id="lbTitle"></h3>
+        <p id="lbDesc"></p>
+      </div>
+      <div class="lightbox-progress" id="lbProgress"></div>
+    </div>
+    <div class="lightbox-btns">
+      <button class="lb-btn" id="lbPrev">&#8592; Prev</button>
+      <button class="lb-btn" id="lbNext">Next &#8594;</button>
+      <button class="lb-btn" id="lbClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Back to Top -->
+<button class="back-to-top" id="backToTop" aria-label="Back to top">&#8593;</button>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <span>Director Motorcycle Cinema -- UI Layout Demo</span>
+  <span>Layout improvements: mixed grid, compact hero, series divider</span>
+</footer>
+
+<script>
+/* =============================================
+   Data -- Sample subset for demo
+   ============================================= */
+const motorcycleData = [
+  { id:1, cn:"张艺谋", en:"Zhang Yimou", section:"chinese", img:"assets/images/director01.webp", desc:"浓烈红色灯笼与金黄色墙面，强对比色彩，庄重对称构图，史诗感" },
+  { id:2, cn:"王家卫", en:"Wong Kar-wai", section:"chinese", img:"assets/images/director02.webp", desc:"雨夜香港街道，霓虹灯反射在湿润路面，慢门拖影，孤独浪漫氛围" },
+  { id:3, cn:"李安", en:"Ang Lee", section:"chinese", img:"assets/images/director03.webp", desc:"城市与自然边界交融，克制情绪，柔和自然光，优雅构图" },
+  { id:4, cn:"陈凯歌", en:"Chen Kaige", section:"chinese", img:"assets/images/director04.webp", desc:"旧北京街道，戏剧化光影，传统建筑与现代交通工具对比，宽银幕构图" },
+  { id:5, cn:"贾樟柯", en:"Jia Zhangke", section:"chinese", img:"assets/images/director05.webp", desc:"中国小城街道，灰蓝天空，旧广告牌，冷静长镜头构图，社会现实主义" },
+  { id:6, cn:"侯孝贤", en:"Hou Hsiao-hsien", section:"chinese", img:"assets/images/director06.webp", desc:"老街远景固定机位，柔和自然光，生活化街边摊，诗意现实主义" },
+  { id:7, cn:"杨德昌", en:"Edward Yang", section:"chinese", img:"assets/images/director07.webp", desc:"台北现代街道，都市秩序感，玻璃建筑与复杂路口，冷静构图" },
+  { id:8, cn:"杜琪峰", en:"Johnnie To", section:"chinese", img:"assets/images/director08.webp", desc:"夜晚街道，硬朗黑色皮衣，冷蓝路灯，强烈明暗对比，几何构图" },
+  { id:9, cn:"徐克", en:"Tsui Hark", section:"chinese", img:"assets/images/director09.webp", desc:"风沙和霓虹的街道，夸张动势，广角镜头，现代武侠感，奇幻动作" },
+  { id:10, cn:"关锦鹏", en:"Stanley Kwan", section:"chinese", img:"assets/images/director10.webp", desc:"夜色街道，柔美灯光，复古服装，细腻女性视角，暖色胶片质感" },
+  { id:11, cn:"姜文", en:"Jiang Wen", section:"chinese", img:"assets/images/director11.webp", desc:"烈日下的街道，强烈阳光，高饱和暖色，荒诞幽默气质，粗粝力量" },
+  { id:12, cn:"毕赣", en:"Bi Gan", section:"chinese", img:"assets/images/director12.webp", desc:"潮湿夜晚山城街道，梦境般长镜头感，绿色霓虹，诗意迷离" },
+  { id:13, cn:"娄烨", en:"Lou Ye", section:"chinese", img:"assets/images/director13.webp", desc:"拥挤潮湿城市街道，手持摄影感，失焦灯光，真实而躁动" },
+  { id:14, cn:"胡金铨", en:"King Hu", section:"chinese", img:"assets/images/director14.webp", desc:"古老城门街道，传统武侠构图，古典东方美学与现代摩托车融合" },
+  { id:15, cn:"蔡明亮", en:"Tsai Ming-liang", section:"chinese", img:"assets/images/director15.webp", desc:"空旷潮湿街道，静止长镜头感，孤独人物，极简构图，沉默氛围" },
+  { id:16, cn:"吴宇森", en:"John Woo", section:"chinese", img:"assets/images/director16.webp", desc:"高速穿过枪战后街道，白鸽掠过，慢动作，英雄主义姿态" },
+  { id:17, cn:"许鞍华", en:"Ann Hui", section:"chinese", img:"assets/images/director17.webp", desc:"普通社区街道，温和自然光，真实市井生活，柔和写实" },
+  { id:18, cn:"冯小刚", en:"Feng Xiaogang", section:"chinese", img:"assets/images/director18.webp", desc:"热闹城市街道，现实生活喜剧氛围，暖色自然光，轻微荒诞感" },
+  { id:19, cn:"宁浩", en:"Ning Hao", section:"chinese", img:"assets/images/director19.webp", desc:"混乱街道，夸张广角，黑色幽默感，饱和色彩，市井犯罪喜剧" },
+  { id:20, cn:"田壮壮", en:"Tian Zhuangzhuang", section:"chinese", img:"assets/images/director20.webp", desc:"辽阔边地街道，远山风沙，自然光，沉静宽银幕构图，史诗现实主义" },
+  { id:21, cn:"库布里克", en:"Stanley Kubrick", section:"global", img:"assets/images/director21.webp", desc:"极度对称城市街道，中央透视构图，冷峻几何空间，精密电影摄影" },
+  { id:22, cn:"希区柯克", en:"Alfred Hitchcock", section:"global", img:"assets/images/director22.webp", desc:"安静街道，暗藏窥视感，悬疑气氛，阴影斜切路面，经典惊悚光影" },
+  { id:23, cn:"黑泽明", en:"Akira Kurosawa", section:"asia", img:"assets/images/director23.webp", desc:"狂风暴雨街道，强烈天气元素，黑白高对比，武士片般史诗动势" },
+  { id:24, cn:"费里尼", en:"Federico Fellini", section:"global", img:"assets/images/director24.webp", desc:"梦幻夜间街道，马戏团式灯光，荒诞又华丽，超现实都市游行感" },
+  { id:25, cn:"塔可夫斯基", en:"Andrei Tarkovsky", section:"global", img:"assets/images/director25.webp", desc:"积水街道，雾气废墟，时间缓慢流动，诗意孤独，冥想式画面" },
+  { id:26, cn:"斯科塞斯", en:"Martin Scorsese", section:"global", img:"assets/images/director26.webp", desc:"纽约夜街，红色尾灯，黄色出租车，强烈都市能量，犯罪片张力" },
+  { id:27, cn:"科波拉", en:"Francis Ford Coppola", section:"global", img:"assets/images/director27.webp", desc:"昏黄街道，深色阴影，古典构图，家族史诗般厚重气氛" },
+  { id:28, cn:"斯皮尔伯格", en:"Steven Spielberg", section:"global", img:"assets/images/director28.webp", desc:"夕阳逆光，冒险感，温暖金色光线，充满奇遇与希望" },
+  { id:29, cn:"雷德利·斯科特", en:"Ridley Scott", section:"global", img:"assets/images/director29.webp", desc:"未来雨夜街道，赛博朋克氛围，强烈背光，硬核科幻质感" },
+  { id:30, cn:"芬奇", en:"David Fincher", section:"global", img:"assets/images/director30.webp", desc:"阴暗城市街道，冷绿色调，精密构图，悬疑与危险感" },
+];
+
+const catWindowData = [
+  { id:51, cn:"张艺谋", en:"Zhang Yimou", section:"chinese", img:"assets/cat-window/thumbs/catwindow01.webp", desc:"窗前看向雨夜城市霓虹倒影" },
+  { id:52, cn:"王家卫", en:"Wong Kar-wai", section:"chinese", img:"assets/cat-window/thumbs/catwindow02.webp", desc:"窗前看向清晨雾气里的旧街屋顶" },
+  { id:53, cn:"李安", en:"Ang Lee", section:"chinese", img:"assets/cat-window/thumbs/catwindow03.webp", desc:"窗前看向冬日河面与远处桥梁" },
+  { id:54, cn:"陈凯歌", en:"Chen Kaige", section:"chinese", img:"assets/cat-window/thumbs/catwindow04.webp", desc:"窗前看向黄昏高楼窗格与车流光带" },
+  { id:55, cn:"贾樟柯", en:"Jia Zhangke", section:"chinese", img:"assets/cat-window/thumbs/catwindow05.webp", desc:"窗前看向台风前阴沉天空与摇晃树影" },
+  { id:56, cn:"侯孝贤", en:"Hou Hsiao-hsien", section:"chinese", img:"assets/cat-window/thumbs/catwindow06.webp", desc:"窗前看向海边小镇白墙与蓝色海面" },
+  { id:57, cn:"杨德昌", en:"Edward Yang", section:"chinese", img:"assets/cat-window/thumbs/catwindow07.webp", desc:"窗前看向雪后街道与橙色路灯" },
+  { id:58, cn:"杜琪峰", en:"Johnnie To", section:"chinese", img:"assets/cat-window/thumbs/catwindow08.webp", desc:"窗前看向古城屋檐、灯笼与远山" },
+  { id:59, cn:"徐克", en:"Tsui Hark", section:"chinese", img:"assets/cat-window/thumbs/catwindow09.webp", desc:"窗前看向巴黎屋顶和窄巷" },
+  { id:60, cn:"关锦鹏", en:"Stanley Kwan", section:"chinese", img:"assets/cat-window/thumbs/catwindow10.webp", desc:"窗前看向纽约公寓外的消防梯" },
+  { id:61, cn:"姜文", en:"Jiang Wen", section:"chinese", img:"assets/cat-window/thumbs/catwindow11.webp", desc:"窗前看向香港密集楼宇与雨幕" },
+  { id:62, cn:"毕赣", en:"Bi Gan", section:"chinese", img:"assets/cat-window/thumbs/catwindow12.webp", desc:"窗前看向东京电车线与广告牌" },
+  { id:63, cn:"娄烨", en:"Lou Ye", section:"chinese", img:"assets/cat-window/thumbs/catwindow13.webp", desc:"窗前看向台北湿润街口与机车灯" },
+  { id:64, cn:"胡金铨", en:"King Hu", section:"chinese", img:"assets/cat-window/thumbs/catwindow14.webp", desc:"窗前看向北京胡同院墙与槐树" },
+  { id:65, cn:"蔡明亮", en:"Tsai Ming-liang", section:"chinese", img:"assets/cat-window/thumbs/catwindow15.webp", desc:"窗前看向马德里阳台和红色墙面" },
+  { id:66, cn:"吴宇森", en:"John Woo", section:"chinese", img:"assets/cat-window/thumbs/catwindow16.webp", desc:"窗前看向荒凉边地道路与尘土" },
+  { id:67, cn:"许鞍华", en:"Ann Hui", section:"chinese", img:"assets/cat-window/thumbs/catwindow17.webp", desc:"窗前看向未来城市巨幅广告屏" },
+  { id:68, cn:"冯小刚", en:"Feng Xiaogang", section:"chinese", img:"assets/cat-window/thumbs/catwindow18.webp", desc:"窗前看向现代主义广场与空旷建筑" },
+  { id:69, cn:"宁浩", en:"Ning Hao", section:"chinese", img:"assets/cat-window/thumbs/catwindow19.webp", desc:"窗前看向森林边缘的玻璃窗与日光" },
+  { id:70, cn:"田壮壮", en:"Tian Zhuangzhuang", section:"chinese", img:"assets/cat-window/thumbs/catwindow20.webp", desc:"窗前看向暴雨后的积水街道" },
+  { id:71, cn:"库布里克", en:"Stanley Kubrick", section:"global", img:"assets/cat-window/thumbs/catwindow21.webp", desc:"窗前看向蓝绿色夜色里的工业天际线" },
+  { id:72, cn:"希区柯克", en:"Alfred Hitchcock", section:"global", img:"assets/cat-window/thumbs/catwindow22.webp", desc:"窗前看向粉彩小镇街景" },
+  { id:73, cn:"黑泽明", en:"Akira Kurosawa", section:"asia", img:"assets/cat-window/thumbs/catwindow23.webp", desc:"窗前看向哥特式尖顶和紫色夜空" },
+  { id:74, cn:"费里尼", en:"Federico Fellini", section:"global", img:"assets/cat-window/thumbs/catwindow24.webp", desc:"窗前看向老电影院外的招牌灯" },
+  { id:75, cn:"塔可夫斯基", en:"Andrei Tarkovsky", section:"global", img:"assets/cat-window/thumbs/catwindow25.webp", desc:"窗前看向山城楼梯、隧道与雾" },
+  { id:76, cn:"斯科塞斯", en:"Martin Scorsese", section:"global", img:"assets/cat-window/thumbs/catwindow26.webp", desc:"窗前看向河边空地与远处霓虹" },
+  { id:77, cn:"科波拉", en:"Francis Ford Coppola", section:"global", img:"assets/cat-window/thumbs/catwindow27.webp", desc:"窗前看向豪宅区与地下街交界" },
+  { id:78, cn:"斯皮尔伯格", en:"Steven Spielberg", section:"global", img:"assets/cat-window/thumbs/catwindow28.webp", desc:"窗前看向金色夕阳下的郊外树影" },
+  { id:79, cn:"雷德利·斯科特", en:"Ridley Scott", section:"global", img:"assets/cat-window/thumbs/catwindow29.webp", desc:"窗前看向机场跑道远灯与低云" },
+  { id:80, cn:"芬奇", en:"David Fincher", section:"global", img:"assets/cat-window/thumbs/catwindow30.webp", desc:"窗前看向海风吹动窗帘的港口" },
+];
+
+/* =============================================
+   Render Cards with Mixed Sizes
+   ============================================= */
+function getCardClass(index) {
+  // Every 5th card is extra-large, every 8th is wide
+  if (index % 10 === 0) return 'card card-xl';
+  if (index % 7 === 3) return 'card card-wide';
+  return 'card';
+}
+
+function renderCards(data, container, series) {
+  const baseUrl = 'https://holynova.github.io/director-motorcycle-cinema/';
+  data.forEach((item, i) => {
+    const card = document.createElement('article');
+    card.className = getCardClass(i);
+    card.dataset.section = item.section;
+    card.dataset.series = series;
+    card.dataset.index = i;
+    const num = String(item.id).padStart(2, '0');
+    card.innerHTML = `
+      <div class="card-img-wrap" data-full="${baseUrl}${item.img}">
+        <img src="${baseUrl}${item.img}" alt="${item.cn} / ${item.en}" loading="lazy">
+        <span class="card-number">${series === 'catwindow' ? 'C' : ''}${num}</span>
+      </div>
+      <div class="card-body">
+        <div class="director-name">${item.cn}</div>
+        <div class="director-name-en">${item.en}</div>
+        <p class="card-desc">${item.desc}</p>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+renderCards(motorcycleData, document.getElementById('motoGallery'), 'motorcycle');
+renderCards(catWindowData, document.getElementById('catGallery'), 'catwindow');
+
+/* =============================================
+   Intersection Observer for Reveal
+   ============================================= */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.card').forEach(card => observer.observe(card));
+
+/* =============================================
+   Filter Logic
+   ============================================= */
+const allCards = Array.from(document.querySelectorAll('.card'));
+const filterBtns = Array.from(document.querySelectorAll('.filter-btn'));
+
+filterBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const filter = btn.dataset.filter;
+    filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    let count = 0;
+    allCards.forEach(card => {
+      const match = filter === 'all'
+        || card.dataset.series === filter
+        || card.dataset.section === filter;
+      card.classList.toggle('is-hidden', !match);
+      if (match) { card.classList.add('is-visible'); count++; }
+    });
+    document.getElementById('motoResultCount').textContent =
+      `显示 ${document.querySelectorAll('#motoGallery .card:not(.is-hidden)').length} / ${motorcycleData.length} 张`;
+    document.getElementById('catResultCount').textContent =
+      `显示 ${document.querySelectorAll('#catGallery .card:not(.is-hidden)').length} / ${catWindowData.length} 张`;
+  });
+});
+
+/* =============================================
+   Lightbox
+   ============================================= */
+const lightbox = document.getElementById('lightbox');
+const lbImage = document.getElementById('lbImage');
+const lbTitle = document.getElementById('lbTitle');
+const lbDesc = document.getElementById('lbDesc');
+const lbProgress = document.getElementById('lbProgress');
+let activeIdx = 0;
+
+function visibleCards() {
+  return allCards.filter(c => !c.classList.contains('is-hidden'));
+}
+
+function renderLightbox(index) {
+  const items = visibleCards();
+  if (!items.length) return;
+  activeIdx = (index + items.length) % items.length;
+  const card = items[activeIdx];
+  const imgWrap = card.querySelector('.card-img-wrap');
+  const name = card.querySelector('.director-name').textContent + ' / ' + card.querySelector('.director-name-en').textContent;
+  lbImage.src = imgWrap.dataset.full;
+  lbTitle.textContent = name;
+  lbDesc.textContent = card.querySelector('.card-desc').textContent;
+  lbProgress.textContent = `${activeIdx + 1} / ${items.length}`;
+}
+
+function openLightbox(card) {
+  const items = visibleCards();
+  renderLightbox(Math.max(0, items.indexOf(card)));
+  lightbox.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  lightbox.classList.remove('is-open');
+  document.body.style.overflow = '';
+  lbImage.src = '';
+}
+
+document.addEventListener('click', e => {
+  const wrap = e.target.closest('.card-img-wrap');
+  if (wrap) openLightbox(wrap.closest('.card'));
+});
+
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+document.getElementById('lbPrev').addEventListener('click', () => renderLightbox(activeIdx - 1));
+document.getElementById('lbNext').addEventListener('click', () => renderLightbox(activeIdx + 1));
+document.querySelector('.lb-edge.prev').addEventListener('click', () => renderLightbox(activeIdx - 1));
+document.querySelector('.lb-edge.next').addEventListener('click', () => renderLightbox(activeIdx + 1));
+lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (!lightbox.classList.contains('is-open')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') renderLightbox(activeIdx - 1);
+  if (e.key === 'ArrowRight') renderLightbox(activeIdx + 1);
+});
+
+// Touch swipe
+let touchX = 0;
+lightbox.addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+lightbox.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) renderLightbox(activeIdx + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+/* =============================================
+   Scroll Progress & Back to Top
+   ============================================= */
+const progressBar = document.getElementById('scrollProgress');
+const backBtn = document.getElementById('backToTop');
+
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  progressBar.style.width = (scrolled / total * 100) + '%';
+  backBtn.classList.toggle('show', scrolled > 600);
+}, { passive: true });
+
+backBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+</body>
+</html>

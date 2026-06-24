@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 3 - Bookmark Interaction | Collection Miner</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0f1a14;
+    --bg-secondary: #162318;
+    --bg-card: #1a2e21;
+    --bg-card-hover: #223a2a;
+    --bg-surface: #1e3427;
+    --bg-overlay: rgba(15, 26, 20, 0.85);
+    --text-primary: #e8e6e1;
+    --text-secondary: #9ba89e;
+    --text-muted: #6b7d6f;
+    --accent-gold: #d6a24a;
+    --accent-gold-dim: rgba(214, 162, 74, 0.15);
+    --accent-green: #5cb87a;
+    --accent-green-dim: rgba(92, 184, 122, 0.12);
+    --accent-red: #e05555;
+    --accent-red-dim: rgba(224, 85, 85, 0.12);
+    --accent-blue: #5a9fd4;
+    --accent-blue-dim: rgba(90, 159, 212, 0.12);
+    --accent-purple: #a78bfa;
+    --accent-purple-dim: rgba(167, 139, 250, 0.12);
+    --accent-orange: #f0a050;
+    --accent-orange-dim: rgba(240, 160, 80, 0.12);
+    --border: rgba(255, 255, 255, 0.06);
+    --border-active: rgba(214, 162, 74, 0.3);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.5);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'Fira Code', 'Cascadia Code', monospace;
+    --transition: 0.2s ease;
+    --highlight-bg: rgba(214, 162, 74, 0.25);
+    --highlight-text: #ffd98e;
+  }
+
+  html { font-size: 16px; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== Layout ===== */
+  .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+  .top-bar {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; align-items: center; gap: 16px;
+    backdrop-filter: blur(12px);
+  }
+  .logo { font-size: 18px; font-weight: 700; color: var(--accent-gold); white-space: nowrap; letter-spacing: -0.02em; }
+  .logo span { opacity: 0.5; font-weight: 400; }
+  .spacer { flex: 1; }
+
+  /* Search */
+  .search-box { position: relative; max-width: 380px; width: 100%; }
+  .search-box input {
+    width: 100%; padding: 9px 36px 9px 36px;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text-primary);
+    font-size: 13px; font-family: var(--font-sans);
+    outline: none; transition: border-color var(--transition);
+  }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-box input:focus { border-color: var(--border-active); }
+  .search-box .search-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); pointer-events: none;
+  }
+  .search-box .search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 16px; display: none; padding: 4px; line-height: 1;
+  }
+  .search-box .search-clear.visible { display: block; }
+  .search-box .search-clear:hover { color: var(--text-primary); }
+  .search-box kbd {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font-family: var(--font-sans); font-size: 10px;
+    color: var(--text-muted); background: rgba(255,255,255,0.06);
+    padding: 2px 6px; border-radius: 3px; border: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  .stat-chip {
+    font-size: 12px; color: var(--text-muted); background: var(--bg-surface);
+    padding: 6px 12px; border-radius: 100px; white-space: nowrap;
+  }
+  .stat-chip strong { color: var(--text-secondary); font-weight: 600; }
+
+  /* ===== Bulk Toolbar ===== */
+  .bulk-toolbar {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-secondary); border: 1px solid var(--border-active);
+    border-radius: var(--radius-lg); padding: 10px 16px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: var(--shadow-lg); z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    transform: translateX(-50%) translateY(12px);
+    backdrop-filter: blur(16px);
+    max-width: calc(100vw - 32px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .bulk-toolbar.visible {
+    opacity: 1; pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  .bulk-count {
+    font-size: 13px; font-weight: 600; color: var(--accent-gold);
+    white-space: nowrap;
+    padding-right: 8px; border-right: 1px solid var(--border);
+  }
+  .bulk-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--bg-surface);
+    color: var(--text-secondary); font-size: 12px; font-family: var(--font-sans);
+    cursor: pointer; transition: all var(--transition); white-space: nowrap;
+  }
+  .bulk-btn:hover { border-color: var(--border-active); color: var(--text-primary); background: var(--bg-card-hover); }
+  .bulk-btn.danger:hover { border-color: var(--accent-red); color: var(--accent-red); background: var(--accent-red-dim); }
+  .bulk-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .bulk-divider { width: 1px; height: 24px; background: var(--border); }
+
+  .select-all-bar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 0; margin-bottom: 4px;
+  }
+  .select-all-bar label {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--text-secondary);
+    cursor: pointer; user-select: none;
+  }
+  .select-all-bar .count-text { font-size: 12px; color: var(--text-muted); }
+
+  /* ===== Content ===== */
+  .content { flex: 1; padding: 24px; max-width: 1400px; margin: 0 auto; width: 100%; }
+  .content-layout { display: flex; gap: 24px; }
+
+  /* ===== Sidebar: Drop Targets ===== */
+  .sidebar { width: 240px; flex-shrink: 0; }
+  .sidebar-section {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px; margin-bottom: 16px;
+  }
+  .sidebar-title {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px;
+  }
+
+  .folder-list { list-style: none; }
+  .folder-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 10px; border-radius: var(--radius-sm);
+    cursor: pointer; font-size: 13px; color: var(--text-secondary);
+    transition: all var(--transition); user-select: none;
+    border: 2px solid transparent;
+  }
+  .folder-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+  .folder-item.active { background: var(--accent-gold-dim); color: var(--accent-gold); }
+  .folder-item .count {
+    margin-left: auto; font-size: 11px; color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .folder-icon { width: 16px; text-align: center; font-size: 14px; }
+
+  /* Drop target highlight */
+  .folder-item.drop-target {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold-dim);
+    color: var(--accent-gold);
+    box-shadow: 0 0 12px rgba(214, 162, 74, 0.15);
+  }
+
+  /* ===== Tag Filter Bar ===== */
+  .tag-filter-bar {
+    display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 16px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .tag-filter-label {
+    font-size: 12px; color: var(--text-muted); font-weight: 500;
+    margin-right: 4px;
+  }
+  .tag-filter {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 12px; border-radius: 100px;
+    font-size: 12px; font-weight: 500;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--text-secondary); cursor: pointer;
+    transition: all var(--transition); font-family: var(--font-sans);
+  }
+  .tag-filter:hover { border-color: var(--border-active); color: var(--text-primary); }
+  .tag-filter.active {
+    background: var(--accent-gold-dim); border-color: var(--accent-gold);
+    color: var(--accent-gold);
+  }
+  .tag-filter .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+
+  .active-filters {
+    display: flex; align-items: center; gap: 6px; margin-left: auto;
+  }
+  .clear-filters {
+    font-size: 12px; color: var(--text-muted); cursor: pointer;
+    background: none; border: none; font-family: var(--font-sans);
+    text-decoration: underline; padding: 4px;
+  }
+  .clear-filters:hover { color: var(--text-primary); }
+
+  /* ===== Main Area ===== */
+  .main-area { flex: 1; min-width: 0; }
+
+  /* ===== Bookmark Cards ===== */
+  .bookmark-grid {
+    display: grid; gap: 8px;
+    grid-template-columns: 1fr;
+  }
+
+  .bookmark-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 14px 16px;
+    cursor: grab; transition: all var(--transition);
+    position: relative; overflow: visible;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .bookmark-card:hover {
+    background: var(--bg-card-hover); border-color: var(--border-active);
+    box-shadow: var(--shadow-sm);
+  }
+  .bookmark-card.selected {
+    border-color: var(--accent-gold);
+    background: rgba(214, 162, 74, 0.06);
+  }
+  .bookmark-card.dragging {
+    opacity: 0.5; transform: scale(0.98);
+    box-shadow: var(--shadow-lg);
+  }
+  .bookmark-card.drag-over {
+    border-color: var(--accent-blue);
+    background: var(--accent-blue-dim);
+  }
+
+  /* Checkbox */
+  .card-check {
+    flex-shrink: 0; width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition); background: transparent;
+  }
+  .card-check:hover { border-color: var(--accent-gold); }
+  .card-check.checked {
+    background: var(--accent-gold); border-color: var(--accent-gold);
+  }
+  .card-check.checked::after {
+    content: ''; width: 6px; height: 10px;
+    border: 2px solid var(--bg-primary); border-top: none; border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+  }
+
+  /* Favicon */
+  .card-favicon {
+    width: 32px; height: 32px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; flex-shrink: 0;
+  }
+  .favicon-dev { background: var(--accent-blue-dim); color: var(--accent-blue); }
+  .favicon-design { background: var(--accent-purple-dim); color: var(--accent-purple); }
+  .favicon-video { background: var(--accent-red-dim); color: var(--accent-red); }
+  .favicon-articles { background: var(--accent-green-dim); color: var(--accent-green); }
+  .favicon-tools { background: var(--accent-orange-dim); color: var(--accent-orange); }
+  .favicon-fav { background: var(--accent-gold-dim); color: var(--accent-gold); }
+
+  /* Card body */
+  .card-body { flex: 1; min-width: 0; }
+  .card-title {
+    font-size: 14px; font-weight: 600; color: var(--text-primary);
+    line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-title mark {
+    background: var(--highlight-bg); color: var(--highlight-text);
+    border-radius: 2px; padding: 0 2px;
+  }
+  .card-url {
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-muted); margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-url mark {
+    background: var(--highlight-bg); color: var(--highlight-text);
+    border-radius: 2px; padding: 0 2px;
+  }
+
+  .card-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-left: 8px; }
+  .tag {
+    font-size: 10px; padding: 2px 7px; border-radius: 100px;
+    font-weight: 500; white-space: nowrap;
+  }
+  .tag-rarity-legendary { background: rgba(214, 162, 74, 0.15); color: #d6a24a; }
+  .tag-rarity-rare { background: rgba(90, 159, 212, 0.15); color: #5a9fd4; }
+  .tag-rarity-common { background: rgba(155, 168, 158, 0.12); color: #9ba89e; }
+  .tag-rarity-cursed { background: rgba(224, 85, 85, 0.15); color: #e05555; }
+
+  .card-date {
+    font-size: 11px; color: var(--text-muted); white-space: nowrap;
+    margin-left: 12px; flex-shrink: 0;
+  }
+
+  .card-actions-inline {
+    display: flex; gap: 2px; margin-left: 8px; flex-shrink: 0;
+    opacity: 0; transition: opacity var(--transition);
+  }
+  .bookmark-card:hover .card-actions-inline { opacity: 1; }
+  .action-btn {
+    width: 28px; height: 28px; border: none; border-radius: 4px;
+    background: transparent; color: var(--text-muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; transition: all var(--transition);
+  }
+  .action-btn:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+  .action-btn.like:hover { color: var(--accent-gold); }
+  .action-btn.delete:hover { color: var(--accent-red); }
+
+  /* ===== Hover Preview ===== */
+  .preview-popup {
+    position: fixed; z-index: 300;
+    background: var(--bg-card); border: 1px solid var(--border-active);
+    border-radius: var(--radius-md); padding: 18px;
+    box-shadow: var(--shadow-lg);
+    width: 360px; max-width: calc(100vw - 32px);
+    pointer-events: none;
+    opacity: 0; transition: opacity 0.15s ease;
+  }
+  .preview-popup.visible { opacity: 1; }
+  .preview-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  }
+  .preview-favicon {
+    width: 40px; height: 40px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; flex-shrink: 0;
+  }
+  .preview-title { font-size: 15px; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
+  .preview-url { font-family: var(--font-mono); font-size: 11px; color: var(--accent-gold); margin-top: 2px; }
+  .preview-desc {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .preview-meta {
+    display: flex; gap: 16px; font-size: 11px; color: var(--text-muted);
+    border-top: 1px solid var(--border); padding-top: 10px;
+  }
+  .preview-meta strong { color: var(--text-secondary); font-weight: 500; }
+  .preview-thumb {
+    width: 100%; height: 140px; border-radius: var(--radius-sm);
+    background: var(--bg-surface); margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--text-muted);
+    border: 1px solid var(--border);
+    overflow: hidden; position: relative;
+  }
+  .preview-thumb .screenshot-placeholder {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .preview-thumb .screenshot-placeholder svg { opacity: 0.3; }
+
+  /* ===== Empty / No Results ===== */
+  .no-results {
+    text-align: center; padding: 48px 24px; color: var(--text-muted);
+  }
+  .no-results .icon { font-size: 32px; margin-bottom: 8px; opacity: 0.4; }
+  .no-results p { font-size: 14px; }
+
+  /* ===== Scrollbar ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+
+  /* ===== Drag Ghost ===== */
+  .drag-ghost {
+    position: fixed; pointer-events: none; z-index: 999;
+    background: var(--bg-secondary); border: 1px solid var(--accent-gold);
+    border-radius: var(--radius-sm); padding: 6px 14px;
+    font-size: 12px; color: var(--accent-gold); font-weight: 600;
+    box-shadow: var(--shadow-md);
+    display: none;
+  }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-secondary); border: 1px solid var(--accent-green);
+    border-radius: var(--radius-md); padding: 10px 20px;
+    font-size: 13px; color: var(--accent-green); font-weight: 500;
+    box-shadow: var(--shadow-md); z-index: 500;
+    opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .top-bar { padding: 10px 16px; gap: 10px; }
+    .content { padding: 16px; }
+    .stat-chip { display: none; }
+    .tag-filter-bar { gap: 6px; }
+  }
+  @media (max-width: 600px) {
+    .top-bar .logo span { display: none; }
+    .search-box { max-width: 100%; }
+    .search-box kbd { display: none; }
+    .card-tags { display: none; }
+    .bulk-toolbar { padding: 8px 12px; gap: 8px; bottom: 16px; }
+    .bulk-btn { padding: 6px 10px; font-size: 11px; }
+    .bulk-divider { height: 20px; }
+    .bookmark-card { padding: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="logo">CollectMiner <span>/ Interaction</span></div>
+    <div class="spacer"></div>
+    <div class="search-box">
+      <span class="search-icon">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><line x1="10" y1="10" x2="13" y2="13"/></svg>
+      </span>
+      <input type="text" id="searchInput" placeholder="Search bookmarks..." autocomplete="off" />
+      <button class="search-clear" id="searchClear">&times;</button>
+      <kbd>/</kbd>
+    </div>
+    <div class="stat-chip"><strong id="visibleCount">16</strong> of <strong>16</strong></div>
+  </header>
+
+  <!-- Content -->
+  <main class="content">
+    <div class="content-layout">
+      <!-- Sidebar: Drop Targets -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-title">Drop Target Folders</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;line-height:1.4;">
+            Drag bookmarks here or multi-select and use the toolbar to move.
+          </p>
+          <ul class="folder-list" id="folderList"></ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-title">Keyboard Shortcuts</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:2;">
+            <div><kbd style="font-size:10px;background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:3px;border:1px solid var(--border);font-family:var(--font-sans);">/</kbd> Focus search</div>
+            <div><kbd style="font-size:10px;background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:3px;border:1px solid var(--border);font-family:var(--font-sans);">Esc</kbd> Clear / deselect</div>
+            <div><kbd style="font-size:10px;background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:3px;border:1px solid var(--border);font-family:var(--font-sans);">Ctrl+A</kbd> Select all</div>
+            <div><kbd style="font-size:10px;background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:3px;border:1px solid var(--border);font-family:var(--font-sans);">Del</kbd> Delete selected</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Area -->
+      <div class="main-area">
+        <!-- Tag Filter Bar -->
+        <div class="tag-filter-bar" id="tagFilterBar">
+          <span class="tag-filter-label">Filter by tag:</span>
+          <button class="tag-filter active" data-tag="all">All</button>
+          <button class="tag-filter" data-tag="dev"><span class="dot" style="background:var(--accent-blue)"></span> Development</button>
+          <button class="tag-filter" data-tag="design"><span class="dot" style="background:var(--accent-purple)"></span> Design</button>
+          <button class="tag-filter" data-tag="video"><span class="dot" style="background:var(--accent-red)"></span> Video</button>
+          <button class="tag-filter" data-tag="articles"><span class="dot" style="background:var(--accent-green)"></span> Articles</button>
+          <button class="tag-filter" data-tag="tools"><span class="dot" style="background:var(--accent-orange)"></span> Tools</button>
+          <div class="active-filters">
+            <button class="clear-filters" id="clearFilters" style="display:none">Clear all</button>
+          </div>
+        </div>
+
+        <!-- Select All -->
+        <div class="select-all-bar">
+          <label>
+            <div class="card-check" id="selectAllCheck"></div>
+            <span>Select all</span>
+          </label>
+          <span class="count-text" id="selectCountText"></span>
+        </div>
+
+        <!-- Bookmark List -->
+        <div class="bookmark-grid" id="bookmarkGrid"></div>
+
+        <div class="no-results" id="noResults" style="display:none;">
+          <div class="icon">&#128269;</div>
+          <p>No bookmarks match your search.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Bulk Operations Toolbar (fixed bottom) -->
+<div class="bulk-toolbar" id="bulkToolbar">
+  <span class="bulk-count" id="bulkCount">3 selected</span>
+  <button class="bulk-btn" id="bulkMove" title="Move to folder">
+    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+    Move
+  </button>
+  <button class="bulk-btn" id="bulkTag" title="Add tag">
+    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+    Tag
+  </button>
+  <button class="bulk-btn" id="bulkFav" title="Add to favorites">
+    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+    Favorite
+  </button>
+  <button class="bulk-btn" id="bulkExport" title="Export selected">
+    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Export
+  </button>
+  <div class="bulk-divider"></div>
+  <button class="bulk-btn danger" id="bulkDelete" title="Delete selected">
+    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+    Delete
+  </button>
+  <button class="bulk-btn" id="bulkDeselect" title="Deselect all">
+    <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<!-- Drag Ghost -->
+<div class="drag-ghost" id="dragGhost"></div>
+
+<!-- Preview Popup -->
+<div class="preview-popup" id="previewPopup">
+  <div class="preview-thumb">
+    <div class="screenshot-placeholder">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span>Page preview</span>
+    </div>
+  </div>
+  <div class="preview-header">
+    <div class="preview-favicon" id="previewFavicon"></div>
+    <div>
+      <div class="preview-title" id="previewTitle"></div>
+      <div class="preview-url" id="previewUrl"></div>
+    </div>
+  </div>
+  <div class="preview-desc" id="previewDesc"></div>
+  <div class="preview-meta">
+    <div>Folder: <strong id="previewFolder"></strong></div>
+    <div>Added: <strong id="previewDate"></strong></div>
+    <div>Visits: <strong id="previewVisits"></strong></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== Data =====
+  const categories = {
+    dev:      { label: 'Development', color: 'var(--accent-blue)',   cssClass: 'dev' },
+    design:   { label: 'Design',      color: 'var(--accent-purple)', cssClass: 'design' },
+    video:    { label: 'Video',        color: 'var(--accent-red)',    cssClass: 'video' },
+    articles: { label: 'Articles',     color: 'var(--accent-green)',  cssClass: 'articles' },
+    tools:    { label: 'Tools',        color: 'var(--accent-orange)', cssClass: 'tools' },
+    fav:      { label: 'Favorites',    color: 'var(--accent-gold)',   cssClass: 'fav' },
+  };
+
+  const folders = [
+    { label: 'All Bookmarks', icon: '*', count: 16 },
+    { label: 'Development',   icon: '</>', count: 6 },
+    { label: 'Design',         icon: '*', count: 3 },
+    { label: 'Video',          icon: '>', count: 2 },
+    { label: 'Articles',       icon: '~', count: 3 },
+    { label: 'Tools',          icon: '#', count: 2 },
+  ];
+
+  let bookmarks = [
+    { id: 1,  title: 'MDN Web Docs', url: 'developer.mozilla.org', desc: 'Comprehensive resource for web standards documentation and tutorials.', cat: 'dev', rarity: 'legendary', date: '2d ago', visits: 342 },
+    { id: 2,  title: 'Tailwind CSS - Utility-First CSS Framework', url: 'tailwindcss.com', desc: 'A utility-first CSS framework for rapidly building custom user interfaces.', cat: 'dev', rarity: 'rare', date: '5d ago', visits: 128 },
+    { id: 3,  title: 'Figma Community', url: 'figma.com/community', desc: 'Discover and share plugins, files, templates from the Figma community.', cat: 'design', rarity: 'rare', date: '1w ago', visits: 89 },
+    { id: 4,  title: 'YouTube - Fireship', url: 'youtube.com/@fireship', desc: 'Short, fast-paced programming tutorials and tech news in 100 seconds.', cat: 'video', rarity: 'common', date: '3d ago', visits: 256 },
+    { id: 5,  title: 'Rust Programming Language', url: 'rust-lang.org', desc: 'A language empowering everyone to build reliable and efficient software.', cat: 'dev', rarity: 'legendary', date: '1w ago', visits: 67 },
+    { id: 6,  title: 'Notion - Your Connected Workspace', url: 'notion.so', desc: 'One workspace for wiki, docs, and projects. Your team-connected workspace.', cat: 'tools', rarity: 'common', date: '4d ago', visits: 195 },
+    { id: 7,  title: 'Dribbble - Design Inspiration', url: 'dribbble.com', desc: 'Discover the worlds top designers and creatives. Find design inspiration.', cat: 'design', rarity: 'common', date: '2w ago', visits: 43 },
+    { id: 8,  title: 'Hacker News', url: 'news.ycombinator.com', desc: 'Social news website focusing on computer science and entrepreneurship.', cat: 'articles', rarity: 'common', date: '1d ago', visits: 512 },
+    { id: 9,  title: 'CSS-Tricks', url: 'css-tricks.com', desc: 'Daily articles about CSS, HTML, JavaScript, and all things related to web design.', cat: 'dev', rarity: 'common', date: '1w ago', visits: 201 },
+    { id: 10, title: 'Dark Pattern Recognition', url: 'darkpatterns.org', desc: 'A pattern library of dark design patterns that deceive users.', cat: 'design', rarity: 'cursed', date: '3w ago', visits: 12 },
+    { id: 11, title: 'GitHub - Trending', url: 'github.com/trending', desc: 'See what the GitHub community is most excited about today.', cat: 'dev', rarity: 'rare', date: '6d ago', visits: 380 },
+    { id: 12, title: 'Excalidraw - Virtual Whiteboard', url: 'excalidraw.com', desc: 'Virtual whiteboard for sketching hand-drawn like diagrams.', cat: 'tools', rarity: 'rare', date: '2d ago', visits: 74 },
+    { id: 13, title: 'Vite - Next Generation Frontend Tooling', url: 'vitejs.dev', desc: 'A development environment that can finally catch up with you.', cat: 'dev', rarity: 'common', date: '1w ago', visits: 156 },
+    { id: 14, title: 'Smashing Magazine', url: 'smashingmagazine.com', desc: 'Magazine for professional Web designers and developers.', cat: 'articles', rarity: 'common', date: '2w ago', visits: 92 },
+    { id: 15, title: 'Observable - Data Visualization', url: 'observablehq.com', desc: 'The magical notebook for exploring data with JavaScript.', cat: 'dev', rarity: 'rare', date: '4d ago', visits: 48 },
+    { id: 16, title: 'Archived Meme Collection', url: 'memearchive.net', desc: 'Blessed memes from the golden age. May cause temporary happiness.', cat: 'video', rarity: 'cursed', date: '2mo ago', visits: 8 },
+  ];
+
+  // ===== State =====
+  let selectedIds = new Set();
+  let activeTagFilter = 'all';
+  let activeFolderFilter = 'All Bookmarks';
+  let searchQuery = '';
+  let draggedId = null;
+
+  // ===== DOM =====
+  const grid = document.getElementById('bookmarkGrid');
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+  const bulkToolbar = document.getElementById('bulkToolbar');
+  const bulkCount = document.getElementById('bulkCount');
+  const selectAllCheck = document.getElementById('selectAllCheck');
+  const selectCountText = document.getElementById('selectCountText');
+  const visibleCountEl = document.getElementById('visibleCount');
+  const noResults = document.getElementById('noResults');
+  const previewPopup = document.getElementById('previewPopup');
+  const dragGhost = document.getElementById('dragGhost');
+  const toastEl = document.getElementById('toast');
+  const tagFilterBar = document.getElementById('tagFilterBar');
+  const clearFiltersBtn = document.getElementById('clearFilters');
+  const folderList = document.getElementById('folderList');
+
+  // ===== Folders Sidebar =====
+  function renderFolders() {
+    folderList.innerHTML = folders.map(f => `
+      <li class="folder-item ${f.label === activeFolderFilter ? 'active' : ''}" data-folder="${f.label}">
+        <span class="folder-icon">${f.icon}</span>
+        ${f.label}
+        <span class="count">${f.label === 'All Bookmarks' ? bookmarks.length : bookmarks.filter(b => categories[b.cat].label === f.label).length}</span>
+      </li>
+    `).join('');
+
+    folderList.querySelectorAll('.folder-item').forEach(item => {
+      item.addEventListener('click', () => {
+        activeFolderFilter = item.dataset.folder;
+        renderFolders();
+        renderBookmarks();
+      });
+
+      // Drop target events
+      item.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        item.classList.add('drop-target');
+      });
+      item.addEventListener('dragleave', () => {
+        item.classList.remove('drop-target');
+      });
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        item.classList.remove('drop-target');
+        const folder = item.dataset.folder;
+        if (draggedId && folder !== 'All Bookmarks') {
+          const catKey = Object.entries(categories).find(([, v]) => v.label === folder);
+          if (catKey) {
+            const bm = bookmarks.find(b => b.id === draggedId);
+            if (bm) {
+              bm.cat = catKey[0];
+              showToast(`Moved "${bm.title}" to ${folder}`);
+              renderFolders();
+              renderBookmarks();
+            }
+          }
+        }
+        draggedId = null;
+      });
+    });
+  }
+  renderFolders();
+
+  // ===== Tag Filters =====
+  tagFilterBar.querySelectorAll('.tag-filter').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTagFilter = btn.dataset.tag;
+      tagFilterBar.querySelectorAll('.tag-filter').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      clearFiltersBtn.style.display = (activeTagFilter !== 'all' || searchQuery) ? 'block' : 'none';
+      renderBookmarks();
+    });
+  });
+
+  clearFiltersBtn.addEventListener('click', () => {
+    activeTagFilter = 'all';
+    searchQuery = '';
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    const kbd = searchInput.parentElement.querySelector('kbd');
+    if (kbd) kbd.style.display = '';
+    tagFilterBar.querySelectorAll('.tag-filter').forEach(b => b.classList.remove('active'));
+    tagFilterBar.querySelector('[data-tag="all"]').classList.add('active');
+    clearFiltersBtn.style.display = 'none';
+    renderBookmarks();
+  });
+
+  // ===== Search =====
+  let searchTimeout;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimeout);
+    searchQuery = searchInput.value.trim();
+    searchClear.classList.toggle('visible', searchQuery.length > 0);
+    const kbd = searchInput.parentElement.querySelector('kbd');
+    if (kbd) kbd.style.display = searchQuery.length > 0 ? 'none' : '';
+    clearFiltersBtn.style.display = (activeTagFilter !== 'all' || searchQuery) ? 'block' : 'none';
+    searchTimeout = setTimeout(renderBookmarks, 100);
+  });
+
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchQuery = '';
+    searchClear.classList.remove('visible');
+    const kbd = searchInput.parentElement.querySelector('kbd');
+    if (kbd) kbd.style.display = '';
+    clearFiltersBtn.style.display = activeTagFilter !== 'all' ? 'block' : 'none';
+    renderBookmarks();
+    searchInput.focus();
+  });
+
+  // ===== Highlight =====
+  function escapeRegex(str) { return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function highlightText(text, query) {
+    if (!query) return text;
+    return text.replace(new RegExp(`(${escapeRegex(query)})`, 'gi'), '<mark>$1</mark>');
+  }
+
+  // ===== Filter =====
+  function getFiltered() {
+    let items = [...bookmarks];
+
+    // Folder filter
+    if (activeFolderFilter !== 'All Bookmarks') {
+      const catKey = Object.entries(categories).find(([, v]) => v.label === activeFolderFilter);
+      if (catKey) items = items.filter(b => b.cat === catKey[0]);
+    }
+
+    // Tag filter
+    if (activeTagFilter !== 'all') {
+      items = items.filter(b => b.cat === activeTagFilter);
+    }
+
+    // Search
+    if (searchQuery) {
+      const lower = searchQuery.toLowerCase();
+      items = items.filter(b =>
+        b.title.toLowerCase().includes(lower) ||
+        b.url.toLowerCase().includes(lower) ||
+        b.desc.toLowerCase().includes(lower)
+      );
+    }
+
+    return items;
+  }
+
+  // ===== Render =====
+  function renderBookmarks() {
+    const filtered = getFiltered();
+    visibleCountEl.textContent = filtered.length;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '';
+      noResults.style.display = 'block';
+      return;
+    }
+    noResults.style.display = 'none';
+
+    grid.innerHTML = filtered.map(b => {
+      const cat = categories[b.cat];
+      const isSel = selectedIds.has(b.id);
+      return `
+      <div class="bookmark-card ${isSel ? 'selected' : ''}" data-id="${b.id}" draggable="true" tabindex="0">
+        <div class="card-check ${isSel ? 'checked' : ''}" data-check-id="${b.id}"></div>
+        <div class="card-favicon favicon-${cat.cssClass}">${b.title[0]}</div>
+        <div class="card-body">
+          <div class="card-title">${highlightText(b.title, searchQuery)}</div>
+          <div class="card-url">${highlightText(b.url, searchQuery)}</div>
+        </div>
+        <div class="card-tags">
+          <span class="tag tag-rarity-${b.rarity}">${b.rarity}</span>
+        </div>
+        <div class="card-date">${b.date}</div>
+        <div class="card-actions-inline">
+          <button class="action-btn like" title="Like">&#9829;</button>
+          <button class="action-btn delete" title="Delete">&#10005;</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Update select-all state
+    const allIds = filtered.map(b => b.id);
+    const allSelected = allIds.length > 0 && allIds.every(id => selectedIds.has(id));
+    const someSelected = allIds.some(id => selectedIds.has(id));
+    selectAllCheck.className = 'card-check' + (allSelected ? ' checked' : '');
+    updateBulkToolbar();
+    attachCardEvents();
+  }
+
+  // ===== Card Events =====
+  function attachCardEvents() {
+    grid.querySelectorAll('.bookmark-card').forEach(card => {
+      const id = parseInt(card.dataset.id);
+
+      // Checkbox toggle
+      card.querySelector('.card-check').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSelect(id);
+      });
+
+      // Card click for select (not drag)
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.card-check') || e.target.closest('.action-btn')) return;
+        toggleSelect(id);
+      });
+
+      // Drag start
+      card.addEventListener('dragstart', (e) => {
+        draggedId = id;
+        card.classList.add('dragging');
+        const bm = bookmarks.find(b => b.id === id);
+        dragGhost.textContent = bm ? bm.title : '';
+        // Use transparent image as default ghost
+        const img = new Image();
+        img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        e.dataTransfer.setDragImage(img, 0, 0);
+        e.dataTransfer.effectAllowed = 'move';
+      });
+
+      card.addEventListener('dragend', () => {
+        card.classList.remove('dragging');
+        draggedId = null;
+        dragGhost.style.display = 'none';
+        document.querySelectorAll('.folder-item.drop-target').forEach(f => f.classList.remove('drop-target'));
+      });
+
+      // Preview on hover
+      let hoverTimer;
+      card.addEventListener('mouseenter', (e) => {
+        hoverTimer = setTimeout(() => showPreview(id, e), 400);
+      });
+      card.addEventListener('mouseleave', () => {
+        clearTimeout(hoverTimer);
+        hidePreview();
+      });
+
+      // Delete action
+      card.querySelector('.action-btn.delete').addEventListener('click', (e) => {
+        e.stopPropagation();
+        bookmarks = bookmarks.filter(b => b.id !== id);
+        selectedIds.delete(id);
+        showToast('Bookmark deleted');
+        renderFolders();
+        renderBookmarks();
+      });
+
+      // Like action
+      card.querySelector('.action-btn.like').addEventListener('click', (e) => {
+        e.stopPropagation();
+        showToast('Bookmark liked');
+      });
+    });
+  }
+
+  // ===== Selection =====
+  function toggleSelect(id) {
+    if (selectedIds.has(id)) {
+      selectedIds.delete(id);
+    } else {
+      selectedIds.add(id);
+    }
+    renderBookmarks();
+  }
+
+  function updateBulkToolbar() {
+    const count = selectedIds.size;
+    if (count > 0) {
+      bulkToolbar.classList.add('visible');
+      bulkCount.textContent = `${count} selected`;
+      selectCountText.textContent = `${count} selected`;
+    } else {
+      bulkToolbar.classList.remove('visible');
+      selectCountText.textContent = '';
+    }
+  }
+
+  // Select all
+  selectAllCheck.addEventListener('click', () => {
+    const filtered = getFiltered();
+    const allIds = filtered.map(b => b.id);
+    const allSelected = allIds.length > 0 && allIds.every(id => selectedIds.has(id));
+
+    if (allSelected) {
+      allIds.forEach(id => selectedIds.delete(id));
+    } else {
+      allIds.forEach(id => selectedIds.add(id));
+    }
+    renderBookmarks();
+  });
+
+  // Bulk operations
+  document.getElementById('bulkDelete').addEventListener('click', () => {
+    const count = selectedIds.size;
+    bookmarks = bookmarks.filter(b => !selectedIds.has(b.id));
+    selectedIds.clear();
+    showToast(`${count} bookmark${count > 1 ? 's' : ''} deleted`);
+    renderFolders();
+    renderBookmarks();
+  });
+
+  document.getElementById('bulkDeselect').addEventListener('click', () => {
+    selectedIds.clear();
+    renderBookmarks();
+  });
+
+  document.getElementById('bulkFav').addEventListener('click', () => {
+    const count = selectedIds.size;
+    showToast(`${count} bookmark${count > 1 ? 's' : ''} added to favorites`);
+    selectedIds.clear();
+    renderBookmarks();
+  });
+
+  document.getElementById('bulkExport').addEventListener('click', () => {
+    const count = selectedIds.size;
+    showToast(`Exported ${count} bookmark${count > 1 ? 's' : ''}`);
+    selectedIds.clear();
+    renderBookmarks();
+  });
+
+  document.getElementById('bulkTag').addEventListener('click', () => {
+    const count = selectedIds.size;
+    showToast(`Tag applied to ${count} bookmark${count > 1 ? 's' : ''}`);
+    selectedIds.clear();
+    renderBookmarks();
+  });
+
+  document.getElementById('bulkMove').addEventListener('click', () => {
+    showToast('Select a folder in the sidebar to move');
+  });
+
+  // ===== Preview =====
+  function showPreview(id, event) {
+    const bm = bookmarks.find(b => b.id === id);
+    if (!bm) return;
+    const cat = categories[bm.cat];
+
+    const pf = document.getElementById('previewFavicon');
+    pf.className = `preview-favicon favicon-${cat.cssClass}`;
+    pf.textContent = bm.title[0];
+
+    document.getElementById('previewTitle').textContent = bm.title;
+    document.getElementById('previewUrl').textContent = bm.url;
+    document.getElementById('previewDesc').textContent = bm.desc;
+    document.getElementById('previewFolder').textContent = cat.label;
+    document.getElementById('previewDate').textContent = bm.date;
+    document.getElementById('previewVisits').textContent = bm.visits;
+
+    // Position
+    const rect = event.currentTarget.getBoundingClientRect();
+    let left = rect.right + 12;
+    let top = rect.top;
+
+    // Keep in viewport
+    if (left + 360 > window.innerWidth) {
+      left = rect.left - 372;
+    }
+    if (left < 8) left = 8;
+    if (top + 300 > window.innerHeight) {
+      top = window.innerHeight - 310;
+    }
+    if (top < 8) top = 8;
+
+    previewPopup.style.left = left + 'px';
+    previewPopup.style.top = top + 'px';
+    previewPopup.classList.add('visible');
+  }
+
+  function hidePreview() {
+    previewPopup.classList.remove('visible');
+  }
+
+  // ===== Toast =====
+  let toastTimer;
+  function showToast(msg) {
+    clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.classList.add('visible');
+    toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2200);
+  }
+
+  // ===== Keyboard Shortcuts =====
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== searchInput) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+    if (e.key === 'Escape') {
+      if (document.activeElement === searchInput && searchQuery) {
+        searchInput.value = '';
+        searchQuery = '';
+        searchClear.classList.remove('visible');
+        const kbd = searchInput.parentElement.querySelector('kbd');
+        if (kbd) kbd.style.display = '';
+        clearFiltersBtn.style.display = activeTagFilter !== 'all' ? 'block' : 'none';
+        renderBookmarks();
+      } else if (selectedIds.size > 0) {
+        selectedIds.clear();
+        renderBookmarks();
+      }
+      searchInput.blur();
+    }
+    if (e.key === 'a' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      const filtered = getFiltered();
+      filtered.forEach(b => selectedIds.add(b.id));
+      renderBookmarks();
+    }
+    if (e.key === 'Delete' && selectedIds.size > 0 && document.activeElement !== searchInput) {
+      const count = selectedIds.size;
+      bookmarks = bookmarks.filter(b => !selectedIds.has(b.id));
+      selectedIds.clear();
+      showToast(`${count} bookmark${count > 1 ? 's' : ''} deleted`);
+      renderFolders();
+      renderBookmarks();
+    }
+  });
+
+  // ===== Drag ghost follows cursor =====
+  document.addEventListener('dragover', (e) => {
+    if (draggedId !== null) {
+      dragGhost.style.display = 'block';
+      dragGhost.style.left = (e.clientX + 12) + 'px';
+      dragGhost.style.top = (e.clientY + 12) + 'px';
+    }
+  });
+
+  // ===== Initial Render =====
+  renderBookmarks();
+</script>
+</body>
+</html>

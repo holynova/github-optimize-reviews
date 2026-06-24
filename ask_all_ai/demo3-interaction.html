@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 3 - 交互流程改进</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080a14;
+      --bg-card: #0e1019;
+      --bg-surface: #151823;
+      --bg-hover: #1a1e2e;
+      --border: rgba(255,255,255,0.06);
+      --border-hover: rgba(255,255,255,0.12);
+      --text: #e0e4ef;
+      --text-muted: #7580a0;
+      --text-dim: #464f68;
+      --chatgpt: #10a37f;
+      --gemini: #4285f4;
+      --grok: #1d9bf0;
+      --deepseek: #8b5cf6;
+      --accent: #6366f1;
+      --accent-bright: #a78bfa;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --error: #f87171;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== Layout: sidebar + main ===== */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ===== History Sidebar ===== */
+    .sidebar {
+      width: 280px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: transform 0.3s, width 0.3s;
+      overflow: hidden;
+    }
+
+    .sidebar.collapsed {
+      width: 0;
+      border-right: none;
+    }
+
+    .sidebar-head {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .sidebar-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-title svg { opacity: 0.6; }
+
+    .sidebar-toggle {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .sidebar-toggle:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .history-list::-webkit-scrollbar { width: 3px; }
+    .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-bottom: 2px;
+    }
+
+    .history-item:hover { background: var(--bg-hover); }
+    .history-item.active { background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2); }
+
+    .history-q {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 3px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .history-models {
+      display: flex;
+      gap: 3px;
+      margin-top: 5px;
+    }
+
+    .history-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .history-dot.chatgpt { background: var(--chatgpt); }
+    .history-dot.gemini { background: var(--gemini); }
+    .history-dot.grok { background: var(--grok); }
+    .history-dot.deepseek { background: var(--deepseek); }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .new-chat-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .new-chat-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(99,102,241,0.05);
+    }
+
+    /* ===== Main Area ===== */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Top bar */
+    .main-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .main-top-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.2s;
+    }
+
+    .menu-btn:hover { border-color: var(--accent); color: var(--text); }
+
+    .logo {
+      font-size: 16px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff, var(--accent-bright));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .main-top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .toolbar-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(99,102,241,0.05);
+    }
+
+    /* ===== Results Area ===== */
+    .results-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .results-area::-webkit-scrollbar { width: 5px; }
+    .results-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 5px; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+      border-color: var(--border-hover);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .card-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .model-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 10px;
+      color: #fff;
+    }
+
+    .model-icon.chatgpt { background: var(--chatgpt); }
+    .model-icon.gemini { background: var(--gemini); }
+    .model-icon.grok { background: var(--grok); }
+    .model-icon.deepseek { background: var(--deepseek); }
+
+    .card-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-pill.standby { background: rgba(255,255,255,0.04); color: var(--text-dim); }
+    .status-pill.running { background: rgba(250,204,21,0.1); color: var(--warn); }
+    .status-pill.done { background: rgba(52,211,153,0.1); color: var(--success); }
+    .status-pill.error { background: rgba(248,113,113,0.1); color: var(--error); }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-pill.standby .status-dot { background: var(--text-dim); }
+    .status-pill.running .status-dot { background: var(--warn); animation: pulse 1.5s ease-in-out infinite; }
+    .status-pill.done .status-dot { background: var(--success); }
+    .status-pill.error .status-dot { background: var(--error); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+
+    .card-timer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .timer-item { display: flex; align-items: center; gap: 3px; }
+    .timer-val { color: var(--text-muted); font-family: var(--mono); font-weight: 600; }
+
+    .card-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      min-height: 200px;
+      max-height: 400px;
+    }
+
+    .card-content::-webkit-scrollbar { width: 3px; }
+    .card-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Empty state */
+    .card-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      min-height: 180px;
+      gap: 10px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    .card-empty .icon { font-size: 28px; opacity: 0.3; }
+
+    /* Chat messages */
+    .cmsg { margin-bottom: 14px; }
+    .cmsg:last-child { margin-bottom: 0; }
+    .cmsg .label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 3px;
+    }
+    .cmsg.user .label { color: var(--accent-bright); }
+    .cmsg.ai .label { color: var(--text-dim); }
+    .cmsg.user .body {
+      background: var(--bg-surface);
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: inline-block;
+      font-size: 13px;
+      max-width: 100%;
+    }
+    .cmsg.ai .body { font-size: 13px; line-height: 1.7; }
+    .cmsg.ai .body p { margin-bottom: 8px; }
+    .cmsg.ai .body strong { color: #fff; }
+    .cmsg.ai .body code {
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.06);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #c4b5fd;
+    }
+    .cmsg.ai .body ul, .cmsg.ai .body ol { padding-left: 18px; margin-bottom: 8px; }
+    .cmsg.ai .body li { margin-bottom: 3px; }
+
+    /* Loading dots */
+    .dots { display: flex; gap: 4px; padding: 8px 0; }
+    .dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-bright);
+      animation: dotBounce 1.4s ease-in-out infinite;
+    }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes dotBounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Card action bar */
+    .card-bar {
+      display: flex;
+      gap: 4px;
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .cbtn {
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 500;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cbtn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(99,102,241,0.06);
+    }
+
+    .cbtn.copied {
+      border-color: var(--success);
+      color: var(--success);
+      background: rgba(52,211,153,0.06);
+    }
+
+    /* ===== Input Bar (Bottom) ===== */
+    .input-bar {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .input-wrapper {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .input-field {
+      flex: 1;
+      position: relative;
+    }
+
+    .input-field textarea {
+      width: 100%;
+      min-height: 48px;
+      max-height: 160px;
+      resize: vertical;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-field textarea::placeholder { color: var(--text-dim); }
+    .input-field textarea:focus { border-color: rgba(99,102,241,0.4); }
+
+    /* Previous question indicator */
+    .prev-question {
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .prev-question .pq-label {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .send-btn {
+      height: 48px;
+      padding: 0 24px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(99,102,241,0.3);
+    }
+
+    .input-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      max-width: 1200px;
+      margin-left: auto;
+      margin-right: auto;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .model-pills {
+      display: flex;
+      gap: 4px;
+    }
+
+    .m-pill {
+      padding: 3px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .m-pill.on { border-color: var(--accent); color: var(--text); background: rgba(99,102,241,0.08); }
+
+    .input-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .input-hint kbd {
+      display: inline-block;
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    /* ===== Toast System ===== */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      font-size: 13px;
+      font-weight: 500;
+      pointer-events: auto;
+      animation: toastIn 0.3s ease-out;
+      max-width: 360px;
+    }
+
+    .toast.success { border-color: rgba(52,211,153,0.3); }
+    .toast.success .toast-icon { color: var(--success); }
+    .toast.error { border-color: rgba(248,113,113,0.3); }
+    .toast.error .toast-icon { color: var(--error); }
+    .toast.info { border-color: rgba(99,102,241,0.3); }
+    .toast.info .toast-icon { color: var(--accent-bright); }
+    .toast.warning { border-color: rgba(250,204,21,0.3); }
+    .toast.warning .toast-icon { color: var(--warn); }
+
+    .toast-icon { font-size: 16px; flex-shrink: 0; }
+    .toast-text { flex: 1; }
+    .toast-close {
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: color 0.15s;
+    }
+    .toast-close:hover { color: var(--text); }
+
+    .toast.fade-out { animation: toastOut 0.3s ease-in forwards; }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(40px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateX(0); }
+      to { opacity: 0; transform: translateX(40px); }
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 1000px) {
+      .results-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 500;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-btn { display: flex; }
+      .input-wrapper { flex-direction: column; }
+      .send-btn { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- History Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <span class="sidebar-title">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+          历史记录
+        </span>
+        <button class="sidebar-toggle" id="sidebarToggle" title="收起侧栏">&#10005;</button>
+      </div>
+      <div class="history-list">
+        <div class="history-item active">
+          <div class="history-q">请对比 React 和 Vue 的优劣势</div>
+          <div class="history-meta">
+            <span>3 分钟前</span>
+            <span>4 个模型</span>
+          </div>
+          <div class="history-models">
+            <span class="history-dot chatgpt"></span>
+            <span class="history-dot gemini"></span>
+            <span class="history-dot grok"></span>
+            <span class="history-dot deepseek"></span>
+          </div>
+        </div>
+        <div class="history-item">
+          <div class="history-q">什么是 Transformer 架构？</div>
+          <div class="history-meta">
+            <span>15 分钟前</span>
+            <span>3 个模型</span>
+          </div>
+          <div class="history-models">
+            <span class="history-dot chatgpt"></span>
+            <span class="history-dot gemini"></span>
+            <span class="history-dot deepseek"></span>
+          </div>
+        </div>
+        <div class="history-item">
+          <div class="history-q">用 Python 实现一个简单的 HTTP 服务器</div>
+          <div class="history-meta">
+            <span>1 小时前</span>
+            <span>4 个模型</span>
+          </div>
+          <div class="history-models">
+            <span class="history-dot chatgpt"></span>
+            <span class="history-dot gemini"></span>
+            <span class="history-dot grok"></span>
+            <span class="history-dot deepseek"></span>
+          </div>
+        </div>
+        <div class="history-item">
+          <div class="history-q">如何设计一个高并发的消息队列？</div>
+          <div class="history-meta">
+            <span>2 小时前</span>
+            <span>2 个模型</span>
+          </div>
+          <div class="history-models">
+            <span class="history-dot chatgpt"></span>
+            <span class="history-dot deepseek"></span>
+          </div>
+        </div>
+        <div class="history-item">
+          <div class="history-q">解释 CSS Grid 和 Flexbox 的区别</div>
+          <div class="history-meta">
+            <span>昨天</span>
+            <span>4 个模型</span>
+          </div>
+          <div class="history-models">
+            <span class="history-dot chatgpt"></span>
+            <span class="history-dot gemini"></span>
+            <span class="history-dot grok"></span>
+            <span class="history-dot deepseek"></span>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <button class="new-chat-btn">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          新建对比
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main">
+      <!-- Top Bar -->
+      <div class="main-top">
+        <div class="main-top-left">
+          <button class="menu-btn" id="menuBtn" title="展开历史侧栏">&#9776;</button>
+          <span class="logo">Ask All AI</span>
+        </div>
+        <div class="main-top-right">
+          <button class="toolbar-btn" id="cancelBtn">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            取消
+          </button>
+          <button class="toolbar-btn" id="clearBtn">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6 7v5M10 7v5M3 4l1 10a2 2 0 002 2h4a2 2 0 002-2l1-10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            清空
+          </button>
+          <button class="toolbar-btn" id="settingsBtn">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            设置
+          </button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-area">
+        <div class="results-grid">
+          <!-- ChatGPT -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <div class="model-icon chatgpt">G</div>
+                <span class="card-name">ChatGPT</span>
+              </div>
+              <div class="status-pill done"><span class="status-dot"></span>完成</div>
+            </div>
+            <div class="card-timer">
+              <span class="timer-item">首字: <span class="timer-val">0.9s</span></span>
+              <span class="timer-item">总耗时: <span class="timer-val">4.2s</span></span>
+              <span class="timer-item">字数: <span class="timer-val">486</span></span>
+              <span class="timer-item">速率: <span class="timer-val">115 字/秒</span></span>
+            </div>
+            <div class="card-content">
+              <div class="cmsg user"><div class="label">你</div><div class="body">请对比 React 和 Vue 的优劣势</div></div>
+              <div class="cmsg ai">
+                <div class="label">ChatGPT</div>
+                <div class="body">
+                  <p><strong>React vs Vue 全面对比</strong></p>
+                  <p><strong>一、核心理念</strong></p>
+                  <ul>
+                    <li><strong>React</strong>: UI = f(state)，函数式，JSX 一体化</li>
+                    <li><strong>Vue</strong>: 渐进式框架，模板优先，响应式数据绑定</li>
+                  </ul>
+                  <p><strong>二、学习曲线</strong></p>
+                  <p>Vue 上手更快，模板语法接近 HTML；React 需要理解 JSX、Hooks 等概念，但掌握后灵活性更高。</p>
+                  <p><strong>三、生态系统</strong></p>
+                  <ul>
+                    <li>React: Next.js, Redux, React Router</li>
+                    <li>Vue: Nuxt.js, Pinia, Vue Router</li>
+                  </ul>
+                  <p>两者生态都很成熟，React 在企业级项目中采用率更高。</p>
+                </div>
+              </div>
+            </div>
+            <div class="card-bar">
+              <button class="cbtn" onclick="copyCard(this)">复制全文</button>
+              <button class="cbtn">导出 MD</button>
+              <button class="cbtn">全屏</button>
+            </div>
+          </div>
+
+          <!-- Gemini -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <div class="model-icon gemini">Ge</div>
+                <span class="card-name">Gemini</span>
+              </div>
+              <div class="status-pill done"><span class="status-dot"></span>完成</div>
+            </div>
+            <div class="card-timer">
+              <span class="timer-item">首字: <span class="timer-val">1.1s</span></span>
+              <span class="timer-item">总耗时: <span class="timer-val">3.8s</span></span>
+              <span class="timer-item">字数: <span class="timer-val">412</span></span>
+              <span class="timer-item">速率: <span class="timer-val">108 字/秒</span></span>
+            </div>
+            <div class="card-content">
+              <div class="cmsg user"><div class="label">你</div><div class="body">请对比 React 和 Vue 的优劣势</div></div>
+              <div class="cmsg ai">
+                <div class="label">Gemini</div>
+                <div class="body">
+                  <p><strong>React 与 Vue 技术选型指南</strong></p>
+                  <p>从工程化角度对比：</p>
+                  <ul>
+                    <li><strong>构建工具</strong>: 两者都推荐 Vite，React 生态中 CRA 已停止维护</li>
+                    <li><strong>类型支持</strong>: React + TS 更成熟，Vue 3 + TS 体验已大幅改善</li>
+                    <li><strong>SSR</strong>: Next.js 比 Nuxt.js 更为主流</li>
+                  </ul>
+                  <p><strong>选择建议：</strong></p>
+                  <ul>
+                    <li>大型企业项目 → React</li>
+                    <li>中小项目快速开发 → Vue</li>
+                    <li>已有 React 团队 → 继续用 React</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="card-bar">
+              <button class="cbtn" onclick="copyCard(this)">复制全文</button>
+              <button class="cbtn">导出 MD</button>
+              <button class="cbtn">全屏</button>
+            </div>
+          </div>
+
+          <!-- Grok -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <div class="model-icon grok">Gr</div>
+                <span class="card-name">Grok</span>
+              </div>
+              <div class="status-pill running"><span class="status-dot"></span>生成中</div>
+            </div>
+            <div class="card-timer">
+              <span class="timer-item">首字: <span class="timer-val">0.7s</span></span>
+              <span class="timer-item">总耗时: <span class="timer-val timer-running">2.1s</span></span>
+              <span class="timer-item">字数: <span class="timer-val">198</span></span>
+              <span class="timer-item">速率: <span class="timer-val">94 字/秒</span></span>
+            </div>
+            <div class="card-content">
+              <div class="cmsg user"><div class="label">你</div><div class="body">请对比 React 和 Vue 的优劣势</div></div>
+              <div class="cmsg ai">
+                <div class="label">Grok</div>
+                <div class="body">
+                  <p><strong>React 和 Vue 对比：</strong></p>
+                  <p>React 由 Meta 维护，采用组件化 + 虚拟 DOM 的方式构建 UI。Vue 由尤雨溪创建，更注重开发体验和易用性。</p>
+                  <div class="dots"><span></span><span></span><span></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="card-bar">
+              <button class="cbtn" onclick="copyCard(this)">复制全文</button>
+              <button class="cbtn">导出 MD</button>
+              <button class="cbtn">全屏</button>
+            </div>
+          </div>
+
+          <!-- DeepSeek -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <div class="model-icon deepseek">D</div>
+                <span class="card-name">DeepSeek</span>
+              </div>
+              <div class="status-pill done"><span class="status-dot"></span>完成</div>
+            </div>
+            <div class="card-timer">
+              <span class="timer-item">首字: <span class="timer-val">1.4s</span></span>
+              <span class="timer-item">总耗时: <span class="timer-val">5.1s</span></span>
+              <span class="timer-item">字数: <span class="timer-val">623</span></span>
+              <span class="timer-item">速率: <span class="timer-val">122 字/秒</span></span>
+            </div>
+            <div class="card-content">
+              <div class="cmsg user"><div class="label">你</div><div class="body">请对比 React 和 Vue 的优劣势</div></div>
+              <div class="cmsg ai">
+                <div class="label">DeepSeek</div>
+                <div class="body">
+                  <p><strong>React vs Vue 深度技术分析</strong></p>
+                  <p><strong>响应式机制</strong></p>
+                  <ul>
+                    <li>React: 状态变化触发整个子树重渲染，需要 <code>useMemo</code>/<code>useCallback</code> 手动优化</li>
+                    <li>Vue: 基于 Proxy 的细粒度响应式，自动追踪依赖，精确更新</li>
+                  </ul>
+                  <p><strong>编译优化</strong></p>
+                  <p>Vue 3 的编译器会进行静态提升、Patch Flags 标记等优化。React 的编译优化（React Compiler）仍在实验阶段。</p>
+                  <p><strong>运行时性能</strong></p>
+                  <p>在大型列表和复杂表单场景下，Vue 3 通常有更少的样板代码和更好的开箱即用性能。React 需要更多手动优化但控制力更强。</p>
+                </div>
+              </div>
+            </div>
+            <div class="card-bar">
+              <button class="cbtn" onclick="copyCard(this)">复制全文</button>
+              <button class="cbtn">导出 MD</button>
+              <button class="cbtn">全屏</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <div class="input-bar">
+        <div class="input-wrapper">
+          <div class="input-field">
+            <div class="prev-question">
+              <span class="pq-label">上次:</span>
+              请对比 React 和 Vue 的优劣势
+            </div>
+            <textarea placeholder="继续提问，或输入新问题..."></textarea>
+          </div>
+          <button class="send-btn">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M14 2L7 9M14 2L9.5 14L7 9M14 2L2 6.5L7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            发送
+          </button>
+        </div>
+        <div class="input-meta">
+          <div class="model-pills">
+            <button class="m-pill on" onclick="this.classList.toggle('on')">ChatGPT</button>
+            <button class="m-pill on" onclick="this.classList.toggle('on')">Gemini</button>
+            <button class="m-pill on" onclick="this.classList.toggle('on')">Grok</button>
+            <button class="m-pill on" onclick="this.classList.toggle('on')">DeepSeek</button>
+          </div>
+          <span class="input-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 发送 | <kbd>Esc</kbd> 取消</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // === Sidebar toggle ===
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    const menuBtn = document.getElementById('menuBtn');
+
+    sidebarToggle.addEventListener('click', () => {
+      sidebar.classList.add('collapsed');
+      sidebar.classList.remove('open');
+    });
+
+    menuBtn.addEventListener('click', () => {
+      sidebar.classList.remove('collapsed');
+      sidebar.classList.add('open');
+    });
+
+    // === History item click ===
+    document.querySelectorAll('.history-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.history-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        showToast('info', '已加载历史记录');
+      });
+    });
+
+    // === Toast system ===
+    function showToast(type, message) {
+      const container = document.getElementById('toastContainer');
+      const icons = { success: '&#10003;', error: '&#10007;', info: '&#8505;', warning: '&#9888;' };
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `
+        <span class="toast-icon">${icons[type] || ''}</span>
+        <span class="toast-text">${message}</span>
+        <button class="toast-close" onclick="dismissToast(this.parentElement)">&times;</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => dismissToast(toast), 4000);
+    }
+
+    function dismissToast(toast) {
+      if (!toast.parentElement) return;
+      toast.classList.add('fade-out');
+      setTimeout(() => toast.remove(), 300);
+    }
+
+    // === Copy card content ===
+    function copyCard(btn) {
+      const card = btn.closest('.card');
+      const msgs = card.querySelectorAll('.cmsg.ai .body');
+      let text = '';
+      msgs.forEach(m => { text += m.textContent + '\n\n'; });
+      navigator.clipboard.writeText(text.trim()).then(() => {
+        btn.textContent = '已复制!';
+        btn.classList.add('copied');
+        showToast('success', '回答已复制到剪贴板');
+        setTimeout(() => {
+          btn.textContent = '复制全文';
+          btn.classList.remove('copied');
+        }, 2000);
+      }).catch(() => {
+        showToast('error', '复制失败，请手动选择复制');
+      });
+    }
+
+    // === Button actions ===
+    document.getElementById('cancelBtn').addEventListener('click', () => {
+      showToast('warning', '已取消所有进行中的请求');
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      showToast('info', '已清空当前对比结果');
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      showToast('info', '设置面板开发中...');
+    });
+
+    // === Simulate timer for running card ===
+    let runningTime = 2.1;
+    setInterval(() => {
+      const runningTimer = document.querySelector('.timer-running');
+      if (runningTimer) {
+        runningTime += 0.1;
+        runningTimer.textContent = runningTime.toFixed(1) + 's';
+      }
+    }, 100);
+
+    // === Keyboard shortcuts ===
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        showToast('info', '发送问题中...');
+      }
+      if (e.key === 'Escape') {
+        showToast('warning', '已取消');
+      }
+    });
+
+    // Show a welcome toast
+    setTimeout(() => showToast('success', '欢迎体验改进后的交互流程'), 500);
+  </script>
+</body>
+</html>

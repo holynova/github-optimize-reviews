@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 3 - 交互流程改进：上传/转换/下载</title>
+<style>
+  /* ===== Design Tokens ===== */
+  :root {
+    --ivory: #FAF9F5;
+    --paper: #FFFFFF;
+    --slate: #141413;
+    --clay: #D97757;
+    --clay-d: #B85C3E;
+    --clay-light: #F5E6DE;
+    --oat: #E3DACC;
+    --olive: #788C5D;
+    --olive-light: #E8EDDF;
+    --g100: #F0EEE6;
+    --g200: #E6E3DA;
+    --g300: #D1CFC5;
+    --g500: #87867F;
+    --g700: #3D3D3A;
+    --success: #5E9B6B;
+    --success-light: #E8F5E9;
+    --info: #5B8DB8;
+    --info-light: #E3F2FD;
+    --warning: #C8963E;
+    --warning-light: #FFF8E1;
+    --danger: #C85A5A;
+    --serif: ui-serif, Georgia, "Times New Roman", Times, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow-hover: 0 10px 30px rgba(20, 20, 19, 0.10);
+    --shadow-float: 0 20px 60px rgba(20, 20, 19, 0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background: var(--ivory);
+    color: var(--g700);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--clay); text-decoration: none; }
+  button { cursor: pointer; font-family: var(--sans); }
+
+  /* ===== Page Header ===== */
+  .page-header {
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--g200);
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 100%;
+  }
+  .page-header-left h1 {
+    font-family: var(--serif);
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 500;
+    color: var(--slate);
+    letter-spacing: -0.02em;
+  }
+  .page-header-left h1 em { font-style: italic; color: var(--clay); }
+  .page-header-left p {
+    font-size: 13px;
+    color: var(--g500);
+    margin-top: 4px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid var(--g300);
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--g700);
+    background: var(--paper);
+    transition: all 150ms;
+  }
+  .btn:hover { border-color: var(--slate); }
+  .btn-primary {
+    background: var(--clay);
+    border-color: var(--clay);
+    color: var(--paper);
+  }
+  .btn-primary:hover { background: var(--clay-d); border-color: var(--clay-d); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* ===== Step Indicator ===== */
+  .steps-bar {
+    background: var(--paper);
+    border-bottom: 1.5px solid var(--g200);
+    padding: 0 32px;
+  }
+  .steps-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 0;
+    flex: 1;
+    position: relative;
+  }
+  .step::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -20px;
+    width: 40px;
+    height: 1.5px;
+    background: var(--g200);
+    transform: translateY(-50%);
+  }
+  .step:last-child::after { display: none; }
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1.5px solid var(--g300);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--g500);
+    flex-shrink: 0;
+    transition: all 200ms;
+  }
+  .step.active .step-num {
+    background: var(--clay);
+    border-color: var(--clay);
+    color: var(--paper);
+  }
+  .step.done .step-num {
+    background: var(--success);
+    border-color: var(--success);
+    color: var(--paper);
+  }
+  .step-text {
+    font-size: 13px;
+    color: var(--g500);
+    transition: color 200ms;
+  }
+  .step.active .step-text { color: var(--slate); font-weight: 500; }
+  .step.done .step-text { color: var(--success); }
+
+  @media (max-width: 600px) {
+    .step-text { display: none; }
+    .step::after { right: -16px; width: 32px; }
+  }
+
+  /* ===== Main Content ===== */
+  .main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 36px 32px 100px;
+  }
+
+  /* ===== Step Panels ===== */
+  .step-panel {
+    display: none;
+    animation: fadeSlideIn 300ms ease;
+  }
+  .step-panel.active { display: block; }
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel-title {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--slate);
+    margin-bottom: 6px;
+    letter-spacing: -0.012em;
+  }
+  .panel-desc {
+    font-size: 14px;
+    color: var(--g500);
+    margin-bottom: 28px;
+  }
+
+  /* ===== Dropzone ===== */
+  .dropzone {
+    border: 2px dashed var(--g300);
+    border-radius: var(--radius);
+    padding: 60px 40px;
+    text-align: center;
+    background: var(--paper);
+    transition: all 200ms;
+    cursor: pointer;
+    position: relative;
+  }
+  .dropzone:hover { border-color: var(--clay); background: var(--clay-light); }
+  .dropzone.drag-over {
+    border-color: var(--clay);
+    background: var(--clay-light);
+    transform: scale(1.01);
+  }
+  .dropzone-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: var(--g100);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--g500);
+    transition: all 200ms;
+  }
+  .dropzone:hover .dropzone-icon { background: var(--clay); color: var(--paper); }
+  .dropzone-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--slate);
+    margin-bottom: 6px;
+  }
+  .dropzone-sub {
+    font-size: 13px;
+    color: var(--g500);
+    margin-bottom: 16px;
+  }
+  .dropzone-browse {
+    font-size: 13px;
+    color: var(--clay);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .dropzone-formats {
+    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .format-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: var(--g100);
+    color: var(--g500);
+  }
+  .dropzone input[type="file"] { display: none; }
+
+  /* ===== Uploaded Files List ===== */
+  .upload-list {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .upload-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--paper);
+    border: 1.5px solid var(--g200);
+    border-radius: var(--radius-sm);
+    transition: border-color 150ms;
+  }
+  .upload-item:hover { border-color: var(--g300); }
+  .upload-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #E8D5B7, #D4C4A8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .upload-thumb svg { opacity: 0.4; }
+  .upload-info { flex: 1; min-width: 0; }
+  .upload-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--slate);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .upload-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--g500);
+    margin-top: 2px;
+  }
+  .upload-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--success);
+    flex-shrink: 0;
+  }
+  .upload-status.pending { color: var(--warning); }
+  .upload-remove {
+    border: none;
+    background: transparent;
+    color: var(--g500);
+    padding: 4px;
+    border-radius: 4px;
+    transition: all 150ms;
+    flex-shrink: 0;
+  }
+  .upload-remove:hover { background: var(--g100); color: var(--danger); }
+
+  /* ===== Style Selector ===== */
+  .style-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .style-card {
+    background: var(--paper);
+    border: 2px solid var(--g200);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 200ms;
+    position: relative;
+  }
+  .style-card:hover { border-color: var(--clay); transform: translateY(-2px); }
+  .style-card.selected { border-color: var(--clay); box-shadow: 0 0 0 3px var(--clay-light); }
+  .style-card-check {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--clay);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--paper);
+    z-index: 2;
+  }
+  .style-card.selected .style-card-check { display: flex; }
+  .style-card-preview {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .style-card-preview.photo { background: linear-gradient(145deg, #D0C0A8, #C0B098); }
+  .style-card-preview.watercolor { background: linear-gradient(145deg, #C8D8E8, #B0C8E0); }
+  .style-card-preview.oil { background: linear-gradient(145deg, #E8D8C0, #D8C8A8); }
+  .style-card-preview.sketch { background: linear-gradient(145deg, #E0E0E0, #D0D0D0); }
+  .style-card-body { padding: 12px 14px; }
+  .style-card-name {
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--slate);
+    margin-bottom: 2px;
+  }
+  .style-card-desc {
+    font-size: 12px;
+    color: var(--g500);
+  }
+
+  /* ===== Advanced Options ===== */
+  .options-panel {
+    margin-top: 24px;
+    background: var(--paper);
+    border: 1.5px solid var(--g200);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .options-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: transparent;
+    border: none;
+    width: 100%;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--slate);
+    cursor: pointer;
+    transition: background 150ms;
+  }
+  .options-toggle:hover { background: var(--g100); }
+  .options-toggle svg {
+    transition: transform 200ms;
+    color: var(--g500);
+  }
+  .options-toggle.open svg { transform: rotate(180deg); }
+  .options-body {
+    display: none;
+    padding: 0 18px 18px;
+    border-top: 1.5px solid var(--g200);
+  }
+  .options-body.open { display: block; }
+  .option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--g100);
+  }
+  .option-row:last-child { border-bottom: none; }
+  .option-label {
+    font-size: 13px;
+    color: var(--g700);
+  }
+  .option-label small {
+    display: block;
+    font-size: 11px;
+    color: var(--g500);
+    margin-top: 2px;
+  }
+  .option-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .option-slider {
+    width: 120px;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--g200);
+    border-radius: 2px;
+    outline: none;
+  }
+  .option-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--clay);
+    cursor: pointer;
+  }
+  .option-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--g500);
+    width: 36px;
+    text-align: right;
+  }
+  .option-toggle {
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    border: none;
+    background: var(--g300);
+    position: relative;
+    cursor: pointer;
+    transition: background 200ms;
+  }
+  .option-toggle.on { background: var(--clay); }
+  .option-toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--paper);
+    transition: transform 200ms;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .option-toggle.on::after { transform: translateX(18px); }
+
+  /* ===== Convert Progress ===== */
+  .convert-area {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .convert-spinner {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+  .spinner-ring {
+    width: 100%;
+    height: 100%;
+    border: 3px solid var(--g200);
+    border-top-color: var(--clay);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--clay);
+  }
+  .convert-status {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--slate);
+    margin-bottom: 6px;
+  }
+  .convert-sub {
+    font-size: 13px;
+    color: var(--g500);
+    margin-bottom: 24px;
+  }
+  .progress-bar {
+    max-width: 400px;
+    margin: 0 auto;
+    height: 6px;
+    background: var(--g200);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--clay);
+    border-radius: 3px;
+    transition: width 300ms ease;
+  }
+  .progress-pct {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--g500);
+    margin-top: 8px;
+  }
+
+  /* ===== Result Preview ===== */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .result-card {
+    background: var(--paper);
+    border: 1.5px solid var(--g200);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: all 200ms;
+    position: relative;
+  }
+  .result-card:hover {
+    border-color: var(--g300);
+    box-shadow: var(--shadow-hover);
+  }
+  .result-card-check {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 5;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1.5px solid var(--g300);
+    background: rgba(255,255,255,0.9);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 150ms;
+  }
+  .result-card-check.checked {
+    background: var(--clay);
+    border-color: var(--clay);
+    color: var(--paper);
+  }
+  .result-card-images {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 140px;
+    position: relative;
+  }
+  .result-img {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .result-img.orig { background: linear-gradient(135deg, #E8D5B7, #D4C4A8); }
+  .result-img.conv { background: linear-gradient(135deg, #D0C0A8, #C0B098); }
+  .result-img svg { opacity: 0.3; }
+  .result-sep {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 100%;
+    background: var(--paper);
+    z-index: 2;
+  }
+  .result-card-body {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .result-card-title {
+    font-family: var(--serif);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--slate);
+  }
+  .result-card-actions {
+    display: flex;
+    gap: 4px;
+  }
+  .result-btn {
+    border: none;
+    background: transparent;
+    padding: 4px 8px;
+    border-radius: 4px;
+    color: var(--g500);
+    font-size: 11px;
+    transition: all 150ms;
+  }
+  .result-btn:hover { background: var(--g100); color: var(--clay); }
+
+  /* ===== Batch Actions Bar ===== */
+  .batch-bar {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--paper);
+    border-top: 1.5px solid var(--g200);
+    padding: 12px 32px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  }
+  .batch-bar.visible { display: flex; }
+  .batch-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .batch-count {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--g500);
+  }
+  .batch-bar-right { display: flex; gap: 8px; }
+
+  /* ===== History Panel ===== */
+  .history-panel {
+    margin-top: 40px;
+  }
+  .history-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .history-title h3 {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--slate);
+  }
+  .history-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--g500);
+    background: var(--g100);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    background: var(--paper);
+    border: 1.5px solid var(--g200);
+    border-radius: var(--radius-sm);
+    transition: border-color 150ms;
+  }
+  .history-item:hover { border-color: var(--g300); }
+  .history-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #D0C0A8, #C0B098);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .history-thumb svg { opacity: 0.3; }
+  .history-info { flex: 1; min-width: 0; }
+  .history-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--slate);
+  }
+  .history-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--g500);
+    margin-top: 2px;
+  }
+  .history-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  /* ===== Navigation Buttons ===== */
+  .nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1.5px solid var(--g200);
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 768px) {
+    .page-header { flex-direction: column; gap: 12px; text-align: center; padding: 20px; }
+    .main { padding: 24px 20px 80px; }
+    .dropzone { padding: 40px 20px; }
+    .style-grid { grid-template-columns: repeat(2, 1fr); }
+    .result-grid { grid-template-columns: 1fr; }
+    .batch-bar { padding: 12px 20px; flex-direction: column; gap: 10px; }
+    .batch-bar-right { width: 100%; }
+    .batch-bar-right .btn { flex: 1; justify-content: center; }
+    .option-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .option-slider { width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .style-grid { grid-template-columns: 1fr; }
+    .header-actions { width: 100%; }
+    .header-actions .btn { flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Page Header ===== -->
+<header class="page-header">
+  <div class="page-header-left">
+    <h1>课本插图 <em>风格转换</em> 工具</h1>
+    <p>上传插图，选择风格，一键转换为真人照片效果</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="btnHistory">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+      历史记录
+    </button>
+    <button class="btn btn-primary" id="btnNewConvert">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      新建转换
+    </button>
+  </div>
+</header>
+
+<!-- ===== Step Indicator ===== -->
+<div class="steps-bar">
+  <div class="steps-inner">
+    <div class="step active" data-step="1">
+      <span class="step-num">1</span>
+      <span class="step-text">上传图片</span>
+    </div>
+    <div class="step" data-step="2">
+      <span class="step-num">2</span>
+      <span class="step-text">选择风格</span>
+    </div>
+    <div class="step" data-step="3">
+      <span class="step-num">3</span>
+      <span class="step-text">预览下载</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Main Content ===== -->
+<div class="main">
+
+  <!-- Step 1: Upload -->
+  <div class="step-panel active" id="panel1">
+    <h2 class="panel-title">上传课本插图</h2>
+    <p class="panel-desc">支持拖拽上传或点击选择，可同时上传多张图片进行批量转换。</p>
+
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div class="dropzone-title">拖拽图片到此处</div>
+      <div class="dropzone-sub">或 <span class="dropzone-browse">浏览文件</span></div>
+      <div class="dropzone-formats">
+        <span class="format-badge">JPG</span>
+        <span class="format-badge">PNG</span>
+        <span class="format-badge">WEBP</span>
+        <span class="format-badge">最大 10MB</span>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple>
+    </div>
+
+    <!-- Uploaded Files -->
+    <div class="upload-list" id="uploadList">
+      <div class="upload-item">
+        <div class="upload-thumb">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+        </div>
+        <div class="upload-info">
+          <div class="upload-name">高清课本插图_司马光砸缸_01.jpg</div>
+          <div class="upload-meta">2.4 MB -- 1920 x 1080</div>
+        </div>
+        <div class="upload-status">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>
+          就绪
+        </div>
+        <button class="upload-remove" aria-label="移除文件">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="upload-item">
+        <div class="upload-thumb">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+        </div>
+        <div class="upload-info">
+          <div class="upload-name">高清课本插图_武松打虎_01.jpg</div>
+          <div class="upload-meta">1.8 MB -- 1600 x 1200</div>
+        </div>
+        <div class="upload-status">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>
+          就绪
+        </div>
+        <button class="upload-remove" aria-label="移除文件">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="upload-item">
+        <div class="upload-thumb">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B8956A" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+        </div>
+        <div class="upload-info">
+          <div class="upload-name">高清课本插图_咏柳_01.jpg</div>
+          <div class="upload-meta">3.1 MB -- 2400 x 1600</div>
+        </div>
+        <div class="upload-status pending">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          上传中...
+        </div>
+        <button class="upload-remove" aria-label="移除文件">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <div></div>
+      <button class="btn btn-primary" onclick="goToStep(2)">
+        下一步：选择风格
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9,18 15,12 9,6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: Style Selection -->
+  <div class="step-panel" id="panel2">
+    <h2 class="panel-title">选择转换风格</h2>
+    <p class="panel-desc">选择目标照片风格，不同风格适用于不同类型的插图。</p>
+
+    <div class="style-grid">
+      <div class="style-card selected" onclick="selectStyle(this)">
+        <div class="style-card-check">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <div class="style-card-preview photo">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#8B7B6B" stroke-width="1.5" opacity="0.3"><rect x="6" y="10" width="36" height="28" rx="6"/><circle cx="20" cy="22" r="6"/><path d="M6 34l12-8 8 5 16-11"/></svg>
+        </div>
+        <div class="style-card-body">
+          <div class="style-card-name">真人照片</div>
+          <div class="style-card-desc">高度还原真实摄影效果</div>
+        </div>
+      </div>
+      <div class="style-card" onclick="selectStyle(this)">
+        <div class="style-card-check">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <div class="style-card-preview watercolor">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#5B7B8D" stroke-width="1.5" opacity="0.3"><rect x="6" y="10" width="36" height="28" rx="6"/><circle cx="20" cy="22" r="6"/><path d="M6 34l12-8 8 5 16-11"/></svg>
+        </div>
+        <div class="style-card-body">
+          <div class="style-card-name">水彩画风</div>
+          <div class="style-card-desc">柔和的水彩艺术效果</div>
+        </div>
+      </div>
+      <div class="style-card" onclick="selectStyle(this)">
+        <div class="style-card-check">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <div class="style-card-preview oil">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#8B7B5D" stroke-width="1.5" opacity="0.3"><rect x="6" y="10" width="36" height="28" rx="6"/><circle cx="20" cy="22" r="6"/><path d="M6 34l12-8 8 5 16-11"/></svg>
+        </div>
+        <div class="style-card-body">
+          <div class="style-card-name">油画质感</div>
+          <div class="style-card-desc">经典油画笔触效果</div>
+        </div>
+      </div>
+      <div class="style-card" onclick="selectStyle(this)">
+        <div class="style-card-check">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <div class="style-card-preview sketch">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#6B6B6B" stroke-width="1.5" opacity="0.3"><rect x="6" y="10" width="36" height="28" rx="6"/><circle cx="20" cy="22" r="6"/><path d="M6 34l12-8 8 5 16-11"/></svg>
+        </div>
+        <div class="style-card-body">
+          <div class="style-card-name">素描风格</div>
+          <div class="style-card-desc">黑白铅笔素描效果</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advanced Options -->
+    <div class="options-panel">
+      <button class="options-toggle" id="optionsToggle">
+        高级选项
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6,9 12,15 18,9"/></svg>
+      </button>
+      <div class="options-body" id="optionsBody">
+        <div class="option-row">
+          <div class="option-label">
+            转换强度
+            <small>控制与原图的相似程度</small>
+          </div>
+          <div class="option-control">
+            <input type="range" class="option-slider" min="0" max="100" value="75">
+            <span class="option-value">75%</span>
+          </div>
+        </div>
+        <div class="option-row">
+          <div class="option-label">
+            细节保留
+            <small>保留原图的细节程度</small>
+          </div>
+          <div class="option-control">
+            <input type="range" class="option-slider" min="0" max="100" value="60">
+            <span class="option-value">60%</span>
+          </div>
+        </div>
+        <div class="option-row">
+          <div class="option-label">
+            输出分辨率
+            <small>越高越清晰，耗时越长</small>
+          </div>
+          <div class="option-control">
+            <input type="range" class="option-slider" min="512" max="2048" value="1024" step="512">
+            <span class="option-value">1024</span>
+          </div>
+        </div>
+        <div class="option-row">
+          <div class="option-label">
+            面部增强
+            <small>对人物面部进行额外优化</small>
+          </div>
+          <div class="option-control">
+            <button class="option-toggle on" onclick="this.classList.toggle('on')"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn" onclick="goToStep(1)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15,18 9,12 15,6"/></svg>
+        返回上传
+      </button>
+      <button class="btn btn-primary" onclick="goToStep(3)">
+        开始转换
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9,18 15,12 9,6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Preview & Download -->
+  <div class="step-panel" id="panel3">
+    <!-- Convert Progress (shown during conversion) -->
+    <div class="convert-area" id="convertProgress">
+      <div class="convert-spinner">
+        <div class="spinner-ring"></div>
+        <div class="spinner-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        </div>
+      </div>
+      <div class="convert-status">正在转换中...</div>
+      <div class="convert-sub">处理 3 张图片，预计需要 45 秒</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div class="progress-pct" id="progressPct">0%</div>
+    </div>
+
+    <!-- Result Preview (shown after conversion) -->
+    <div id="convertResult" style="display:none">
+      <h2 class="panel-title">转换完成</h2>
+      <p class="panel-desc">3 张图片已成功转换，点击预览或下载。</p>
+
+      <div class="result-grid">
+        <div class="result-card">
+          <div class="result-card-check checked" onclick="this.classList.toggle('checked'); updateBatch()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20,6 9,17 4,12"/></svg>
+          </div>
+          <div class="result-card-images">
+            <div class="result-img orig">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#A08868" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+            </div>
+            <div class="result-img conv">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8B7B6B" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+            </div>
+            <div class="result-sep"></div>
+          </div>
+          <div class="result-card-body">
+            <span class="result-card-title">司马光砸缸</span>
+            <div class="result-card-actions">
+              <button class="result-btn">预览</button>
+              <button class="result-btn">下载</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-card-check checked" onclick="this.classList.toggle('checked'); updateBatch()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20,6 9,17 4,12"/></svg>
+          </div>
+          <div class="result-card-images">
+            <div class="result-img orig">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#A08868" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+            </div>
+            <div class="result-img conv">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8B7B6B" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+            </div>
+            <div class="result-sep"></div>
+          </div>
+          <div class="result-card-body">
+            <span class="result-card-title">武松打虎</span>
+            <div class="result-card-actions">
+              <button class="result-btn">预览</button>
+              <button class="result-btn">下载</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <div class="result-card-check checked" onclick="this.classList.toggle('checked'); updateBatch()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20,6 9,17 4,12"/></svg>
+          </div>
+          <div class="result-card-images">
+            <div class="result-img orig">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#A08868" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+            </div>
+            <div class="result-img conv">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8B7B6B" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+            </div>
+            <div class="result-sep"></div>
+          </div>
+          <div class="result-card-body">
+            <span class="result-card-title">咏柳</span>
+            <div class="result-card-actions">
+              <button class="result-btn">预览</button>
+              <button class="result-btn">下载</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn" onclick="goToStep(1)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          新建转换
+        </button>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="alert('已添加到收藏')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+            收藏
+          </button>
+          <button class="btn btn-primary" onclick="alert('已开始批量下载')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            批量下载
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Panel (shown on demand) -->
+  <div class="history-panel" id="historyPanel" style="display:none">
+    <div class="history-title">
+      <h3>转换历史</h3>
+      <span class="history-count">5 条记录</span>
+    </div>
+    <div class="history-list">
+      <div class="history-item">
+        <div class="history-thumb">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B7B6B" stroke-width="1.5" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+        </div>
+        <div class="history-info">
+          <div class="history-name">司马光砸缸 / 武松打虎 / 咏柳</div>
+          <div class="history-meta">真人照片风格 -- 3 张 -- 2026-06-23 14:30</div>
+        </div>
+        <div class="history-actions">
+          <button class="btn btn-sm">下载</button>
+        </div>
+      </div>
+      <div class="history-item">
+        <div class="history-thumb">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B7B6B" stroke-width="1.5" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+        </div>
+        <div class="history-info">
+          <div class="history-name">狼牙山五壮士 / 红军过草地</div>
+          <div class="history-meta">真人照片风格 -- 2 张 -- 2026-06-23 13:15</div>
+        </div>
+        <div class="history-actions">
+          <button class="btn btn-sm">下载</button>
+        </div>
+      </div>
+      <div class="history-item">
+        <div class="history-thumb">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B7B6B" stroke-width="1.5" opacity="0.4"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="10" r="3"/><path d="M3 17l6-4 4 3 8-6"/></svg>
+        </div>
+        <div class="history-info">
+          <div class="history-name">卖火柴的小女孩 / 凡卡</div>
+          <div class="history-meta">水彩画风 -- 2 张 -- 2026-06-23 11:40</div>
+        </div>
+        <div class="history-actions">
+          <button class="btn btn-sm">下载</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== Batch Actions Bar ===== -->
+<div class="batch-bar" id="batchBar">
+  <div class="batch-bar-left">
+    <span class="batch-count" id="batchCount">已选 3 张</span>
+  </div>
+  <div class="batch-bar-right">
+    <button class="btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      下载选中
+    </button>
+    <button class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      全部下载 (ZIP)
+    </button>
+  </div>
+</div>
+
+<!-- ===== Scripts ===== -->
+<script>
+(function() {
+  let currentStep = 1;
+
+  // Step navigation
+  window.goToStep = function(step) {
+    // Update step indicators
+    document.querySelectorAll('.step').forEach(s => {
+      const sNum = parseInt(s.dataset.step);
+      s.classList.remove('active', 'done');
+      if (sNum < step) s.classList.add('done');
+      if (sNum === step) s.classList.add('active');
+    });
+
+    // Update panels
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel' + step).classList.add('active');
+
+    currentStep = step;
+
+    // If going to step 3, simulate conversion
+    if (step === 3) {
+      simulateConversion();
+    }
+  };
+
+  // Simulate conversion progress
+  function simulateConversion() {
+    const fill = document.getElementById('progressFill');
+    const pct = document.getElementById('progressPct');
+    const progress = document.getElementById('convertProgress');
+    const result = document.getElementById('convertResult');
+    const batchBar = document.getElementById('batchBar');
+
+    progress.style.display = 'block';
+    result.style.display = 'none';
+    batchBar.classList.remove('visible');
+
+    let width = 0;
+    const interval = setInterval(() => {
+      width += Math.random() * 8 + 2;
+      if (width >= 100) {
+        width = 100;
+        clearInterval(interval);
+        setTimeout(() => {
+          progress.style.display = 'none';
+          result.style.display = 'block';
+          batchBar.classList.add('visible');
+        }, 400);
+      }
+      fill.style.width = width + '%';
+      pct.textContent = Math.round(width) + '%';
+    }, 200);
+  }
+
+  // Style selection
+  window.selectStyle = function(card) {
+    document.querySelectorAll('.style-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+  };
+
+  // Options toggle
+  const optToggle = document.getElementById('optionsToggle');
+  const optBody = document.getElementById('optionsBody');
+  optToggle.addEventListener('click', function() {
+    this.classList.toggle('open');
+    optBody.classList.toggle('open');
+  });
+
+  // Slider value display
+  document.querySelectorAll('.option-slider').forEach(slider => {
+    slider.addEventListener('input', function() {
+      this.parentElement.querySelector('.option-value').textContent =
+        this.value + (this.max === '2048' ? '' : '%');
+    });
+  });
+
+  // Dropzone interactions
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+
+  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    this.classList.add('drag-over');
+  });
+  dropzone.addEventListener('dragleave', function() {
+    this.classList.remove('drag-over');
+  });
+  dropzone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    this.classList.remove('drag-over');
+    // In real app, handle dropped files
+    console.log('Files dropped:', e.dataTransfer.files.length);
+  });
+
+  // History toggle
+  const historyPanel = document.getElementById('historyPanel');
+  document.getElementById('btnHistory').addEventListener('click', function() {
+    historyPanel.style.display = historyPanel.style.display === 'none' ? 'block' : 'none';
+  });
+
+  // New convert button
+  document.getElementById('btnNewConvert').addEventListener('click', function() {
+    historyPanel.style.display = 'none';
+    goToStep(1);
+  });
+
+  // Batch update
+  window.updateBatch = function() {
+    const checked = document.querySelectorAll('.result-card-check.checked').length;
+    document.getElementById('batchCount').textContent = '已选 ' + checked + ' 张';
+  };
+
+  // Remove upload item
+  document.querySelectorAll('.upload-remove').forEach(btn => {
+    btn.addEventListener('click', function() {
+      this.closest('.upload-item').style.opacity = '0';
+      setTimeout(() => this.closest('.upload-item').remove(), 200);
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

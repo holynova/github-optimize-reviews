@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeaveArt - Enhanced Visual Controls Demo</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0e1a;
+  --panel: #131a2e;
+  --panel-alt: #1a2340;
+  --accent: #4f7cff;
+  --accent2: #7c5cff;
+  --text: #e8ecf4;
+  --text2: #8892a8;
+  --text3: #5a6380;
+  --border: #1e2a4a;
+  --border-focus: #4f7cff;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { font-size: 15px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 3px; }
+
+/* Layout */
+.app-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10, 14, 26, 0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0.8rem 1.5rem;
+  display: flex; align-items: center; gap: 1rem;
+}
+.app-header h1 {
+  font-size: 1.15rem; font-weight: 600;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.app-header .subtitle { color: var(--text2); font-size: 0.8rem; }
+.badge {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; font-size: 0.65rem; font-weight: 600;
+  padding: 0.15em 0.55em; border-radius: 99px;
+  vertical-align: middle; margin-left: 0.4em;
+}
+
+.page {
+  max-width: 960px; margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+  display: flex; flex-direction: column; gap: 1.5rem;
+}
+
+/* Panel */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.panel-head {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.9rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+.panel-head h2 { font-size: 0.95rem; font-weight: 600; flex: 1; }
+.panel-body { padding: 1.2rem; }
+
+/* Section divider with info tooltip */
+.section-title {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.section-title h3 { font-size: 0.85rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+.info-icon {
+  position: relative;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; color: var(--text2); font-weight: 700;
+  cursor: help;
+  transition: var(--transition);
+}
+.info-icon:hover { border-color: var(--accent); color: var(--accent); }
+.info-icon .tip {
+  position: absolute; left: 50%; bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.7rem;
+  font-size: 0.72rem; font-weight: 400; color: var(--text2);
+  white-space: nowrap;
+  pointer-events: none; opacity: 0;
+  transition: opacity 0.2s;
+  box-shadow: var(--shadow);
+  z-index: 50;
+}
+.info-icon .tip::after {
+  content: ""; position: absolute; top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--border);
+}
+.info-icon:hover .tip { opacity: 1; }
+
+/* ─── ENHANCED SLIDER ─── */
+.slider-group { margin-bottom: 1.2rem; }
+.slider-group:last-child { margin-bottom: 0; }
+.slider-label {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.slider-label span { font-size: 0.8rem; color: var(--text2); }
+.slider-value-display {
+  font-size: 0.78rem; font-weight: 600; color: var(--accent);
+  background: rgba(79,124,255,0.1);
+  padding: 0.1em 0.5em; border-radius: 4px;
+  min-width: 3.2em; text-align: center;
+}
+
+.slider-track-wrap {
+  position: relative; height: 32px;
+  display: flex; align-items: center;
+}
+.slider-track {
+  position: relative; width: 100%; height: 6px;
+  background: var(--panel-alt);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.slider-fill {
+  position: absolute; left: 0; top: 0; height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  pointer-events: none;
+  transition: width 0.05s;
+}
+.slider-thumb {
+  position: absolute; top: 50%;
+  width: 18px; height: 18px;
+  background: #fff;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  transition: box-shadow 0.2s, transform 0.15s;
+  z-index: 2;
+}
+.slider-thumb:hover, .slider-thumb.active {
+  box-shadow: 0 0 0 6px rgba(79,124,255,0.2);
+}
+.slider-thumb.active { transform: translate(-50%, -50%) scale(1.15); cursor: grabbing; }
+
+.slider-tooltip {
+  position: absolute; bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #fff; font-size: 0.68rem; font-weight: 600;
+  padding: 0.2em 0.55em; border-radius: 4px;
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity 0.15s;
+}
+.slider-tooltip::after {
+  content: ""; position: absolute; top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border: 4px solid transparent; border-top-color: var(--accent);
+}
+.slider-thumb.active + .slider-tooltip,
+.slider-track-wrap:hover .slider-tooltip { opacity: 1; }
+
+.slider-ticks {
+  display: flex; justify-content: space-between;
+  padding: 0 1px; margin-top: 4px;
+}
+.slider-ticks span {
+  font-size: 0.6rem; color: var(--text3);
+  width: 1px; height: 4px;
+  position: relative;
+}
+.slider-ticks span::before {
+  content: ""; position: absolute;
+  left: 0; bottom: 100%; width: 1px; height: 4px;
+  background: var(--text3);
+}
+.slider-minmax {
+  display: flex; justify-content: space-between;
+  margin-top: 2px;
+}
+.slider-minmax span { font-size: 0.6rem; color: var(--text3); }
+
+/* Linked sliders */
+.linked-group {
+  background: var(--panel-alt);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+}
+.linked-header {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin-bottom: 0.7rem; font-size: 0.78rem; color: var(--text2);
+}
+.link-icon {
+  width: 20px; height: 20px;
+  background: rgba(79,124,255,0.15);
+  border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; color: var(--accent);
+}
+
+/* Mini preview */
+.mini-preview {
+  width: 100%; height: 48px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  margin-top: 0.7rem;
+  overflow: hidden;
+}
+.mini-preview canvas { width: 100%; height: 100%; display: block; }
+
+/* ─── PRESET CARDS ─── */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.8rem;
+}
+.preset-card {
+  background: var(--panel-alt);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.7rem;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+}
+.preset-card:hover { border-color: rgba(79,124,255,0.4); transform: translateY(-2px); }
+.preset-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(79,124,255,0.2); }
+.preset-card canvas {
+  width: 100%; aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  display: block; margin-bottom: 0.5rem;
+}
+.preset-card .preset-name {
+  font-size: 0.78rem; font-weight: 500; color: var(--text);
+}
+.preset-card .preset-desc {
+  font-size: 0.65rem; color: var(--text3); margin-top: 0.15rem;
+}
+
+/* ─── COLOR PICKER ─── */
+.color-area {
+  display: flex; flex-direction: column; gap: 1rem;
+}
+.color-wheel-wrap {
+  position: relative;
+  width: 200px; height: 200px;
+  margin: 0 auto;
+}
+.color-wheel-wrap canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.wheel-cursor {
+  position: absolute; width: 14px; height: 14px;
+  border: 2px solid #fff; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.4);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.brightness-strip {
+  width: 200px; height: 16px;
+  border-radius: 8px; margin: 0 auto;
+  position: relative; cursor: pointer;
+  border: 1px solid var(--border);
+}
+.brightness-strip canvas { width: 100%; height: 100%; border-radius: 8px; display: block; }
+.brightness-cursor {
+  position: absolute; top: -2px;
+  width: 12px; height: 20px;
+  background: #fff; border-radius: 3px;
+  border: 1px solid rgba(0,0,0,0.2);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.color-info-row {
+  display: flex; align-items: center; gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.color-swatch {
+  width: 40px; height: 40px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+}
+.color-hex-input {
+  flex: 1; min-width: 0;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.7rem;
+  color: var(--text); font-size: 0.82rem; font-family: monospace;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.color-hex-input:focus { border-color: var(--accent); }
+
+.recent-colors { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.recent-swatch {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.recent-swatch:hover { border-color: var(--text2); transform: scale(1.1); }
+
+.harmony-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.harmony-chip {
+  display: flex; align-items: center; gap: 0.35rem;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: 0.25rem 0.6rem 0.25rem 0.25rem;
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.7rem; color: var(--text2);
+}
+.harmony-chip:hover { border-color: var(--accent); }
+.harmony-dot {
+  width: 18px; height: 18px;
+  border-radius: 50%; flex-shrink: 0;
+}
+
+.eyedropper-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.8rem;
+  color: var(--text2); font-size: 0.78rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.eyedropper-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ─── TEXTURE CARDS ─── */
+.texture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.8rem;
+}
+.texture-card {
+  background: var(--panel-alt);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+}
+.texture-card:hover { border-color: rgba(124,92,255,0.4); transform: translateY(-2px); }
+.texture-card.active { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2), 0 4px 20px rgba(124,92,255,0.2); }
+.texture-card canvas {
+  width: 100%; aspect-ratio: 1.4;
+  border-radius: var(--radius-sm);
+  display: block; margin-bottom: 0.4rem;
+}
+.texture-card .tex-name { font-size: 0.78rem; font-weight: 500; }
+.texture-card .tex-desc { font-size: 0.62rem; color: var(--text3); margin-top: 0.1rem; }
+
+/* ─── TOGGLE SWITCH ─── */
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 0.82rem; }
+.toggle-desc { font-size: 0.68rem; color: var(--text3); margin-top: 0.15rem; }
+
+.toggle-switch {
+  position: relative; width: 44px; height: 24px;
+  flex-shrink: 0; cursor: pointer;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-track {
+  position: absolute; inset: 0;
+  background: var(--text3);
+  border-radius: 12px;
+  transition: background var(--transition);
+}
+.toggle-switch input:checked + .toggle-track {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+}
+.toggle-knob {
+  position: absolute; left: 3px; top: 3px;
+  width: 18px; height: 18px;
+  background: #fff; border-radius: 50%;
+  transition: transform var(--transition);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+}
+.toggle-switch input:checked ~ .toggle-knob {
+  transform: translateX(20px);
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 600px) {
+  html { font-size: 14px; }
+  .preset-grid { grid-template-columns: repeat(2, 1fr); }
+  .texture-grid { grid-template-columns: repeat(2, 1fr); }
+  .color-wheel-wrap { width: 160px; height: 160px; }
+  .brightness-strip { width: 160px; }
+  .app-header { padding: 0.6rem 1rem; }
+  .page { padding: 1rem 0.6rem 3rem; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <h1>WeaveArt <span class="badge">DEMO</span></h1>
+    <div class="subtitle">Enhanced Visual Controls - Enhanced Visual Design</div>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- ============ 1. ENHANCED SLIDERS ============ -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Enhanced Sliders</h2>
+      <span class="info-icon">i
+        <span class="tip">Drag the thumb to adjust values. Linked sliders move together.</span>
+      </span>
+    </div>
+    <div class="panel-body">
+
+      <!-- Single slider -->
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>Cut Count</span>
+          <div class="slider-value-display" id="val-cutcount">12</div>
+        </div>
+        <div class="slider-track-wrap"
+             data-slider="cutcount" data-min="1" data-max="64" data-value="12" data-step="1">
+          <div class="slider-track">
+            <div class="slider-fill"></div>
+            <div class="slider-thumb"></div>
+            <div class="slider-tooltip">12</div>
+          </div>
+        </div>
+        <div class="slider-ticks"><span>1</span><span>16</span><span>32</span><span>48</span><span>64</span></div>
+        <div class="slider-minmax"><span>1</span><span>64</span></div>
+      </div>
+
+      <!-- Linked sliders -->
+      <div class="linked-group">
+        <div class="linked-header">
+          <span class="link-icon">&harr;</span>
+          <span>Weave Density (Linked X/Y)</span>
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Density X</span>
+            <div class="slider-value-display" id="val-densityX">0.50</div>
+          </div>
+          <div class="slider-track-wrap"
+               data-slider="densityX" data-min="0" data-max="1" data-value="0.5" data-step="0.01" data-linked="densityY">
+            <div class="slider-track">
+              <div class="slider-fill"></div>
+              <div class="slider-thumb"></div>
+              <div class="slider-tooltip">0.50</div>
+            </div>
+          </div>
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Density Y</span>
+            <div class="slider-value-display" id="val-densityY">0.50</div>
+          </div>
+          <div class="slider-track-wrap"
+               data-slider="densityY" data-min="0" data-max="1" data-value="0.5" data-step="0.01" data-linked="densityX">
+            <div class="slider-track">
+              <div class="slider-fill"></div>
+              <div class="slider-thumb"></div>
+              <div class="slider-tooltip">0.50</div>
+            </div>
+          </div>
+        </div>
+        <div class="mini-preview"><canvas id="density-preview"></canvas></div>
+      </div>
+
+      <!-- Slider with mini preview -->
+      <div class="slider-group" style="margin-top:1rem;">
+        <div class="slider-label">
+          <span>Line Thickness</span>
+          <div class="slider-value-display" id="val-thickness">2.0</div>
+        </div>
+        <div class="slider-track-wrap"
+             data-slider="thickness" data-min="0.5" data-max="8" data-value="2" data-step="0.1">
+          <div class="slider-track">
+            <div class="slider-fill"></div>
+            <div class="slider-thumb"></div>
+            <div class="slider-tooltip">2.0</div>
+          </div>
+        </div>
+        <div class="slider-ticks"><span>0.5</span><span>2</span><span>4</span><span>6</span><span>8</span></div>
+        <div class="mini-preview"><canvas id="thickness-preview"></canvas></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ 2. WEAVE PRESET CARDS ============ -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Weave Pattern Presets</h2>
+      <span class="info-icon">i
+        <span class="tip">Click a pattern to apply it. Each preview shows a sample of the weave.</span>
+      </span>
+    </div>
+    <div class="panel-body">
+      <div class="preset-grid" id="preset-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. COLOR PICKER ============ -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Color Picker</h2>
+      <span class="info-icon">i
+        <span class="tip">Click the wheel to pick a hue/saturation, then adjust brightness below.</span>
+      </span>
+    </div>
+    <div class="panel-body color-area">
+      <div class="color-wheel-wrap">
+        <canvas id="color-wheel" width="400" height="400"></canvas>
+        <div class="wheel-cursor" id="wheel-cursor"></div>
+      </div>
+      <div class="brightness-strip">
+        <canvas id="brightness-canvas" width="400" height="32"></canvas>
+        <div class="brightness-cursor" id="brightness-cursor"></div>
+      </div>
+      <div class="color-info-row">
+        <div class="color-swatch" id="color-swatch" style="background:#4f7cff;"></div>
+        <input type="text" class="color-hex-input" id="color-hex" value="#4f7cff" maxlength="7">
+        <button class="eyedropper-btn" id="eyedropper-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22l1-1h3l9-9M22.54 2.46l-1.42-1.42a2 2 0 00-2.83 0L15 4.34l2.83 2.83 3.29-3.29a2 2 0 000-2.83zM15 7.17l-7.17 7.17L6.41 17.8l-.59.59V20h1.59l.59-.59 3.42-3.42L18.59 7.17"/></svg>
+          Eyedropper
+        </button>
+      </div>
+      <div>
+        <div class="section-title"><h3>Recent Colors</h3></div>
+        <div class="recent-colors" id="recent-colors"></div>
+      </div>
+      <div>
+        <div class="section-title"><h3>Color Harmony</h3></div>
+        <div class="harmony-row" id="harmony-row"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. TEXTURE CARDS ============ -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Paper Texture</h2>
+      <span class="info-icon">i
+        <span class="tip">Choose a paper texture to apply to the weave background.</span>
+      </span>
+    </div>
+    <div class="panel-body">
+      <div class="texture-grid" id="texture-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. TOGGLE SWITCHES ============ -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Options</h2>
+      <span class="info-icon">i
+        <span class="tip">Toggle various rendering options on or off.</span>
+      </span>
+    </div>
+    <div class="panel-body">
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Show Grid Lines</div>
+          <div class="toggle-desc">Display cutting guidelines on the canvas</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-track"></span><span class="toggle-knob"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Anti-Alias Edges</div>
+          <div class="toggle-desc">Smooth jagged edges on diagonal cuts</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-track"></span><span class="toggle-knob"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Shadow Overlay</div>
+          <div class="toggle-desc">Add depth shadows between cut strips</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox"><span class="toggle-track"></span><span class="toggle-knob"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Auto-Save History</div>
+          <div class="toggle-desc">Save each edit step to undo/redo stack</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-track"></span><span class="toggle-knob"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Dark Mode (UI)</div>
+          <div class="toggle-desc">Switch between light and dark interface</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" checked><span class="toggle-track"></span><span class="toggle-knob"></span></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. SECTION DIVIDERS WITH TOOLTIPS ============ -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Export Settings</h2>
+      <span class="info-icon">i
+        <span class="tip">Configure output format, resolution, and quality before exporting.</span>
+      </span>
+    </div>
+    <div class="panel-body">
+      <div class="section-title">
+        <h3>Output Format</h3>
+        <span class="info-icon">i
+          <span class="tip">PNG supports transparency. JPEG is smaller. SVG is vector-based.</span>
+        </span>
+      </div>
+      <div class="preset-grid" style="grid-template-columns: repeat(3,1fr); margin-bottom:1.2rem;">
+        <div class="preset-card active" data-format="png" onclick="selectFormat(this)">
+          <div style="font-size:1.8rem;">&#128196;</div>
+          <div class="preset-name">PNG</div>
+          <div class="preset-desc">Transparent</div>
+        </div>
+        <div class="preset-card" data-format="jpg" onclick="selectFormat(this)">
+          <div style="font-size:1.8rem;">&#128247;</div>
+          <div class="preset-name">JPEG</div>
+          <div class="preset-desc">Small size</div>
+        </div>
+        <div class="preset-card" data-format="svg" onclick="selectFormat(this)">
+          <div style="font-size:1.8rem;">&#128300;</div>
+          <div class="preset-name">SVG</div>
+          <div class="preset-desc">Vector</div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3>Resolution</h3>
+        <span class="info-icon">i
+          <span class="tip">Higher resolution produces larger files but better print quality.</span>
+        </span>
+      </div>
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>Scale Factor</span>
+          <div class="slider-value-display" id="val-scale">2x</div>
+        </div>
+        <div class="slider-track-wrap"
+             data-slider="scale" data-min="1" data-max="4" data-value="2" data-step="1" data-suffix="x">
+          <div class="slider-track">
+            <div class="slider-fill"></div>
+            <div class="slider-thumb"></div>
+            <div class="slider-tooltip">2x</div>
+          </div>
+        </div>
+        <div class="slider-ticks"><span>1x</span><span>2x</span><span>3x</span><span>4x</span></div>
+      </div>
+
+      <div class="section-title" style="margin-top:1rem;">
+        <h3>Quality</h3>
+        <span class="info-icon">i
+          <span class="tip">Only affects JPEG output. Higher quality means larger file size.</span>
+        </span>
+      </div>
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>JPEG Quality</span>
+          <div class="slider-value-display" id="val-quality">85%</div>
+        </div>
+        <div class="slider-track-wrap"
+             data-slider="quality" data-min="10" data-max="100" data-value="85" data-step="1" data-suffix="%">
+          <div class="slider-track">
+            <div class="slider-fill"></div>
+            <div class="slider-thumb"></div>
+            <div class="slider-tooltip">85%</div>
+          </div>
+        </div>
+        <div class="slider-minmax"><span>10%</span><span>100%</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ─── SLIDER ENGINE ───
+(function initSliders() {
+  const wraps = document.querySelectorAll('.slider-track-wrap');
+  wraps.forEach(wrap => {
+    const track = wrap.querySelector('.slider-track');
+    const fill = wrap.querySelector('.slider-fill');
+    const thumb = wrap.querySelector('.slider-thumb');
+    const tooltip = wrap.querySelector('.slider-tooltip');
+
+    const min = parseFloat(wrap.dataset.min);
+    const max = parseFloat(wrap.dataset.max);
+    const step = parseFloat(wrap.dataset.step);
+    let value = parseFloat(wrap.dataset.value);
+    const suffix = wrap.dataset.suffix || '';
+    const linked = wrap.dataset.linked;
+    const id = wrap.dataset.slider;
+
+    function clamp(v) { return Math.max(min, Math.min(max, v)); }
+    function roundToStep(v) { return Math.round((v - min) / step) * step + min; }
+    function pct() { return (value - min) / (max - min); }
+    function fmt(v) {
+      if (step >= 1) return Math.round(v) + suffix;
+      return v.toFixed(2) + suffix;
+    }
+
+    function render() {
+      const p = pct();
+      fill.style.width = (p * 100) + '%';
+      thumb.style.left = (p * 100) + '%';
+      tooltip.textContent = fmt(value);
+      const display = document.getElementById('val-' + id);
+      if (display) display.textContent = fmt(value);
+      wrap.dataset.value = value;
+    }
+
+    render();
+
+    function pointerToValue(clientX) {
+      const rect = track.getBoundingClientRect();
+      const p = clamp((clientX - rect.left) / rect.width);
+      return roundToStep(clamp(min + p * (max - min)));
+    }
+
+    let dragging = false;
+
+    function startDrag(e) {
+      e.preventDefault();
+      dragging = true;
+      thumb.classList.add('active');
+      document.body.style.userSelect = 'none';
+      onMove(e);
+    }
+
+    function onMove(e) {
+      if (!dragging) return;
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      value = pointerToValue(cx);
+      render();
+      if (linked) {
+        const linkedWrap = document.querySelector('[data-slider="' + linked + '"]');
+        if (linkedWrap) {
+          linkedWrap.dataset.value = value;
+          const lFill = linkedWrap.querySelector('.slider-fill');
+          const lThumb = linkedWrap.querySelector('.slider-thumb');
+          const lTip = linkedWrap.querySelector('.slider-tooltip');
+          const lDisplay = document.getElementById('val-' + linked);
+          const p = pct();
+          lFill.style.width = (p * 100) + '%';
+          lThumb.style.left = (p * 100) + '%';
+          lTip.textContent = fmt(value);
+          if (lDisplay) lDisplay.textContent = fmt(value);
+        }
+      }
+      updatePreviews();
+    }
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      thumb.classList.remove('active');
+      document.body.style.userSelect = '';
+    }
+
+    thumb.addEventListener('mousedown', startDrag);
+    thumb.addEventListener('touchstart', startDrag, { passive: false });
+    track.addEventListener('mousedown', (e) => { value = pointerToValue(e.clientX); render(); startDrag(e); });
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('mouseup', endDrag);
+    document.addEventListener('touchend', endDrag);
+  });
+})();
+
+function selectFormat(el) {
+  el.closest('.preset-grid').querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── PREVIEW RENDERERS ───
+function updatePreviews() {
+  renderDensityPreview();
+  renderThicknessPreview();
+}
+
+function renderDensityPreview() {
+  const c = document.getElementById('density-preview');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.offsetWidth * 2; c.height = c.offsetHeight * 2;
+  ctx.scale(2, 2);
+  const w = c.offsetWidth, h = c.offsetHeight;
+  ctx.fillStyle = '#0a0e1a';
+  ctx.fillRect(0, 0, w, h);
+
+  const dx = parseFloat(document.querySelector('[data-slider="densityX"]').dataset.value);
+  const dy = parseFloat(document.querySelector('[data-slider="densityY"]').dataset.value);
+  const cols = Math.max(2, Math.round(4 + dx * 20));
+  const rows = Math.max(2, Math.round(4 + dy * 12));
+
+  ctx.strokeStyle = '#4f7cff';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i <= cols; i++) {
+    const x = (i / cols) * w;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.globalAlpha = 0.4; ctx.stroke();
+  }
+  for (let j = 0; j <= rows; j++) {
+    const y = (j / rows) * h;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.globalAlpha = 0.4; ctx.stroke();
+  }
+  // highlight intersections
+  ctx.globalAlpha = 1;
+  for (let i = 0; i <= cols; i++) {
+    for (let j = 0; j <= rows; j++) {
+      ctx.fillStyle = '#7c5cff';
+      ctx.beginPath();
+      ctx.arc((i / cols) * w, (j / rows) * h, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function renderThicknessPreview() {
+  const c = document.getElementById('thickness-preview');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  c.width = c.offsetWidth * 2; c.height = c.offsetHeight * 2;
+  ctx.scale(2, 2);
+  const w = c.offsetWidth, h = c.offsetHeight;
+  ctx.fillStyle = '#0a0e1a';
+  ctx.fillRect(0, 0, w, h);
+
+  const t = parseFloat(document.querySelector('[data-slider="thickness"]').dataset.value);
+  ctx.lineWidth = t;
+  ctx.lineCap = 'round';
+
+  const colors = ['#4f7cff', '#7c5cff', '#4f7cff', '#7c5cff'];
+  const gap = h / 5;
+  for (let i = 0; i < 4; i++) {
+    const y = gap * (i + 1);
+    ctx.strokeStyle = colors[i];
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(w - 10, y); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ─── WEAVE PRESET CARDS ───
+const presets = [
+  { name: 'Plain Weave', cn: '平纹交错', desc: '1x1 plain', draw: drawPlain },
+  { name: 'Twill 2x2', cn: '2x2 斜纹', desc: '2x2 twill', draw: drawTwill22 },
+  { name: 'Twill 3x3', cn: '3x3 斜纹', desc: '3x3 twill', draw: drawTwill33 },
+  { name: 'Diagonal', cn: '对角线式', desc: 'Diagonal line', draw: drawDiagonal },
+];
+
+function drawPlain(ctx, s) {
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const over = (x + y) % 2 === 0;
+      ctx.fillStyle = over ? '#4f7cff' : '#7c5cff';
+      ctx.globalAlpha = over ? 0.7 : 0.4;
+      ctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawTwill22(ctx, s) {
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const over = ((x + y) % 4 < 2);
+      ctx.fillStyle = over ? '#4f7cff' : '#7c5cff';
+      ctx.globalAlpha = over ? 0.7 : 0.4;
+      ctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawTwill33(ctx, s) {
+  for (let y = 0; y < 9; y++) {
+    for (let x = 0; x < 9; x++) {
+      const over = ((x + y) % 6 < 3);
+      ctx.fillStyle = over ? '#4f7cff' : '#7c5cff';
+      ctx.globalAlpha = over ? 0.7 : 0.4;
+      ctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawDiagonal(ctx, s) {
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const over = (x === y) || (x === y + 1);
+      ctx.fillStyle = over ? '#4f7cff' : '#7c5cff';
+      ctx.globalAlpha = over ? 0.8 : 0.25;
+      ctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+(function initPresets() {
+  const grid = document.getElementById('preset-grid');
+  presets.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'preset-card' + (i === 0 ? ' active' : '');
+    card.innerHTML = '<canvas width="160" height="160"></canvas><div class="preset-name">' + p.cn + '</div><div class="preset-desc">' + p.desc + '</div>';
+    card.addEventListener('click', () => {
+      grid.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+    });
+    grid.appendChild(card);
+    const ctx = card.querySelector('canvas').getContext('2d');
+    const s = 20;
+    p.draw(ctx, s);
+  });
+})();
+
+// ─── COLOR PICKER ───
+(function initColorPicker() {
+  const wheelCanvas = document.getElementById('color-wheel');
+  const wCtx = wheelCanvas.getContext('2d');
+  const wSize = 400;
+  const cx = wSize / 2, cy = wSize / 2, radius = wSize / 2 - 4;
+
+  // Draw HSL wheel
+  for (let angle = 0; angle < 360; angle += 1) {
+    const startAngle = (angle - 1) * Math.PI / 180;
+    const endAngle = (angle + 1) * Math.PI / 180;
+    for (let r = 0; r < radius; r += 1) {
+      const sat = r / radius * 100;
+      wCtx.beginPath();
+      wCtx.moveTo(cx, cy);
+      wCtx.arc(cx, cy, r + 1, startAngle, endAngle);
+      wCtx.closePath();
+      wCtx.fillStyle = 'hsl(' + angle + ',' + sat + '%,50%)';
+      wCtx.fill();
+    }
+  }
+  // Soft center
+  const grd = wCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+  grd.addColorStop(0, 'rgba(10,14,26,0.9)');
+  grd.addColorStop(0.15, 'rgba(10,14,26,0.4)');
+  grd.addColorStop(1, 'rgba(10,14,26,0)');
+  wCtx.fillStyle = grd;
+  wCtx.fillRect(0, 0, wSize, wSize);
+
+  // Brightness strip
+  const brCanvas = document.getElementById('brightness-canvas');
+  const brCtx = brCanvas.getContext('2d');
+  for (let x = 0; x < 400; x++) {
+    const light = 10 + (x / 400) * 80;
+    brCtx.fillStyle = 'hsl(225,80%,' + light + '%)';
+    brCtx.fillRect(x, 0, 1, 32);
+  }
+
+  let currentHue = 225, currentSat = 70, currentLight = 55;
+
+  function hslToHex(h, s, l) {
+    s /= 100; l /= 100;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => {
+      const k = (n + h / 30) % 12;
+      const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * color).toString(16).padStart(2, '0');
+    };
+    return '#' + f(0) + f(8) + f(4);
+  }
+
+  function updateColor() {
+    const hex = hslToHex(currentHue, currentSat, currentLight);
+    document.getElementById('color-swatch').style.background = hex;
+    document.getElementById('color-hex').value = hex;
+    // Update wheel cursor
+    const angle = currentHue * Math.PI / 180;
+    const dist = (currentSat / 100) * radius;
+    const wc = document.getElementById('wheel-cursor');
+    wc.style.left = (cx + Math.cos(angle) * dist) / 2 + '%';
+    wc.style.top = (cy + Math.sin(angle) * dist) / 2 + '%';
+    // Update brightness cursor
+    const bc = document.getElementById('brightness-cursor');
+    const bp = ((currentLight - 10) / 80) * 100;
+    bc.style.left = Math.max(0, Math.min(100, bp)) + '%';
+    updateHarmony();
+  }
+
+  // Wheel interaction
+  const wheelWrap = document.querySelector('.color-wheel-wrap');
+  function wheelMove(e) {
+    const rect = wheelCanvas.getBoundingClientRect();
+    const cxr = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const cyr = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+    const sx = (cxr / rect.width) * wSize - cx;
+    const sy = (cyr / rect.height) * wSize - cy;
+    const dist = Math.sqrt(sx * sx + sy * sy);
+    if (dist > radius) return;
+    currentHue = ((Math.atan2(sy, sx) * 180 / Math.PI) + 360) % 360;
+    currentSat = Math.min(100, (dist / radius) * 100);
+    updateColor();
+  }
+  let wDrag = false;
+  wheelCanvas.addEventListener('mousedown', (e) => { wDrag = true; wheelMove(e); });
+  wheelCanvas.addEventListener('touchstart', (e) => { wDrag = true; wheelMove(e); }, { passive: false });
+  document.addEventListener('mousemove', (e) => { if (wDrag) wheelMove(e); });
+  document.addEventListener('touchmove', (e) => { if (wDrag) wheelMove(e); }, { passive: false });
+  document.addEventListener('mouseup', () => { wDrag = false; });
+  document.addEventListener('touchend', () => { wDrag = false; });
+
+  // Brightness interaction
+  const brStrip = document.querySelector('.brightness-strip');
+  function brMove(e) {
+    const rect = brStrip.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    currentLight = 10 + Math.max(0, Math.min(1, x / rect.width)) * 80;
+    updateColor();
+  }
+  let bDrag = false;
+  brStrip.addEventListener('mousedown', (e) => { bDrag = true; brMove(e); });
+  brStrip.addEventListener('touchstart', (e) => { bDrag = true; brMove(e); }, { passive: false });
+  document.addEventListener('mousemove', (e) => { if (bDrag) brMove(e); });
+  document.addEventListener('touchmove', (e) => { if (bDrag) brMove(e); }, { passive: false });
+  document.addEventListener('mouseup', () => { bDrag = false; });
+  document.addEventListener('touchend', () => { bDrag = false; });
+
+  // Hex input
+  document.getElementById('color-hex').addEventListener('change', (e) => {
+    const hex = e.target.value;
+    if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+      document.getElementById('color-swatch').style.background = hex;
+      addRecent(hex);
+    }
+  });
+
+  // Eyedropper
+  document.getElementById('eyedropper-btn').addEventListener('click', () => {
+    if (window.EyeDropper) {
+      new EyeDropper().open().then(r => {
+        document.getElementById('color-hex').value = r.sRGBHex;
+        document.getElementById('color-swatch').style.background = r.sRGBHex;
+        addRecent(r.sRGBHex);
+      }).catch(() => {});
+    } else {
+      alert('Eyedropper API not supported in this browser.');
+    }
+  });
+
+  // Recent colors
+  let recent = ['#4f7cff', '#7c5cff', '#34d399', '#fbbf24', '#f472b6', '#60a5fa'];
+  function addRecent(hex) {
+    recent = [hex, ...recent.filter(c => c !== hex)].slice(0, 8);
+    renderRecent();
+  }
+  function renderRecent() {
+    const el = document.getElementById('recent-colors');
+    el.innerHTML = '';
+    recent.forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'recent-swatch';
+      d.style.background = c;
+      d.addEventListener('click', () => {
+        document.getElementById('color-hex').value = c;
+        document.getElementById('color-swatch').style.background = c;
+      });
+      el.appendChild(d);
+    });
+  }
+  renderRecent();
+
+  // Harmony
+  function updateHarmony() {
+    const row = document.getElementById('harmony-row');
+    row.innerHTML = '';
+    const base = currentHue;
+    const schemes = [
+      { name: 'Complementary', angles: [0, 180] },
+      { name: 'Analogous', angles: [-30, 0, 30] },
+      { name: 'Triadic', angles: [0, 120, 240] },
+    ];
+    schemes.forEach(scheme => {
+      const chip = document.createElement('div');
+      chip.className = 'harmony-chip';
+      scheme.angles.forEach(a => {
+        const h = ((base + a) % 360 + 360) % 360;
+        const dot = document.createElement('div');
+        dot.className = 'harmony-dot';
+        dot.style.background = 'hsl(' + h + ',' + currentSat + '%,' + currentLight + '%)';
+        chip.appendChild(dot);
+      });
+      const label = document.createElement('span');
+      label.textContent = scheme.name;
+      chip.appendChild(label);
+      row.appendChild(chip);
+    });
+  }
+
+  updateColor();
+})();
+
+// ─── TEXTURE CARDS ───
+(function initTextures() {
+  const textures = [
+    { name: 'Smooth', cn: '光滑', desc: 'Flat', draw: texSmooth },
+    { name: 'Matte', cn: '哑光纸', desc: 'Noise', draw: texMatte },
+    { name: 'Canvas', cn: '画布', desc: 'Crosshatch', draw: texCanvas },
+    { name: 'Linen', cn: '亚麻', desc: 'Fine weave', draw: texLinen },
+  ];
+  const grid = document.getElementById('texture-grid');
+  textures.forEach((t, i) => {
+    const card = document.createElement('div');
+    card.className = 'texture-card' + (i === 0 ? ' active' : '');
+    card.innerHTML = '<canvas width="280" height="200"></canvas><div class="tex-name">' + t.cn + '</div><div class="tex-desc">' + t.desc + '</div>';
+    card.addEventListener('click', () => {
+      grid.querySelectorAll('.texture-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+    });
+    grid.appendChild(card);
+    t.draw(card.querySelector('canvas'));
+  });
+})();
+
+function texSmooth(c) {
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e2a4a';
+  ctx.fillRect(0, 0, 280, 200);
+  const grd = ctx.createLinearGradient(0, 0, 280, 200);
+  grd.addColorStop(0, 'rgba(79,124,255,0.08)');
+  grd.addColorStop(1, 'rgba(124,92,255,0.08)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, 280, 200);
+}
+
+function texMatte(c) {
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e2a4a';
+  ctx.fillRect(0, 0, 280, 200);
+  for (let i = 0; i < 3000; i++) {
+    const x = Math.random() * 280;
+    const y = Math.random() * 200;
+    const a = Math.random() * 0.15;
+    ctx.fillStyle = 'rgba(255,255,255,' + a + ')';
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
+
+function texCanvas(c) {
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e2a4a';
+  ctx.fillRect(0, 0, 280, 200);
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < 280; x += 4) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 200); ctx.stroke();
+  }
+  for (let y = 0; y < 200; y += 4) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(280, y); ctx.stroke();
+  }
+}
+
+function texLinen(c) {
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1e2a4a';
+  ctx.fillRect(0, 0, 280, 200);
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < 280; x += 3) {
+    if (x % 6 < 3) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 200); ctx.stroke();
+    }
+  }
+  for (let y = 0; y < 200; y += 3) {
+    if (y % 6 < 3) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(280, y); ctx.stroke();
+    }
+  }
+  for (let i = 0; i < 800; i++) {
+    const x = Math.random() * 280;
+    const y = Math.random() * 200;
+    ctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.06) + ')';
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
+
+// Initial previews
+updatePreviews();
+</script>
+</body>
+</html>

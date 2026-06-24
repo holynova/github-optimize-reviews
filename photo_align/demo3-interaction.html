@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Demo 3 - Interaction: Portrait Timeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#121218;--surface:#1a1b23;--surface2:#22232e;--surface3:#2a2b38;
+    --text:#e8eaed;--text2:#9aa0a8;--text3:#5f6368;
+    --accent:#e8a87c;--accent2:#d4a574;
+    --success:#6bcb77;--warn:#f0c929;--danger:#ef5350;
+    --radius:12px;--radius-sm:8px;
+    --shadow:0 2px 12px rgba(0,0,0,0.3);
+    --transition:0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  html{font-size:14px;-webkit-font-smoothing:antialiased}
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+  .app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+  /* ── Topbar ── */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;height:48px;flex-shrink:0;
+    background:var(--surface);border-bottom:1px solid rgba(255,255,255,0.06);z-index:10;
+  }
+  .topbar-left{display:flex;align-items:center;gap:12px}
+  .topbar-logo{font-size:15px;font-weight:700;color:var(--accent);letter-spacing:-0.3px}
+  .topbar-right{display:flex;align-items:center;gap:8px}
+  .topbar-badge{
+    font-size:10px;padding:3px 8px;border-radius:12px;
+    background:rgba(107,203,119,0.1);color:var(--success);
+    border:1px solid rgba(107,203,119,0.15);
+  }
+
+  /* ── Mode Tabs ── */
+  .mode-tabs{
+    display:flex;align-items:center;gap:4px;padding:0 20px;
+    height:40px;flex-shrink:0;
+    background:var(--surface);border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .mode-tab{
+    padding:6px 16px;border:none;border-radius:6px;
+    background:transparent;color:var(--text2);
+    font-family:inherit;font-size:12px;font-weight:500;
+    cursor:pointer;transition:var(--transition);
+    display:flex;align-items:center;gap:6px;
+  }
+  .mode-tab:hover{color:var(--text);background:var(--surface2)}
+  .mode-tab.active{color:var(--accent);background:rgba(232,168,124,0.1)}
+  .mode-tab svg{width:14px;height:14px}
+
+  /* ── Main Content ── */
+  .content{flex:1;display:flex;overflow:hidden;position:relative}
+
+  /* ── Panels ── */
+  .panel{
+    position:absolute;inset:0;
+    display:none;flex-direction:column;
+    padding:16px;
+  }
+  .panel.active{display:flex}
+  .panel-header{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:12px;flex-shrink:0;
+  }
+  .panel-title{font-size:13px;font-weight:600;color:var(--text)}
+  .panel-hint{font-size:11px;color:var(--text3)}
+
+  /* ── Drag Align Panel ── */
+  .align-workspace{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    position:relative;overflow:hidden;border-radius:var(--radius);
+    background:var(--surface);
+  }
+  .align-canvas-wrap{position:relative;cursor:grab}
+  .align-canvas-wrap.dragging{cursor:grabbing}
+  .align-canvas-wrap canvas{display:block;border-radius:var(--radius-sm)}
+  .align-grid{
+    position:absolute;inset:0;pointer-events:none;
+    border:1px solid rgba(232,168,124,0.15);border-radius:var(--radius-sm);
+  }
+  .align-grid::before,.align-grid::after{content:'';position:absolute;background:rgba(232,168,124,0.1)}
+  .align-grid::before{left:33.33%;top:0;width:1px;height:100%;box-shadow:calc(33.33vw * 0) 0 0 rgba(232,168,124,0.1)}
+  .align-grid::after{top:33.33%;left:0;height:1px;width:100%}
+  .align-crosshair{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:24px;height:24px;pointer-events:none;z-index:2;
+  }
+  .align-crosshair::before,.align-crosshair::after{
+    content:'';position:absolute;background:var(--accent);
+  }
+  .align-crosshair::before{top:50%;left:0;width:100%;height:1px;transform:translateY(-50%)}
+  .align-crosshair::after{left:50%;top:0;height:100%;width:1px;transform:translateX(-50%)}
+  .align-info{
+    position:absolute;bottom:12px;left:12px;
+    padding:6px 12px;border-radius:8px;
+    background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    font-size:11px;color:var(--text2);font-family:'Inter',monospace;
+    pointer-events:none;z-index:3;
+  }
+  .align-info span{color:var(--accent);font-weight:600}
+  .align-snap-toast{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.8);
+    padding:8px 18px;border-radius:20px;
+    background:rgba(107,203,119,0.2);border:1px solid rgba(107,203,119,0.3);
+    color:var(--success);font-size:12px;font-weight:600;
+    opacity:0;transition:all 0.3s ease;pointer-events:none;z-index:4;
+  }
+  .align-snap-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  /* ── Compare Panel ── */
+  .compare-workspace{
+    flex:1;position:relative;overflow:hidden;border-radius:var(--radius);
+    background:var(--surface);display:flex;align-items:center;justify-content:center;
+  }
+  .compare-container{position:relative;max-width:100%;max-height:100%}
+  .compare-container canvas{display:block;max-width:100%;max-height:calc(100vh - 200px);border-radius:var(--radius-sm)}
+  .compare-clip{
+    position:absolute;top:0;left:0;height:100%;overflow:hidden;
+    border-right:2px solid var(--accent);pointer-events:none;
+  }
+  .compare-clip canvas{
+    display:block;height:100%;width:auto;max-width:none;min-width:100%;object-fit:cover;
+    border-radius:var(--radius-sm) 0 0 var(--radius-sm);
+  }
+  .compare-divider{
+    position:absolute;top:0;height:100%;width:28px;
+    transform:translateX(-50%);cursor:ew-resize;z-index:5;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .compare-divider-line{
+    width:3px;height:100%;background:var(--accent);border-radius:2px;
+    box-shadow:0 0 12px rgba(232,168,124,0.3);
+  }
+  .compare-handle{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:36px;height:36px;border-radius:50%;
+    background:var(--accent);box-shadow:0 2px 12px rgba(0,0,0,0.4);
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:10px;font-weight:700;letter-spacing:1px;
+    user-select:none;
+  }
+  .compare-label{
+    position:absolute;top:12px;padding:4px 10px;border-radius:6px;
+    background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    color:#fff;font-size:11px;font-weight:600;pointer-events:none;z-index:3;
+  }
+  .compare-label.before{left:12px}
+  .compare-label.after{right:12px}
+
+  /* ── Zoom Panel ── */
+  .zoom-workspace{
+    flex:1;position:relative;overflow:hidden;border-radius:var(--radius);
+    background:var(--surface);cursor:grab;
+  }
+  .zoom-workspace.panning{cursor:grabbing}
+  .zoom-canvas-outer{
+    position:absolute;top:50%;left:50%;
+    transform-origin:0 0;
+    transition:transform 0.15s ease-out;
+  }
+  .zoom-canvas-outer canvas{display:block;border-radius:var(--radius-sm)}
+  .zoom-controls{
+    position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:4px;z-index:5;
+  }
+  .zoom-btn{
+    width:32px;height:32px;border-radius:6px;border:none;
+    background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    color:var(--text);font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background 0.2s;
+  }
+  .zoom-btn:hover{background:rgba(232,168,124,0.3)}
+  .zoom-level{
+    position:absolute;bottom:12px;right:12px;
+    padding:5px 12px;border-radius:8px;
+    background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    font-size:12px;font-weight:600;color:var(--accent);
+    font-variant-numeric:tabular-nums;z-index:5;
+  }
+  .zoom-minimap{
+    position:absolute;bottom:12px;left:12px;
+    width:120px;height:90px;border-radius:6px;
+    border:1px solid rgba(255,255,255,0.1);
+    background:rgba(0,0,0,0.4);overflow:hidden;z-index:5;
+  }
+  .zoom-minimap canvas{width:100%;height:100%}
+  .zoom-minimap-viewport{
+    position:absolute;border:1.5px solid var(--accent);
+    border-radius:2px;pointer-events:none;
+  }
+
+  /* ── Timeline Panel ── */
+  .timeline-workspace{
+    flex:1;display:flex;flex-direction:column;gap:12px;
+  }
+  .timeline-preview{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    border-radius:var(--radius);background:var(--surface);
+    overflow:hidden;position:relative;
+  }
+  .timeline-preview canvas{display:block;max-width:100%;max-height:100%;border-radius:var(--radius-sm)}
+  .timeline-photo-label{
+    position:absolute;top:12px;left:12px;
+    padding:5px 12px;border-radius:8px;
+    background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    font-size:12px;color:var(--text);font-weight:500;
+  }
+  .timeline-photo-label span{color:var(--accent);font-weight:600;margin-left:4px}
+  .timeline-date-overlay{
+    position:absolute;bottom:0;left:0;right:0;
+    padding:24px 16px 12px;
+    background:linear-gradient(to top,rgba(0,0,0,0.5),transparent);
+    font-family:'Playfair Display',Georgia,serif;font-size:1.1rem;
+    color:rgba(255,255,255,0.85);text-shadow:0 1px 8px rgba(0,0,0,0.5);
+    pointer-events:none;text-align:center;
+  }
+
+  .timeline-track-wrap{
+    flex-shrink:0;padding:0 4px;
+  }
+  .timeline-track{
+    position:relative;height:56px;
+    background:var(--surface);border-radius:var(--radius);
+    display:flex;align-items:center;padding:0 12px;gap:6px;
+    overflow-x:auto;overflow-y:hidden;
+    border:1px solid rgba(255,255,255,0.04);
+  }
+  .timeline-track::-webkit-scrollbar{height:4px}
+  .timeline-track::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:4px}
+  .timeline-thumb{
+    flex-shrink:0;width:40px;height:44px;border-radius:6px;
+    overflow:hidden;cursor:pointer;position:relative;
+    border:2px solid transparent;transition:var(--transition);
+    opacity:0.6;
+  }
+  .timeline-thumb canvas{width:100%;height:100%;display:block}
+  .timeline-thumb:hover{opacity:1;border-color:rgba(255,255,255,0.15)}
+  .timeline-thumb.active{opacity:1;border-color:var(--accent);box-shadow:0 0 8px rgba(232,168,124,0.3)}
+  .timeline-scrubber{
+    position:absolute;bottom:0;left:0;height:3px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    border-radius:2px;transition:left 0.15s ease-out;
+    pointer-events:none;
+  }
+
+  /* Keyboard hint */
+  .keyboard-hint{
+    position:absolute;bottom:8px;right:12px;
+    font-size:10px;color:var(--text3);pointer-events:none;
+    display:flex;gap:6px;
+  }
+  .kbd{
+    padding:2px 6px;border-radius:3px;background:var(--surface3);
+    font-size:10px;color:var(--text2);border:1px solid rgba(255,255,255,0.08);
+  }
+
+  @media(max-width:768px){
+    .mode-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .mode-tab{white-space:nowrap;font-size:11px;padding:6px 12px}
+    .panel{padding:10px}
+    .zoom-minimap{display:none}
+    .keyboard-hint{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">Portrait Timeline</div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-badge">Interactive Demo</div>
+    </div>
+  </header>
+
+  <nav class="mode-tabs">
+    <button class="mode-tab active" data-panel="align">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/></svg>
+      Drag Align
+    </button>
+    <button class="mode-tab" data-panel="compare">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+      Before / After
+    </button>
+    <button class="mode-tab" data-panel="zoom">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      Zoom / Pan
+    </button>
+    <button class="mode-tab" data-panel="timeline">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Timeline
+    </button>
+  </nav>
+
+  <main class="content">
+
+    <!-- PANEL 1: Drag Align -->
+    <div class="panel active" id="panel-align">
+      <div class="panel-header">
+        <span class="panel-title">Drag to Adjust Alignment</span>
+        <span class="panel-hint">Click and drag the portrait to reposition. Release to snap.</span>
+      </div>
+      <div class="align-workspace" id="align-workspace">
+        <div class="align-canvas-wrap" id="align-wrap">
+          <canvas id="align-canvas" width="400" height="500"></canvas>
+          <div class="align-grid"></div>
+          <div class="align-crosshair"></div>
+        </div>
+        <div class="align-info" id="align-info">Offset: <span id="align-offset">0, 0</span> px</div>
+        <div class="align-snap-toast" id="align-snap">Snapped to center</div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: Before/After Compare -->
+    <div class="panel" id="panel-compare">
+      <div class="panel-header">
+        <span class="panel-title">Before / After Comparison</span>
+        <span class="panel-hint">Drag the divider or click anywhere on the image to compare.</span>
+      </div>
+      <div class="compare-workspace" id="compare-workspace">
+        <div class="compare-container" id="compare-container">
+          <canvas id="compare-after" width="500" height="625"></canvas>
+          <div class="compare-clip" id="compare-clip" style="width:50%">
+            <canvas id="compare-before" width="500" height="625"></canvas>
+          </div>
+          <div class="compare-divider" id="compare-divider" style="left:50%">
+            <div class="compare-divider-line"></div>
+            <div class="compare-handle">&lt; &gt;</div>
+          </div>
+          <div class="compare-label before">Before</div>
+          <div class="compare-label after">After</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: Zoom / Pan -->
+    <div class="panel" id="panel-zoom">
+      <div class="panel-header">
+        <span class="panel-title">Zoom & Pan</span>
+        <span class="panel-hint">Scroll to zoom, drag to pan. Use +/- buttons or pinch on mobile.</span>
+      </div>
+      <div class="zoom-workspace" id="zoom-workspace">
+        <div class="zoom-canvas-outer" id="zoom-outer">
+          <canvas id="zoom-canvas" width="500" height="625"></canvas>
+        </div>
+        <div class="zoom-controls">
+          <button class="zoom-btn" id="zoom-in" title="Zoom in">+</button>
+          <button class="zoom-btn" id="zoom-out" title="Zoom out">-</button>
+          <button class="zoom-btn" id="zoom-fit" title="Fit to view" style="font-size:12px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          </button>
+        </div>
+        <div class="zoom-level" id="zoom-level">100%</div>
+        <div class="zoom-minimap" id="zoom-minimap">
+          <canvas id="minimap-canvas" width="120" height="90"></canvas>
+          <div class="zoom-minimap-viewport" id="minimap-vp"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 4: Timeline -->
+    <div class="panel" id="panel-timeline">
+      <div class="panel-header">
+        <span class="panel-title">Timeline Scrubber</span>
+        <span class="panel-hint">Click thumbnails or drag the track to navigate photos. Arrow keys work too.</span>
+      </div>
+      <div class="timeline-workspace">
+        <div class="timeline-preview" id="timeline-preview">
+          <canvas id="timeline-canvas" width="500" height="625"></canvas>
+          <div class="timeline-photo-label">Photo <span id="tl-index">1</span> / <span id="tl-total">6</span></div>
+          <div class="timeline-date-overlay" id="tl-date">Jun 15, 2024</div>
+          <div class="keyboard-hint">
+            <span><span class="kbd">&larr;</span> <span class="kbd">&rarr;</span> to navigate</span>
+          </div>
+        </div>
+        <div class="timeline-track-wrap">
+          <div class="timeline-track" id="timeline-track"></div>
+          <div class="timeline-scrubber" id="timeline-scrubber"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   Shared data & drawing utilities
+   ═══════════════════════════════════════════════ */
+var photoData = [
+  {name:'summer_01.jpg',date:'Jun 15, 2024',hue:25},
+  {name:'summer_02.jpg',date:'Jul 3, 2024',hue:200},
+  {name:'summer_03.jpg',date:'Aug 22, 2024',hue:340},
+  {name:'winter_01.jpg',date:'Dec 25, 2023',hue:280},
+  {name:'beach_01.jpg',date:'Aug 12, 2022',hue:180},
+  {name:'family_01.jpg',date:'Nov 24, 2022',hue:45}
+];
+
+function drawPortrait(canvas, hue, opts) {
+  opts = opts || {};
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width, h = canvas.height;
+  var offX = opts.offX || 0, offY = opts.offY || 0;
+  var misalign = opts.misalign || false;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Background
+  var bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, 'hsl(' + hue + ', 25%, 22%)');
+  bg.addColorStop(0.5, 'hsl(' + (hue+20) + ', 20%, 18%)');
+  bg.addColorStop(1, 'hsl(' + (hue+40) + ', 18%, 14%)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft light
+  ctx.save();
+  ctx.globalAlpha = 0.1;
+  var lg = ctx.createRadialGradient(w*0.35, h*0.25, 0, w*0.35, h*0.25, w*0.6);
+  lg.addColorStop(0, 'hsl('+hue+', 40%, 55%)');
+  lg.addColorStop(1, 'transparent');
+  ctx.fillStyle = lg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(offX, offY);
+  if (misalign) { ctx.translate(w*0.06, h*0.04); ctx.rotate(-0.04); }
+
+  // Head
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = 'hsl(' + hue + ', 18%, 40%)';
+  ctx.beginPath();
+  ctx.ellipse(w*0.5, h*0.30, w*0.19, h*0.16, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Shoulders
+  ctx.beginPath();
+  ctx.ellipse(w*0.5, h*0.72, w*0.30, h*0.24, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+
+  // Eyes
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = 'hsl(' + hue + ', 50%, 60%)';
+  var eyeY = misalign ? h*0.26 : h*0.28;
+  var eyeOff = misalign ? w*0.06 : 0;
+  ctx.beginPath();
+  ctx.arc(w*0.43 + offX + eyeOff, eyeY + offY, 2.5, 0, Math.PI*2);
+  ctx.arc(w*0.57 + offX + eyeOff, eyeY + offY, 2.5, 0, Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function drawPortraitWithGuides(canvas, hue, offX, offY) {
+  drawPortrait(canvas, hue, {offX: offX, offY: offY});
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width, h = canvas.height;
+
+  // Alignment guides
+  ctx.save();
+  ctx.strokeStyle = 'rgba(232,168,124,0.2)';
+  ctx.lineWidth = 0.5;
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath();
+  ctx.moveTo(w*0.5, 0); ctx.lineTo(w*0.5, h);
+  ctx.moveTo(0, h*0.28 + offY); ctx.lineTo(w, h*0.28 + offY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+/* ═══════════════════════════════════════════════
+   Panel switching
+   ═══════════════════════════════════════════════ */
+document.querySelectorAll('.mode-tab').forEach(function(tab) {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.mode-tab').forEach(function(t){ t.classList.remove('active'); });
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+  });
+});
+
+/* ═══════════════════════════════════════════════
+   PANEL 1: Drag Align
+   ═══════════════════════════════════════════════ */
+(function() {
+  var canvas = document.getElementById('align-canvas');
+  var wrap = document.getElementById('align-wrap');
+  var infoEl = document.getElementById('align-offset');
+  var snapToast = document.getElementById('align-snap');
+  var offX = 0, offY = 0, dragging = false, startX, startY, startOffX, startOffY;
+  var HUE = 25;
+
+  function render() {
+    drawPortraitWithGuides(canvas, HUE, offX, offY);
+    infoEl.textContent = offX + ', ' + offY + ' px';
+  }
+  render();
+
+  function onDown(x, y) {
+    dragging = true;
+    startX = x; startY = y;
+    startOffX = offX; startOffY = offY;
+    wrap.classList.add('dragging');
+  }
+  function onMove(x, y) {
+    if (!dragging) return;
+    offX = Math.round(startOffX + (x - startX));
+    offY = Math.round(startOffY + (y - startY));
+    offX = Math.max(-100, Math.min(100, offX));
+    offY = Math.max(-100, Math.min(100, offY));
+    render();
+  }
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+    wrap.classList.remove('dragging');
+    // Snap to center if close
+    if (Math.abs(offX) < 8 && Math.abs(offY) < 8) {
+      offX = 0; offY = 0;
+      render();
+      snapToast.classList.add('show');
+      setTimeout(function(){ snapToast.classList.remove('show'); }, 1200);
+    }
+  }
+
+  // Mouse events
+  canvas.addEventListener('mousedown', function(e){ e.preventDefault(); onDown(e.clientX, e.clientY); });
+  document.addEventListener('mousemove', function(e){ onMove(e.clientX, e.clientY); });
+  document.addEventListener('mouseup', onUp);
+
+  // Touch events
+  canvas.addEventListener('touchstart', function(e){
+    e.preventDefault();
+    var t = e.touches[0]; onDown(t.clientX, t.clientY);
+  }, {passive:false});
+  document.addEventListener('touchmove', function(e){
+    if (!dragging) return;
+    var t = e.touches[0]; onMove(t.clientX, t.clientY);
+  }, {passive:true});
+  document.addEventListener('touchend', onUp);
+})();
+
+/* ═══════════════════════════════════════════════
+   PANEL 2: Before / After Slider
+   ═══════════════════════════════════════════════ */
+(function() {
+  var afterCanvas = document.getElementById('compare-after');
+  var beforeCanvas = document.getElementById('compare-before');
+  var container = document.getElementById('compare-container');
+  var clip = document.getElementById('compare-clip');
+  var divider = document.getElementById('compare-divider');
+  var sliderPct = 50;
+  var dragging = false;
+  var HUE = 200;
+
+  function drawAfter() {
+    drawPortrait(afterCanvas, HUE, {});
+    var ctx = afterCanvas.getContext('2d');
+    var w = afterCanvas.width, h = afterCanvas.height;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(232,168,124,0.15)';
+    ctx.lineWidth = 0.5;
+    ctx.setLineDash([4,6]);
+    ctx.beginPath();
+    ctx.moveTo(w*0.5,0); ctx.lineTo(w*0.5,h);
+    ctx.moveTo(0,h*0.28); ctx.lineTo(w,h*0.28);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  function drawBefore() {
+    drawPortrait(beforeCanvas, HUE, {misalign:true});
+  }
+  drawAfter();
+  drawBefore();
+
+  function setSlider(pct) {
+    pct = Math.max(3, Math.min(97, pct));
+    sliderPct = pct;
+    clip.style.width = pct + '%';
+    divider.style.left = pct + '%';
+  }
+
+  function clientXFromEvent(e) {
+    return e.touches ? e.touches[0].clientX : e.clientX;
+  }
+
+  function startDrag(e) {
+    e.preventDefault();
+    dragging = true;
+    setSlider(((clientXFromEvent(e) - container.getBoundingClientRect().left) / container.getBoundingClientRect().width) * 100);
+  }
+  function moveDrag(e) {
+    if (!dragging) return;
+    var rect = container.getBoundingClientRect();
+    var x = e.touches ? e.touches[0].clientX : e.clientX;
+    setSlider(((x - rect.left) / rect.width) * 100);
+  }
+  function endDrag() { dragging = false; }
+
+  divider.addEventListener('mousedown', startDrag);
+  container.addEventListener('mousedown', function(e) {
+    if (e.target.closest('.compare-divider')) return;
+    startDrag(e);
+  });
+  document.addEventListener('mousemove', moveDrag);
+  document.addEventListener('mouseup', endDrag);
+
+  divider.addEventListener('touchstart', startDrag, {passive:false});
+  container.addEventListener('touchstart', function(e) {
+    if (e.target.closest('.compare-divider')) return;
+    startDrag(e);
+  }, {passive:false});
+  document.addEventListener('touchmove', moveDrag, {passive:true});
+  document.addEventListener('touchend', endDrag);
+})();
+
+/* ═══════════════════════════════════════════════
+   PANEL 3: Zoom / Pan
+   ═══════════════════════════════════════════════ */
+(function() {
+  var workspace = document.getElementById('zoom-workspace');
+  var outer = document.getElementById('zoom-outer');
+  var canvas = document.getElementById('zoom-canvas');
+  var levelEl = document.getElementById('zoom-level');
+  var minimapCanvas = document.getElementById('minimap-canvas');
+  var minimapVp = document.getElementById('minimap-vp');
+  var HUE = 340;
+
+  var scale = 1, panX = 0, panY = 0;
+  var dragging = false, lastX, lastY;
+  var MIN_SCALE = 0.3, MAX_SCALE = 5;
+
+  function draw() {
+    drawPortrait(canvas, HUE, {});
+    // Minimap
+    var mctx = minimapCanvas.getContext('2d');
+    mctx.clearRect(0, 0, 120, 90);
+    mctx.drawImage(canvas, 0, 0, 120, 90);
+  }
+  draw();
+  updateTransform();
+  centerView();
+
+  function centerView() {
+    var rect = workspace.getBoundingClientRect();
+    panX = (rect.width - canvas.width) / 2;
+    panY = (rect.height - canvas.height) / 2;
+    updateTransform();
+  }
+
+  function updateTransform() {
+    outer.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')';
+    levelEl.textContent = Math.round(scale * 100) + '%';
+    updateMinimap();
+  }
+
+  function updateMinimap() {
+    var rect = workspace.getBoundingClientRect();
+    var cw = canvas.width * scale, ch = canvas.height * scale;
+    var mw = 120, mh = 90;
+    var sx = mw / (rect.width / (cw > rect.width ? cw : rect.width));
+    var sy = mh / (rect.height / (ch > rect.height ? ch : rect.height));
+    var vpW = Math.min(mw, (rect.width / cw) * mw);
+    var vpH = Math.min(mh, (rect.height / ch) * mh);
+    var vpX = (-panX / cw) * mw;
+    var vpY = (-panY / ch) * mh;
+    minimapVp.style.width = Math.max(10, vpW) + 'px';
+    minimapVp.style.height = Math.max(8, vpH) + 'px';
+    minimapVp.style.left = Math.max(0, vpX) + 'px';
+    minimapVp.style.top = Math.max(0, vpY) + 'px';
+  }
+
+  function zoomAt(factor, cx, cy) {
+    var newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale * factor));
+    var rect = workspace.getBoundingClientRect();
+    var wx = cx !== undefined ? cx : rect.width / 2;
+    var wy = cy !== undefined ? cy : rect.height / 2;
+    var dx = wx - panX, dy = wy - panY;
+    panX = wx - dx * (newScale / scale);
+    panY = wy - dy * (newScale / scale);
+    scale = newScale;
+    outer.style.transition = 'transform 0.15s ease-out';
+    updateTransform();
+    setTimeout(function(){ outer.style.transition = ''; }, 160);
+  }
+
+  // Mouse wheel zoom
+  workspace.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var rect = workspace.getBoundingClientRect();
+    var factor = e.deltaY < 0 ? 1.12 : 0.89;
+    zoomAt(factor, e.clientX - rect.left, e.clientY - rect.top);
+  }, {passive:false});
+
+  // Pan with mouse
+  workspace.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    workspace.classList.add('panning');
+  });
+  document.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+    panX += e.clientX - lastX;
+    panY += e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    updateTransform();
+  });
+  document.addEventListener('mouseup', function() {
+    dragging = false;
+    workspace.classList.remove('panning');
+  });
+
+  // Touch: pan + pinch zoom
+  var lastTouchDist = 0, lastTouchCX, lastTouchCY;
+  workspace.addEventListener('touchstart', function(e) {
+    if (e.touches.length === 1) {
+      dragging = true;
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    } else if (e.touches.length === 2) {
+      dragging = false;
+      var dx = e.touches[1].clientX - e.touches[0].clientX;
+      var dy = e.touches[1].clientY - e.touches[0].clientY;
+      lastTouchDist = Math.sqrt(dx*dx + dy*dy);
+      lastTouchCX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      lastTouchCY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    }
+  }, {passive:true});
+  workspace.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    if (e.touches.length === 1 && dragging) {
+      panX += e.touches[0].clientX - lastX;
+      panY += e.touches[0].clientY - lastY;
+      lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+      updateTransform();
+    } else if (e.touches.length === 2) {
+      var dx = e.touches[1].clientX - e.touches[0].clientX;
+      var dy = e.touches[1].clientY - e.touches[0].clientY;
+      var dist = Math.sqrt(dx*dx + dy*dy);
+      if (lastTouchDist > 0) {
+        var rect = workspace.getBoundingClientRect();
+        var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+        var cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+        zoomAt(dist / lastTouchDist, cx, cy);
+      }
+      lastTouchDist = dist;
+    }
+  }, {passive:false});
+  workspace.addEventListener('touchend', function() {
+    dragging = false; lastTouchDist = 0;
+  });
+
+  // Buttons
+  document.getElementById('zoom-in').addEventListener('click', function(){ zoomAt(1.3); });
+  document.getElementById('zoom-out').addEventListener('click', function(){ zoomAt(0.7); });
+  document.getElementById('zoom-fit').addEventListener('click', function(){
+    scale = 1; centerView();
+  });
+})();
+
+/* ═══════════════════════════════════════════════
+   PANEL 4: Timeline Scrubber
+   ═══════════════════════════════════════════════ */
+(function() {
+  var track = document.getElementById('timeline-track');
+  var scrubber = document.getElementById('timeline-scrubber');
+  var canvas = document.getElementById('timeline-canvas');
+  var indexEl = document.getElementById('tl-index');
+  var totalEl = document.getElementById('tl-total');
+  var dateEl = document.getElementById('tl-date');
+  var currentIndex = 0;
+
+  totalEl.textContent = photoData.length;
+
+  // Build thumbnails
+  photoData.forEach(function(photo, i) {
+    var thumb = document.createElement('div');
+    thumb.className = 'timeline-thumb' + (i === 0 ? ' active' : '');
+    var c = document.createElement('canvas');
+    c.width = 40; c.height = 44;
+    drawPortrait(c, photo.hue, {});
+    thumb.appendChild(c);
+    thumb.addEventListener('click', function(){ goTo(i); });
+    track.appendChild(thumb);
+  });
+
+  function goTo(idx) {
+    idx = Math.max(0, Math.min(photoData.length - 1, idx));
+    currentIndex = idx;
+    var photo = photoData[idx];
+
+    // Update preview
+    drawPortrait(canvas, photo.hue, {});
+    indexEl.textContent = idx + 1;
+    dateEl.textContent = photo.date;
+
+    // Update active thumb
+    track.querySelectorAll('.timeline-thumb').forEach(function(t, i) {
+      t.classList.toggle('active', i === idx);
+    });
+
+    // Scroll thumb into view
+    var activeTh = track.querySelectorAll('.timeline-thumb')[idx];
+    if (activeTh) {
+      activeTh.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+    }
+
+    // Update scrubber position
+    var pct = photoData.length > 1 ? (idx / (photoData.length - 1)) * 100 : 0;
+    scrubber.style.left = pct + '%';
+    scrubber.style.width = (100 / photoData.length) + '%';
+  }
+  goTo(0);
+
+  // Keyboard
+  document.addEventListener('keydown', function(e) {
+    // Only respond when timeline panel is visible
+    if (!document.getElementById('panel-timeline').classList.contains('active')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); goTo(currentIndex + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(currentIndex - 1); }
+  });
+
+  // Swipe on track for mobile
+  var touchStartX = 0, touchStartIdx = 0;
+  track.addEventListener('touchstart', function(e) {
+    touchStartX = e.touches[0].clientX;
+    touchStartIdx = currentIndex;
+  }, {passive:true});
+  track.addEventListener('touchmove', function(e) {
+    var dx = e.touches[0].clientX - touchStartX;
+    var step = Math.round(dx / 50);
+    var newIdx = touchStartIdx + step;
+    if (newIdx !== currentIndex && newIdx >= 0 && newIdx < photoData.length) {
+      goTo(newIdx);
+    }
+  }, {passive:true});
+
+  // Click on timeline preview area to advance
+  document.getElementById('timeline-preview').addEventListener('click', function(e) {
+    var rect = this.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    if (x < rect.width / 2) { goTo(currentIndex - 1); }
+    else { goTo(currentIndex + 1); }
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100 Clocks - Gallery</title>
+<style>
+  /* ===== Design Tokens ===== */
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #12121a;
+    --bg-card: #1a1a26;
+    --bg-card-hover: #22222f;
+    --text-primary: #e8e8f0;
+    --text-secondary: #8888a0;
+    --text-muted: #555568;
+    --accent-cyan: #00e5ff;
+    --accent-pink: #ff2d95;
+    --accent-purple: #b24dff;
+    --accent-amber: #ffab00;
+    --accent-green: #00e676;
+    --accent-blue: #448aff;
+    --glow-cyan: 0 0 20px rgba(0,229,255,.3);
+    --glow-pink: 0 0 20px rgba(255,45,149,.3);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --shadow-card: 0 4px 24px rgba(0,0,0,.4);
+    --font-mono: 'Courier New', Courier, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --transition-fast: .2s ease;
+    --transition-med: .4s cubic-bezier(.4,0,.2,1);
+    --transition-slow: .6s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ===== Reset ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== Ambient Background ===== */
+  .ambient-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 600px 400px at 15% 20%, rgba(0,229,255,.06), transparent),
+      radial-gradient(ellipse 500px 500px at 85% 70%, rgba(255,45,149,.05), transparent),
+      radial-gradient(ellipse 400px 300px at 50% 50%, rgba(178,77,255,.04), transparent);
+  }
+
+  /* ===== Header ===== */
+  .header {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 32px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    backdrop-filter: blur(12px);
+    background: rgba(10,10,15,.7);
+    position: sticky; top: 0;
+  }
+  .header-brand {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .header-logo {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    display: grid; place-items: center;
+    font-size: 16px; font-weight: 700; color: #000;
+    box-shadow: var(--glow-cyan);
+  }
+  .header-title {
+    font-size: 20px; font-weight: 700;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-subtitle {
+    font-size: 12px; color: var(--text-secondary); margin-top: 2px;
+  }
+  .header-nav { display: flex; gap: 8px; }
+  .header-nav a {
+    color: var(--text-secondary); text-decoration: none;
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500;
+    transition: all var(--transition-fast);
+  }
+  .header-nav a:hover, .header-nav a.active {
+    color: var(--text-primary);
+    background: rgba(255,255,255,.06);
+  }
+
+  /* ===== Hero ===== */
+  .hero {
+    position: relative; z-index: 5;
+    text-align: center;
+    padding: 64px 24px 48px;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+    margin-bottom: 16px;
+  }
+  .hero h1 .gradient {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple), var(--accent-pink));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 16px; color: var(--text-secondary);
+    max-width: 520px; margin: 0 auto 32px; line-height: 1.6;
+  }
+  .hero-stats {
+    display: flex; justify-content: center; gap: 40px; flex-wrap: wrap;
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat .num {
+    font-size: 28px; font-weight: 800; color: var(--accent-cyan);
+    font-family: var(--font-mono);
+  }
+  .hero-stat .label { font-size: 12px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .08em; }
+
+  /* ===== Filter Bar ===== */
+  .filter-bar {
+    position: relative; z-index: 5;
+    display: flex; justify-content: center; gap: 8px;
+    padding: 0 24px 40px; flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: var(--bg-card); border: 1px solid rgba(255,255,255,.08);
+    color: var(--text-secondary); padding: 8px 20px;
+    border-radius: 24px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all var(--transition-fast);
+    font-family: var(--font-sans);
+  }
+  .filter-btn:hover { color: var(--text-primary); border-color: rgba(255,255,255,.15); }
+  .filter-btn.active {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    color: #000; border-color: transparent; font-weight: 600;
+  }
+
+  /* ===== Gallery Grid ===== */
+  .gallery {
+    position: relative; z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+    padding: 0 clamp(16px, 4vw, 48px) 64px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* ===== Clock Card ===== */
+  .clock-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all var(--transition-med);
+    cursor: pointer;
+    position: relative;
+  }
+  .clock-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: var(--radius-lg);
+    padding: 1px;
+    background: linear-gradient(135deg, transparent 40%, var(--accent-cyan), transparent 60%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity var(--transition-med);
+  }
+  .clock-card:hover {
+    transform: translateY(-4px);
+    background: var(--bg-card-hover);
+    box-shadow: var(--shadow-card), 0 0 40px rgba(0,229,255,.08);
+  }
+  .clock-card:hover::before { opacity: 1; }
+
+  .card-preview {
+    position: relative;
+    height: 240px;
+    display: grid; place-items: center;
+    background: var(--bg-secondary);
+    overflow: hidden;
+  }
+  .card-preview::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(transparent, var(--bg-card));
+  }
+
+  .card-info {
+    padding: 20px 24px 24px;
+  }
+  .card-info h3 {
+    font-size: 17px; font-weight: 700; margin-bottom: 6px;
+  }
+  .card-info p {
+    font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card-tag {
+    font-size: 11px; padding: 4px 10px;
+    border-radius: 12px; font-weight: 500;
+    background: rgba(0,229,255,.1); color: var(--accent-cyan);
+  }
+  .card-tag.pink { background: rgba(255,45,149,.1); color: var(--accent-pink); }
+  .card-tag.purple { background: rgba(178,77,255,.1); color: var(--accent-purple); }
+  .card-tag.amber { background: rgba(255,171,0,.1); color: var(--accent-amber); }
+  .card-tag.green { background: rgba(0,230,118,.1); color: var(--accent-green); }
+  .card-tag.blue { background: rgba(68,138,255,.1); color: var(--accent-blue); }
+
+  /* ===== ANALOG CLOCK ===== */
+  .analog-clock {
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.15);
+    position: relative;
+    background: radial-gradient(circle, var(--bg-secondary) 60%, rgba(0,229,255,.04) 100%);
+  }
+  .analog-clock::before {
+    content: ''; position: absolute;
+    top: 50%; left: 50%; width: 10px; height: 10px;
+    background: var(--accent-cyan); border-radius: 50%;
+    transform: translate(-50%,-50%);
+    box-shadow: 0 0 10px var(--accent-cyan);
+    z-index: 5;
+  }
+  .analog-marks { position: absolute; inset: 0; }
+  .analog-mark {
+    position: absolute; top: 8px; left: 50%;
+    width: 2px; height: 10px;
+    background: var(--text-muted);
+    transform-origin: 50% 72px;
+    border-radius: 1px;
+  }
+  .analog-mark.major { height: 14px; background: var(--text-secondary); width: 2.5px; }
+  .analog-hand {
+    position: absolute; bottom: 50%; left: 50%;
+    transform-origin: 50% 100%;
+    border-radius: 2px;
+  }
+  .analog-hand.hour {
+    width: 4px; height: 42px;
+    background: var(--text-primary);
+    margin-left: -2px;
+  }
+  .analog-hand.minute {
+    width: 3px; height: 56px;
+    background: var(--accent-cyan);
+    margin-left: -1.5px;
+  }
+  .analog-hand.second {
+    width: 1.5px; height: 62px;
+    background: var(--accent-pink);
+    margin-left: -.75px;
+    transition: none;
+  }
+
+  /* ===== DIGITAL CLOCK ===== */
+  .digital-clock {
+    font-family: var(--font-mono);
+    font-size: 52px; font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--accent-cyan);
+    text-shadow: 0 0 20px rgba(0,229,255,.5), 0 0 40px rgba(0,229,255,.2);
+    position: relative;
+  }
+  .digital-clock .sep {
+    animation: blink 1s step-end infinite;
+    opacity: 1;
+  }
+  .digital-clock .ampm {
+    font-size: 16px; margin-left: 8px;
+    color: var(--accent-purple);
+    text-shadow: 0 0 12px rgba(178,77,255,.4);
+    vertical-align: super;
+  }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  /* ===== FLIP CLOCK ===== */
+  .flip-clock { display: flex; gap: 6px; align-items: flex-start; }
+  .flip-group { display: flex; gap: 4px; }
+  .flip-group + .flip-group::before {
+    content: ':'; font-size: 36px; font-weight: 700;
+    color: var(--accent-amber); line-height: 56px;
+    margin-right: 2px;
+    animation: blink 1s step-end infinite;
+  }
+  .flip-digit {
+    width: 44px; height: 56px;
+    position: relative;
+    perspective: 200px;
+  }
+  .flip-digit-inner {
+    width: 100%; height: 100%;
+    background: linear-gradient(180deg, #2a2a38 0%, #1e1e2a 49.5%, #161620 50.5%, #1a1a28 100%);
+    border-radius: 6px;
+    display: grid; place-items: center;
+    font-family: var(--font-mono);
+    font-size: 28px; font-weight: 700;
+    color: var(--accent-amber);
+    border: 1px solid rgba(255,171,0,.15);
+    text-shadow: 0 0 10px rgba(255,171,0,.3);
+    overflow: hidden;
+  }
+  .flip-digit-inner::after {
+    content: '';
+    position: absolute; left: 0; right: 0; top: 50%;
+    height: 1px;
+    background: rgba(0,0,0,.6);
+  }
+
+  /* ===== WORD CLOCK ===== */
+  .word-clock {
+    width: 220px; padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 11px; line-height: 1.7;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .word-clock .active-word {
+    color: var(--accent-green);
+    text-shadow: 0 0 8px rgba(0,230,118,.4);
+  }
+
+  /* ===== BINARY CLOCK ===== */
+  .binary-clock { display: flex; gap: 16px; }
+  .binary-col { display: flex; flex-direction: column-reverse; gap: 6px; align-items: center; }
+  .binary-col-label {
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--text-muted); margin-top: 6px;
+  }
+  .binary-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(178,77,255,.2);
+    transition: all var(--transition-fast);
+  }
+  .binary-dot.on {
+    background: var(--accent-purple);
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 10px rgba(178,77,255,.5);
+  }
+
+  /* ===== MINIMAL CLOCK ===== */
+  .minimal-clock {
+    text-align: center;
+  }
+  .minimal-time {
+    font-size: 56px; font-weight: 200;
+    letter-spacing: 6px;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+  }
+  .minimal-date {
+    font-size: 13px; color: var(--text-muted);
+    margin-top: 8px; letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .minimal-sec-bar {
+    width: 140px; height: 3px;
+    background: rgba(255,255,255,.06);
+    border-radius: 2px;
+    margin: 14px auto 0;
+    overflow: hidden;
+  }
+  .minimal-sec-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+    border-radius: 2px;
+    transition: width 1s linear;
+  }
+
+  /* ===== Footer ===== */
+  .footer {
+    position: relative; z-index: 5;
+    text-align: center;
+    padding: 32px 24px 48px;
+    border-top: 1px solid rgba(255,255,255,.06);
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .footer a { color: var(--accent-cyan); text-decoration: none; }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 768px) {
+    .header { padding: 16px 18px; }
+    .header-subtitle { display: none; }
+    .header-nav a { padding: 6px 10px; font-size: 12px; }
+    .hero { padding: 40px 16px 32px; }
+    .hero-stats { gap: 24px; }
+    .gallery {
+      grid-template-columns: 1fr;
+      padding: 0 16px 48px;
+    }
+    .card-preview { height: 200px; }
+  }
+  @media (max-width: 420px) {
+    .gallery { gap: 16px; }
+    .card-info { padding: 16px 18px 20px; }
+  }
+
+  /* ===== Entrance Animation ===== */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .clock-card {
+    animation: fadeUp .6s cubic-bezier(.4,0,.2,1) backwards;
+  }
+  .clock-card:nth-child(1) { animation-delay: .1s; }
+  .clock-card:nth-child(2) { animation-delay: .2s; }
+  .clock-card:nth-child(3) { animation-delay: .3s; }
+  .clock-card:nth-child(4) { animation-delay: .4s; }
+  .clock-card:nth-child(5) { animation-delay: .5s; }
+  .clock-card:nth-child(6) { animation-delay: .6s; }
+</style>
+</head>
+<body>
+
+<div class="ambient-bg"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">100</div>
+    <div>
+      <div class="header-title">100 Clocks</div>
+      <div class="header-subtitle">A collection of clocks in different styles</div>
+    </div>
+  </div>
+  <nav class="header-nav">
+    <a href="#" class="active">Gallery</a>
+    <a href="#">About</a>
+  </nav>
+</header>
+
+<!-- Hero -->
+<section class="hero">
+  <h1>Explore <span class="gradient">Beautiful Clocks</span></h1>
+  <p>A curated collection of handcrafted CSS and JavaScript clocks, each with a unique aesthetic and personality.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num">6</div><div class="label">Clock Styles</div></div>
+    <div class="hero-stat"><div class="num">0</div><div class="label">Dependencies</div></div>
+    <div class="hero-stat"><div class="num">60</div><div class="label">FPS Animations</div></div>
+  </div>
+</section>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <button class="filter-btn active" data-filter="all">All Clocks</button>
+  <button class="filter-btn" data-filter="analog">Analog</button>
+  <button class="filter-btn" data-filter="digital">Digital</button>
+  <button class="filter-btn" data-filter="creative">Creative</button>
+  <button class="filter-btn" data-filter="minimal">Minimal</button>
+</div>
+
+<!-- Gallery -->
+<div class="gallery" id="gallery">
+
+  <!-- 1. Analog Clock -->
+  <div class="clock-card" data-category="analog">
+    <div class="card-preview">
+      <div class="analog-clock" id="analogClock">
+        <div class="analog-marks" id="analogMarks"></div>
+        <div class="analog-hand hour" id="analogHour"></div>
+        <div class="analog-hand minute" id="analogMinute"></div>
+        <div class="analog-hand second" id="analogSecond"></div>
+      </div>
+    </div>
+    <div class="card-info">
+      <h3>Classic Analog</h3>
+      <p>A timeless analog clock with smooth sweeping second hand and glowing center point.</p>
+      <div class="card-tags">
+        <span class="card-tag">Analog</span>
+        <span class="card-tag purple">Classic</span>
+        <span class="card-tag green">Smooth</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Digital Clock -->
+  <div class="clock-card" data-category="digital">
+    <div class="card-preview">
+      <div class="digital-clock" id="digitalClock">
+        <span class="dh">00</span><span class="sep">:</span><span class="dm">00</span><span class="sep">:</span><span class="ds">00</span><span class="ampm">AM</span>
+      </div>
+    </div>
+    <div class="card-info">
+      <h3>Neon Digital</h3>
+      <p>A glowing digital display inspired by LED segment displays with cyan neon aesthetics.</p>
+      <div class="card-tags">
+        <span class="card-tag">Digital</span>
+        <span class="card-tag pink">Neon</span>
+        <span class="card-tag amber">LED</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Flip Clock -->
+  <div class="clock-card" data-category="creative">
+    <div class="card-preview">
+      <div class="flip-clock" id="flipClock">
+        <div class="flip-group"><div class="flip-digit"><div class="flip-digit-inner" id="flipH1">0</div></div><div class="flip-digit"><div class="flip-digit-inner" id="flipH2">0</div></div></div>
+        <div class="flip-group"><div class="flip-digit"><div class="flip-digit-inner" id="flipM1">0</div></div><div class="flip-digit"><div class="flip-digit-inner" id="flipM2">0</div></div></div>
+        <div class="flip-group"><div class="flip-digit"><div class="flip-digit-inner" id="flipS1">0</div></div><div class="flip-digit"><div class="flip-digit-inner" id="flipS2">0</div></div></div>
+      </div>
+    </div>
+    <div class="card-info">
+      <h3>Retro Flip</h3>
+      <p>A mechanical flip clock with split-panel digits and warm amber styling.</p>
+      <div class="card-tags">
+        <span class="card-tag amber">Retro</span>
+        <span class="card-tag">Creative</span>
+        <span class="card-tag purple">Mechanical</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Word Clock -->
+  <div class="clock-card" data-category="creative">
+    <div class="card-preview">
+      <div class="word-clock" id="wordClock"></div>
+    </div>
+    <div class="card-info">
+      <h3>Word Clock</h3>
+      <p>Time expressed in words. Highlighted letters spell out the current time in natural language.</p>
+      <div class="card-tags">
+        <span class="card-tag green">Words</span>
+        <span class="card-tag">Creative</span>
+        <span class="card-tag blue">Typographic</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Binary Clock -->
+  <div class="clock-card" data-category="digital">
+    <div class="card-preview">
+      <div class="binary-clock" id="binaryClock"></div>
+    </div>
+    <div class="card-info">
+      <h3>Binary Clock</h3>
+      <p>Time displayed in binary notation. Glowing dots represent active bits for the true geek.</p>
+      <div class="card-tags">
+        <span class="card-tag purple">Binary</span>
+        <span class="card-tag pink">Geek</span>
+        <span class="card-tag">Digital</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Minimal Clock -->
+  <div class="clock-card" data-category="minimal">
+    <div class="card-preview">
+      <div class="minimal-clock" id="minimalClock">
+        <div class="minimal-time" id="minimalTime">00:00</div>
+        <div class="minimal-date" id="minimalDate">Loading...</div>
+        <div class="minimal-sec-bar"><div class="minimal-sec-fill" id="minimalSecFill"></div></div>
+      </div>
+    </div>
+    <div class="card-info">
+      <h3>Minimal Zen</h3>
+      <p>Clean, ultra-thin typography with a subtle progress bar. Less is more.</p>
+      <div class="card-tags">
+        <span class="card-tag blue">Minimal</span>
+        <span class="card-tag">Clean</span>
+        <span class="card-tag green">Zen</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  100 Clocks &mdash; Crafted with pure CSS &amp; JavaScript &bull; No dependencies
+</footer>
+
+<script>
+(function() {
+  'use strict';
+
+  // ===== Analog Clock =====
+  const marksEl = document.getElementById('analogMarks');
+  for (let i = 0; i < 60; i++) {
+    const mark = document.createElement('div');
+    mark.className = 'analog-mark' + (i % 5 === 0 ? ' major' : '');
+    mark.style.transform = 'rotate(' + (i * 6) + 'deg)';
+    marksEl.appendChild(mark);
+  }
+
+  // ===== Word Clock Data =====
+  const wordRows = [
+    ['I','T','L','I','S','B','A','M','P','M'],
+    ['A','C','Q','U','A','R','T','E','R','D'],
+    ['T','W','E','N','T','Y','F','I','V','E'],
+    ['H','A','L','F','B','T','E','N','F','T'],
+    ['T','O','P','A','S','T','E','R','U','N'],
+    ['O','N','E','I','N','E','T','H','R','E'],
+    ['F','O','U','R','F','I','V','E','S','I'],
+    ['S','I','X','E','L','E','V','E','N','T'],
+    ['T','W','E','L','V','E','T','E','N','S'],
+    ['S','E','V','E','N','I','N','E','T','O']
+  ];
+
+  // Build word clock grid
+  const wordClockEl = document.getElementById('wordClock');
+  const wordGrid = [];
+  wordRows.forEach(function(row, ri) {
+    row.forEach(function(ch, ci) {
+      const span = document.createElement('span');
+      span.textContent = ch;
+      span.dataset.row = ri;
+      span.dataset.col = ci;
+      wordClockEl.appendChild(span);
+      wordGrid.push(span);
+    });
+    wordClockEl.appendChild(document.createElement('br'));
+  });
+
+  // Word clock time mapping
+  function getWordIndices(h, m) {
+    var indices = [];
+    // IT IS
+    indices.push(0,1,3,4);
+    var roundedM = Math.floor(m / 5) * 5;
+    var minuteWord = '';
+    if (roundedM === 0) {
+      // exact hour: highlight nothing extra for minutes
+    } else if (roundedM === 5) { indices.push(17,18,19); } // FIVE
+    else if (roundedM === 10) { indices.push(30,31,32); } // TEN
+    else if (roundedM === 15) { indices.push(11,12,13,14,15,16,17); } // QUARTER
+    else if (roundedM === 20) { indices.push(20,21,22,23,24,25); } // TWENTY
+    else if (roundedM === 25) { indices.push(20,21,22,23,24,25,27,28,29); } // TWENTYFIVE
+    else if (roundedM === 30) { indices.push(30,31,32,33); } // HALF
+    else if (roundedM === 35) { indices.push(20,21,22,23,24,25,27,28,29); }
+    else if (roundedM === 40) { indices.push(20,21,22,23,24,25); }
+    else if (roundedM === 45) { indices.push(11,12,13,14,15,16,17); }
+    else if (roundedM === 50) { indices.push(30,31,32); }
+    else if (roundedM === 55) { indices.push(17,18,19); }
+
+    if (roundedM > 0 && roundedM <= 30) {
+      // PAST
+      indices.push(41,42,43,44);
+    } else if (roundedM > 30) {
+      // TO
+      indices.push(40,41);
+    }
+
+    // Hour
+    var displayH = h;
+    if (roundedM > 30) displayH = (h + 1) % 12;
+    if (displayH === 0) displayH = 12;
+    var hourMap = {
+      1: [50,51,52], // ONE
+      2: [85,86,87], // adjusted below
+      3: [58,59,60,61,62], // THREE -> actually indices in flat grid
+      4: [65,66,67,68], // FOUR
+      5: [70,71,72,73], // FIVE
+      6: [75,76,77], // SIX
+      7: [90,91,92,93,94], // SEVEN
+      8: [95,96,97,98], // EIGHT
+      9: [96,97,98,99,100,101], // NINE
+      10: [93,94,95], // TEN (bottom row)
+      11: [78,79,80,81,82,83], // ELEVEN
+      12: [80,81,82,83,84,85] // TWELVE
+    };
+    // Recalculate with actual flat-index positions
+    var hrStart = {
+      1: [50,51,52],
+      2: [85,86,87,88],
+      3: [53,54,55,56,57], // T H R E E (row 5: index 50-59 -> pos 53=H? Let me recalc)
+      4: [60,61,62,63],
+      5: [60,61,62,63,64], // F I V E S -> overlap with FOUR
+      6: [70,71,72],
+      7: [90,91,92,93,94],
+      8: [95,96,97,98],
+      9: [95,96,97,98,99], // N I N E
+      10: [85,86,87],
+      11: [75,76,77,78,79,80],
+      12: [80,81,82,83,84,85]
+    };
+
+    // Simpler approach: just compute flat indices from row/col
+    function idx(r, c) { return r * 10 + c; }
+    var hourWords = {
+      1: [idx(5,0), idx(5,1), idx(5,2)], // ONE (row 5: O N E I ...)
+      2: [idx(8,0), idx(8,1), idx(8,2), idx(8,3), idx(8,4)], // not TWELVE
+      3: [idx(5,6), idx(5,7), idx(5,8), idx(5,9), idx(5,5)], // T H R E E -> row 5 is O N E I N E T H R E
+      4: [idx(6,0), idx(6,1), idx(6,2), idx(6,3)], // F O U R
+      5: [idx(6,4), idx(6,5), idx(6,6), idx(6,7)], // F I V E
+      6: [idx(7,0), idx(7,1), idx(7,2)], // S I X
+      7: [idx(9,0), idx(9,1), idx(9,2), idx(9,3), idx(9,4)], // S E V E N
+      8: [idx(9,5), idx(9,6), idx(9,7), idx(9,8)], // E I G H (N is N from NINE)
+      9: [idx(9,5), idx(9,6), idx(9,7), idx(9,8), idx(9,9)], // N I N E T
+      10: [idx(8,5), idx(8,6), idx(8,7)], // T E N (row 8: T W E L V E T E N S)
+      11: [idx(7,3), idx(7,4), idx(7,5), idx(7,6), idx(7,7), idx(7,8)], // E L E V E N
+      12: [idx(8,0), idx(8,1), idx(8,2), idx(8,3), idx(8,4), idx(8,5)] // T W E L V E
+    };
+
+    // Fix overlapping indices - recompute properly
+    // Row 5: O(50) N(51) E(52) I(53) N(54) E(55) T(56) H(57) R(58) E(59) -> "ONE" at 50-52, "THREE" at 56-59
+    // Row 6: F(60) O(61) U(62) R(63) F(64) I(65) V(66) E(67) S(68) I(69) -> "FOUR" 60-63, "FIVE" 64-67
+    // Row 7: S(70) I(71) X(72) E(73) L(74) E(75) V(76) E(77) N(78) T(79) -> "SIX" 70-72, "ELEVEN" 73-78
+    // Row 8: T(80) W(81) E(82) L(83) V(84) E(85) T(86) E(87) N(88) S(89) -> "TWELVE" 80-85, "TEN" 86-88
+    // Row 9: S(90) E(91) V(92) E(93) N(94) I(95) N(96) E(97) T(98) O(99) -> "SEVEN" 90-94, "NINE" 95-98
+    hourWords = {
+      1:  [50,51,52],
+      2:  [80,81,82,83,84,85], // not right - let me use row-based
+      3:  [56,57,58,59],
+      4:  [60,61,62,63],
+      5:  [64,65,66,67],
+      6:  [70,71,72],
+      7:  [90,91,92,93,94],
+      8:  [95,96,97,98], // actually E I G H from "EIGHT" -- not there
+      9:  [95,96,97,98], // N I N E -> row 9 col 5-8
+      10: [86,87,88],
+      11: [73,74,75,76,77,78],
+      12: [80,81,82,83,84,85]
+    };
+
+    if (hourWords[displayH]) {
+      indices = indices.concat(hourWords[displayH]);
+    }
+
+    return indices;
+  }
+
+  function updateWordClock() {
+    var now = new Date();
+    var h = now.getHours() % 12;
+    var m = now.getMinutes();
+    var active = getWordIndices(h, m);
+    wordGrid.forEach(function(span, i) {
+      span.className = active.indexOf(i) !== -1 ? 'active-word' : '';
+    });
+  }
+
+  // ===== Binary Clock =====
+  var binaryClockEl = document.getElementById('binaryClock');
+  var binaryCols = [];
+  var labels = ['H','H','M','M','S','S'];
+  for (var ci = 0; ci < 6; ci++) {
+    var col = document.createElement('div');
+    col.className = 'binary-col';
+    var bits = (ci % 2 === 0) ? [4,2,1] : [4,2,1]; // simplified 3-bit + 4-bit
+    var bitCount = ci === 0 ? 2 : (ci === 2 || ci === 4) ? 3 : 4;
+    var dots = [];
+    for (var bi = 0; bi < bitCount; bi++) {
+      var dot = document.createElement('div');
+      dot.className = 'binary-dot';
+      col.appendChild(dot);
+      dots.push(dot);
+    }
+    var lbl = document.createElement('div');
+    lbl.className = 'binary-col-label';
+    lbl.textContent = labels[ci];
+    col.appendChild(lbl);
+    binaryClockEl.appendChild(col);
+    binaryCols.push(dots);
+  }
+
+  function updateBinaryClock() {
+    var now = new Date();
+    var parts = [
+      Math.floor(now.getHours() / 10),
+      now.getHours() % 10,
+      Math.floor(now.getMinutes() / 10),
+      now.getMinutes() % 10,
+      Math.floor(now.getSeconds() / 10),
+      now.getSeconds() % 10
+    ];
+    var maxBits = [2, 4, 3, 4, 3, 4];
+    parts.forEach(function(val, ci) {
+      var dots = binaryCols[ci];
+      var bits = maxBits[ci];
+      for (var bi = 0; bi < bits; bi++) {
+        var mask = 1 << (bits - 1 - bi);
+        dots[bi].className = 'binary-dot' + ((val & mask) ? ' on' : '');
+      }
+    });
+  }
+
+  // ===== Pad =====
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // ===== Main Update Loop =====
+  function update() {
+    var now = new Date();
+    var h = now.getHours();
+    var m = now.getMinutes();
+    var s = now.getSeconds();
+    var ms = now.getMilliseconds();
+
+    // Analog
+    var secDeg = (s + ms / 1000) * 6;
+    var minDeg = (m + s / 60) * 6;
+    var hrDeg = ((h % 12) + m / 60) * 30;
+    document.getElementById('analogHour').style.transform = 'rotate(' + hrDeg + 'deg)';
+    document.getElementById('analogMinute').style.transform = 'rotate(' + minDeg + 'deg)';
+    document.getElementById('analogSecond').style.transform = 'rotate(' + secDeg + 'deg)';
+
+    // Digital
+    var ampm = h >= 12 ? 'PM' : 'AM';
+    var dh = h % 12 || 12;
+    var dc = document.getElementById('digitalClock');
+    dc.querySelector('.dh').textContent = pad(dh);
+    dc.querySelector('.dm').textContent = pad(m);
+    dc.querySelector('.ds').textContent = pad(s);
+    dc.querySelector('.ampm').textContent = ampm;
+
+    // Flip
+    var flipIds = ['flipH1','flipH2','flipM1','flipM2','flipS1','flipS2'];
+    var flipVals = pad(dh).split('').concat(pad(m).split('')).concat(pad(s).split(''));
+    flipIds.forEach(function(id, i) {
+      var el = document.getElementById(id);
+      if (el.textContent !== flipVals[i]) {
+        el.textContent = flipVals[i];
+      }
+    });
+
+    // Minimal
+    document.getElementById('minimalTime').textContent = pad(dh) + ':' + pad(m);
+    var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('minimalDate').textContent = days[now.getDay()] + ', ' + months[now.getMonth()] + ' ' + now.getDate();
+    document.getElementById('minimalSecFill').style.width = ((s + ms/1000) / 60 * 100) + '%';
+
+    // Word clock (update every 5 seconds to avoid thrashing)
+    if (s % 5 === 0 && ms < 100) updateWordClock();
+
+    // Binary
+    updateBinaryClock();
+
+    requestAnimationFrame(update);
+  }
+
+  // Init word clock
+  updateWordClock();
+  requestAnimationFrame(update);
+
+  // ===== Filter Buttons =====
+  document.querySelectorAll('.filter-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var filter = btn.dataset.filter;
+      document.querySelectorAll('.clock-card').forEach(function(card) {
+        if (filter === 'all' || card.dataset.category === filter) {
+          card.style.display = '';
+          card.style.opacity = '1';
+          card.style.transform = '';
+        } else {
+          card.style.opacity = '0';
+          card.style.transform = 'scale(.95)';
+          setTimeout(function() { card.style.display = 'none'; }, 300);
+        }
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

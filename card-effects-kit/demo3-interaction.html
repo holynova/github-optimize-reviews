@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Effects Kit — Interactive Showcase</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a1a;--surface:#12122a;--surface2:#1a1a3a;--surface3:#222250;
+  --text:#e0e0f0;--text-dim:#8888aa;--text-bright:#ffffff;
+  --cyan:#00e5ff;--magenta:#ff00e5;--gold:#ffd700;--lime:#a0ff00;--orange:#ff8c00;
+  --radius:12px;--radius-sm:8px;--transition:0.3s cubic-bezier(.4,0,.2,1);
+  --font:'Segoe UI',system-ui,-apple-system,sans-serif;
+  --mono:'Cascadia Code','Fira Code','Consolas',monospace;
+}
+[data-theme="light"]{
+  --bg:#f0f2f8;--surface:#ffffff;--surface2:#e8eaf2;--surface3:#d8dbe8;
+  --text:#1a1a2e;--text-dim:#666688;--text-bright:#000000;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font);
+  min-height:100vh;overflow-x:hidden;line-height:1.6;
+  transition:background 0.4s,color 0.4s;
+}
+
+/* ── Header ── */
+.header{
+  text-align:center;padding:2.5rem 1.5rem 1.5rem;
+  background:linear-gradient(180deg,rgba(15,15,46,0.6) 0%,transparent 100%);
+  position:relative;
+}
+[data-theme="light"] .header{background:linear-gradient(180deg,rgba(100,100,200,0.08) 0%,transparent 100%)}
+.header h1{
+  font-size:clamp(1.5rem,4vw,2.6rem);font-weight:800;letter-spacing:-0.02em;
+  background:linear-gradient(135deg,var(--cyan),var(--magenta),var(--gold));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:0.3rem;
+}
+.header p{color:var(--text-dim);font-size:0.95rem}
+
+/* ── Theme Toggle ── */
+.theme-toggle{
+  position:fixed;top:1rem;right:1rem;z-index:1000;
+  width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,0.12);
+  background:var(--surface);color:var(--text);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;transition:all var(--transition);
+  box-shadow:0 4px 16px rgba(0,0,0,0.3);
+}
+.theme-toggle:hover{transform:scale(1.1);border-color:var(--cyan)}
+
+/* ── Toolbar ── */
+.toolbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,10,26,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(255,255,255,0.06);
+  padding:0.75rem 1.5rem;
+  transition:background 0.4s;
+}
+[data-theme="light"] .toolbar{background:rgba(240,242,248,0.88);border-bottom:1px solid rgba(0,0,0,0.06)}
+.toolbar-inner{
+  max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:0.6rem;
+}
+.filter-bar{display:flex;flex-wrap:wrap;gap:0.4rem;flex:1}
+.filter-pill{
+  padding:0.35rem 0.9rem;border-radius:999px;border:1px solid rgba(255,255,255,0.1);
+  background:transparent;color:var(--text-dim);font-size:0.82rem;font-weight:600;
+  cursor:pointer;transition:all var(--transition);white-space:nowrap;user-select:none;
+}
+[data-theme="light"] .filter-pill{border-color:rgba(0,0,0,0.1)}
+.filter-pill:hover{background:rgba(255,255,255,0.06);color:var(--text)}
+[data-theme="light"] .filter-pill:hover{background:rgba(0,0,0,0.04)}
+.filter-pill.active{color:#fff}
+.filter-pill[data-cat="all"].active{background:rgba(255,255,255,0.15);border-color:rgba(255,255,255,0.3)}
+.filter-pill[data-cat="hover"].active{background:rgba(0,229,255,0.18);border-color:var(--cyan);color:var(--cyan)}
+.filter-pill[data-cat="flip"].active{background:rgba(255,0,229,0.18);border-color:var(--magenta);color:var(--magenta)}
+.filter-pill[data-cat="glow"].active{background:rgba(255,215,0,0.18);border-color:var(--gold);color:var(--gold)}
+.filter-pill[data-cat="parallax"].active{background:rgba(160,255,0,0.18);border-color:var(--lime);color:var(--lime)}
+.filter-pill[data-cat="3d"].active{background:rgba(255,140,0,0.18);border-color:var(--orange);color:var(--orange)}
+.result-count{font-size:0.82rem;color:var(--text-dim);white-space:nowrap}
+.result-count span{color:var(--cyan);font-weight:700}
+
+/* ── Card Grid ── */
+.grid{
+  max-width:1200px;margin:2rem auto;padding:0 1.5rem;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;
+}
+.card{
+  position:relative;border-radius:var(--radius);
+  background:var(--surface);border:1px solid rgba(255,255,255,0.06);
+  overflow:hidden;cursor:pointer;
+  transition:transform 0.35s cubic-bezier(.22,1,.36,1),box-shadow 0.35s,opacity 0.4s,border-color var(--transition);
+  opacity:0;transform:translateY(30px);
+  animation:cardIn 0.6s cubic-bezier(.22,1,.36,1) forwards;
+}
+[data-theme="light"] .card{border-color:rgba(0,0,0,0.08)}
+.card:nth-child(1){animation-delay:.05s}.card:nth-child(2){animation-delay:.1s}
+.card:nth-child(3){animation-delay:.15s}.card:nth-child(4){animation-delay:.2s}
+.card:nth-child(5){animation-delay:.25s}.card:nth-child(6){animation-delay:.3s}
+@keyframes cardIn{to{opacity:1;transform:translateY(0)}}
+.card:hover{transform:translateY(-6px);box-shadow:0 12px 40px rgba(0,0,0,0.3);border-color:rgba(255,255,255,0.12)}
+.card.hidden{display:none}
+
+.card-preview{
+  height:180px;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.card-preview .effect-demo{
+  width:100px;height:70px;border-radius:10px;
+  background:linear-gradient(135deg,var(--cyan),var(--magenta));
+  transition:all 0.5s cubic-bezier(.22,1,.36,1);
+}
+
+/* Hover effects on preview */
+.card[data-cat="hover"] .effect-demo:hover{transform:scale(1.2) rotate(3deg);box-shadow:0 8px 30px rgba(0,229,255,0.4)}
+.card[data-cat="flip"] .effect-demo{perspective:400px;transform-style:preserve-3d}
+.card[data-cat="flip"]:hover .effect-demo{transform:rotateY(180deg)}
+.card[data-cat="glow"] .effect-demo:hover{box-shadow:0 0 20px var(--cyan),0 0 40px var(--magenta),0 0 60px var(--gold)}
+.card[data-cat="glow"]:hover .effect-demo{animation:glowPulse 1.5s infinite}
+@keyframes glowPulse{
+  0%,100%{box-shadow:0 0 20px var(--cyan),0 0 40px var(--magenta)}
+  50%{box-shadow:0 0 30px var(--magenta),0 0 60px var(--gold)}
+}
+.card[data-cat="parallax"] .effect-demo{transition:transform 0.1s}
+.card[data-cat="parallax"]:hover .effect-demo{transform:translate(5px,-5px) scale(1.05)}
+.card[data-cat="3d"] .effect-demo{transform:perspective(400px) rotateX(0) rotateY(0)}
+.card[data-cat="3d"]:hover .effect-demo{transform:perspective(400px) rotateX(10deg) rotateY(-10deg)}
+
+.card-body{padding:1rem 1.2rem 1.2rem}
+.card-cat{
+  display:inline-block;font-size:0.7rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:0.06em;padding:0.2rem 0.6rem;border-radius:999px;
+  margin-bottom:0.5rem;
+}
+.card-cat[data-cat="hover"]{background:rgba(0,229,255,0.15);color:var(--cyan)}
+.card-cat[data-cat="flip"]{background:rgba(255,0,229,0.15);color:var(--magenta)}
+.card-cat[data-cat="glow"]{background:rgba(255,215,0,0.15);color:var(--gold)}
+.card-cat[data-cat="parallax"]{background:rgba(160,255,0,0.15);color:var(--lime)}
+.card-cat[data-cat="3d"]{background:rgba(255,140,0,0.15);color:var(--orange)}
+.card-title{font-size:1.1rem;font-weight:700;margin-bottom:0.3rem}
+.card-desc{font-size:0.82rem;color:var(--text-dim);line-height:1.5;margin-bottom:0.8rem}
+.card-footer{display:flex;align-items:center;justify-content:space-between}
+.card-btn{
+  padding:0.4rem 1rem;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,0.12);
+  background:rgba(255,255,255,0.06);color:var(--text);font-size:0.8rem;font-weight:600;
+  cursor:pointer;transition:all var(--transition);
+}
+[data-theme="light"] .card-btn{border-color:rgba(0,0,0,0.1);background:rgba(0,0,0,0.03)}
+.card-btn:hover{background:rgba(0,229,255,0.15);border-color:var(--cyan);color:var(--cyan)}
+.card-code-btn{
+  width:32px;height:32px;border-radius:var(--radius-sm);border:none;
+  background:rgba(255,255,255,0.06);color:var(--text-dim);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:0.9rem;
+  transition:all var(--transition);
+}
+[data-theme="light"] .card-code-btn{background:rgba(0,0,0,0.04)}
+.card-code-btn:hover{background:rgba(0,229,255,0.15);color:var(--cyan)}
+
+/* ── Fullscreen Overlay ── */
+.overlay{
+  position:fixed;inset:0;z-index:2000;
+  background:rgba(5,5,20,0.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  display:none;align-items:center;justify-content:center;
+  opacity:0;transition:opacity 0.35s;
+}
+.overlay.visible{display:flex;opacity:1}
+.overlay-content{
+  width:90vw;max-width:900px;max-height:90vh;
+  background:var(--surface);border:1px solid rgba(255,255,255,0.08);
+  border-radius:var(--radius);overflow:hidden;
+  transform:scale(0.9);transition:transform 0.4s cubic-bezier(.22,1,.36,1);
+  display:flex;flex-direction:column;
+}
+.overlay.visible .overlay-content{transform:scale(1)}
+.overlay-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.2rem 1.5rem;border-bottom:1px solid rgba(255,255,255,0.06);
+}
+.overlay-title{font-size:1.3rem;font-weight:700}
+.overlay-close{
+  width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.1);
+  background:transparent;color:var(--text);cursor:pointer;font-size:1.2rem;
+  display:flex;align-items:center;justify-content:center;transition:all var(--transition);
+}
+.overlay-close:hover{background:rgba(255,0,100,0.2);border-color:rgba(255,0,100,0.4);color:#ff6b9d}
+.overlay-body{flex:1;overflow-y:auto;padding:1.5rem}
+.overlay-preview{
+  height:300px;border-radius:var(--radius-sm);margin-bottom:1.5rem;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--surface2);border:1px solid rgba(255,255,255,0.06);
+}
+.overlay-preview .big-demo{
+  width:180px;height:120px;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--cyan),var(--magenta));
+  transition:all 0.6s cubic-bezier(.22,1,.36,1);
+}
+.overlay-preview .big-demo:hover{transform:scale(1.15) rotate(2deg);box-shadow:0 12px 40px rgba(0,229,255,0.3)}
+.overlay-info{margin-bottom:1.5rem}
+.overlay-info h3{font-size:1.1rem;margin-bottom:0.3rem}
+.overlay-info p{color:var(--text-dim);font-size:0.9rem}
+
+/* ── Code Block in Overlay ── */
+.code-section{margin-top:1rem}
+.code-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0.6rem 1rem;background:var(--surface2);border-radius:var(--radius-sm) var(--radius-sm) 0 0;
+  border:1px solid rgba(255,255,255,0.06);
+}
+.code-header span{font-size:0.8rem;color:var(--text-dim);font-weight:600}
+.copy-btn{
+  padding:0.3rem 0.7rem;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,0.1);
+  background:transparent;color:var(--text-dim);font-size:0.75rem;cursor:pointer;
+  transition:all var(--transition);display:flex;align-items:center;gap:0.3rem;
+}
+.copy-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.copy-btn.copied{border-color:var(--lime);color:var(--lime)}
+.code-block{
+  background:var(--surface3);padding:1rem;
+  border:1px solid rgba(255,255,255,0.06);border-top:none;
+  border-radius:0 0 var(--radius-sm) var(--radius-sm);
+  font-family:var(--mono);font-size:0.78rem;line-height:1.7;
+  overflow-x:auto;white-space:pre;color:var(--text-dim);
+}
+.code-block .kw{color:var(--magenta)}.code-block .str{color:var(--lime)}
+.code-block .prop{color:var(--cyan)}.code-block .val{color:var(--gold)}
+.code-block .cmt{color:#555577;font-style:italic}
+
+/* ── Toast ── */
+.toast{
+  position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--surface);border:1px solid var(--cyan);color:var(--text);
+  padding:0.7rem 1.4rem;border-radius:999px;font-size:0.85rem;font-weight:600;
+  opacity:0;transition:all 0.35s;z-index:3000;pointer-events:none;
+  box-shadow:0 8px 30px rgba(0,229,255,0.2);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── Responsive ── */
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr;max-width:400px;margin:1.5rem auto}
+  .overlay-content{width:96vw;max-height:95vh}
+  .overlay-preview{height:200px}
+  .overlay-preview .big-demo{width:130px;height:90px}
+  .toolbar-inner{gap:0.4rem}
+  .filter-pill{padding:0.3rem 0.7rem;font-size:0.75rem}
+}
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+  <span id="themeIcon">&#9790;</span>
+</button>
+
+<div class="header">
+  <h1>Interactive Card Effects</h1>
+  <p>Click any card to explore fullscreen &middot; Toggle categories &middot; Copy code snippets</p>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-pill active" data-cat="all">All Effects</button>
+      <button class="filter-pill" data-cat="hover">Hover</button>
+      <button class="filter-pill" data-cat="flip">Flip</button>
+      <button class="filter-pill" data-cat="glow">Glow</button>
+      <button class="filter-pill" data-cat="parallax">Parallax</button>
+      <button class="filter-pill" data-cat="3d">3D Tilt</button>
+    </div>
+    <div class="result-count"><span id="countNum">6</span> effects</div>
+  </div>
+</div>
+
+<div class="grid" id="cardGrid"></div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-content">
+    <div class="overlay-header">
+      <div class="overlay-title" id="overlayTitle"></div>
+      <button class="overlay-close" id="overlayClose">&times;</button>
+    </div>
+    <div class="overlay-body">
+      <div class="overlay-preview">
+        <div class="big-demo" id="overlayDemo"></div>
+      </div>
+      <div class="overlay-info">
+        <h3 id="overlayName"></h3>
+        <p id="overlayDesc"></p>
+      </div>
+      <div class="code-section">
+        <div class="code-header">
+          <span>CSS</span>
+          <button class="copy-btn" id="copyBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <div class="code-block" id="codeBlock"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard!</div>
+
+<script>
+const effects=[
+  {
+    id:'hover-scale',cat:'hover',title:'Scale & Shadow',name:'Hover Scale Effect',
+    desc:'Smoothly scales the card up with an expanding shadow on hover. Uses transform and box-shadow transitions.',
+    code:`.card {\n  <span class="prop">transition</span>: <span class="val">transform 0.35s cubic-bezier(.22,1,.36,1),\n              box-shadow 0.35s</span>;\n}\n<span class="cmt">/* Hover state */</span>\n.card:hover {\n  <span class="prop">transform</span>: <span class="val">translateY(-6px) scale(1.03)</span>;\n  <span class="prop">box-shadow</span>: <span class="val">0 12px 40px rgba(0,0,0,0.3)</span>;\n}`
+  },
+  {
+    id:'flip-card',cat:'flip',title:'3D Flip',name:'Card Flip Effect',
+    desc:'Full 3D card flip revealing back-face content. Uses preserve-3d and rotateY transform.',
+    code:`.card {\n  <span class="prop">perspective</span>: <span class="val">600px</span>;\n  <span class="prop">transform-style</span>: <span class="val">preserve-3d</span>;\n}\n.card-inner {\n  <span class="prop">transition</span>: <span class="val">transform 0.6s cubic-bezier(.4,0,.2,1)</span>;\n}\n.card:hover .card-inner {\n  <span class="prop">transform</span>: <span class="val">rotateY(180deg)</span>;\n}`
+  },
+  {
+    id:'glow-pulse',cat:'glow',title:'Neon Glow',name:'Pulsing Glow Effect',
+    desc:'Animated neon glow that pulses around the card. Uses multiple layered box-shadows with keyframe animation.',
+    code:`.card {\n  <span class="prop">animation</span>: <span class="val">glowPulse 2s ease-in-out infinite</span>;\n}\n<span class="kw">@keyframes</span> glowPulse {\n  0%, 100% {\n    <span class="prop">box-shadow</span>: <span class="val">0 0 20px #00e5ff,\n                0 0 40px #ff00e5</span>;\n  }\n  50% {\n    <span class="prop">box-shadow</span>: <span class="val">0 0 30px #ff00e5,\n                0 0 60px #ffd700</span>;\n  }\n}`
+  },
+  {
+    id:'parallax-move',cat:'parallax',title:'Parallax Shift',name:'Parallax Hover Effect',
+    desc:'Card content shifts in the opposite direction of the mouse cursor, creating a parallax depth illusion.',
+    code:`<span class="kw">card.addEventListener</span>(<span class="str">'mousemove'</span>, e => {\n  <span class="kw">const</span> rect = card.<span class="prop">getBoundingClientRect</span>();\n  <span class="kw">const</span> x = (e.clientX - rect.left) / rect.width - 0.5;\n  <span class="kw">const</span> y = (e.clientY - rect.top) / rect.height - 0.5;\n  inner.<span class="prop">style.transform</span> =\n    <span class="str">\`translate(\${x * 20}px, \${y * 20}px)\`</span>;\n});`
+  },
+  {
+    id:'tilt-3d',cat:'3d',title:'3D Tilt',name:'Perspective Tilt Effect',
+    desc:'Card tilts in 3D following mouse position using perspective and rotateX/Y transforms.',
+    code:`<span class="kw">card.addEventListener</span>(<span class="str">'mousemove'</span>, e => {\n  <span class="kw">const</span> rect = card.<span class="prop">getBoundingClientRect</span>();\n  <span class="kw">const</span> x = (e.clientX - rect.left) / rect.width;\n  <span class="kw">const</span> y = (e.clientY - rect.top) / rect.height;\n  <span class="kw">const</span> rotX = (y - 0.5) * -20;\n  <span class="kw">const</span> rotY = (x - 0.5) * 20;\n  card.<span class="prop">style.transform</span> =\n    <span class="str">\`perspective(600px)\n     rotateX(\${rotX}deg) rotateY(\${rotY}deg)\`</span>;\n});`
+  },
+  {
+    id:'hover-border',cat:'hover',title:'Border Sweep',name:'Animated Border Gradient',
+    desc:'A gradient border sweeps around the card perimeter on hover using a conic-gradient pseudo-element.',
+    code:`.card::before {\n  <span class="prop">content</span>: <span class="str">''</span>;\n  <span class="prop">position</span>: <span class="val">absolute</span>; <span class="prop">inset</span>: <span class="val">-2px</span>;\n  <span class="prop">background</span>: <span class="val">conic-gradient(\n    from var(--angle),\n    #00e5ff, #ff00e5, #ffd700, #00e5ff\n  )</span>;\n  <span class="prop">border-radius</span>: <span class="val">inherit</span>;\n  <span class="prop">z-index</span>: <span class="val">-1</span>;\n  <span class="prop">opacity</span>: <span class="val">0</span>;\n  <span class="prop">transition</span>: <span class="val">opacity 0.4s</span>;\n}\n.card:hover::before { <span class="prop">opacity</span>: <span class="val">1</span>; }`
+  }
+];
+
+const grid=document.getElementById('cardGrid');
+const overlay=document.getElementById('overlay');
+const overlayTitle=document.getElementById('overlayTitle');
+const overlayName=document.getElementById('overlayName');
+const overlayDesc=document.getElementById('overlayDesc');
+const overlayDemo=document.getElementById('overlayDemo');
+const codeBlock=document.getElementById('codeBlock');
+const copyBtn=document.getElementById('copyBtn');
+const toast=document.getElementById('toast');
+const filterBar=document.getElementById('filterBar');
+const countNum=document.getElementById('countNum');
+const themeToggle=document.getElementById('themeToggle');
+const themeIcon=document.getElementById('themeIcon');
+
+let activeFilter='all';
+
+function renderCards(){
+  grid.innerHTML='';
+  let visible=0;
+  effects.forEach((fx,i)=>{
+    const show=activeFilter==='all'||fx.cat===activeFilter;
+    if(!show)return;
+    visible++;
+    const card=document.createElement('div');
+    card.className='card';
+    card.dataset.cat=fx.cat;
+    card.style.animationDelay=`${visible*0.06}s`;
+    card.innerHTML=`
+      <div class="card-preview"><div class="effect-demo"></div></div>
+      <div class="card-body">
+        <span class="card-cat" data-cat="${fx.cat}">${fx.cat}</span>
+        <div class="card-title">${fx.title}</div>
+        <div class="card-desc">${fx.desc.substring(0,80)}...</div>
+        <div class="card-footer">
+          <button class="card-btn" data-action="fullscreen">Explore</button>
+          <button class="card-code-btn" data-action="code" title="View code">&lt;/&gt;</button>
+        </div>
+      </div>`;
+    card.addEventListener('click',e=>{
+      const action=e.target.closest('[data-action]')?.dataset.action;
+      if(action==='code'){openOverlay(fx,true)}
+      else{openOverlay(fx)}
+    });
+    grid.appendChild(card);
+  });
+  countNum.textContent=visible;
+}
+
+function openOverlay(fx,scrollToCode){
+  overlayTitle.textContent=fx.title;
+  overlayName.textContent=fx.name;
+  overlayDesc.textContent=fx.desc;
+  codeBlock.innerHTML=fx.code;
+  copyBtn.classList.remove('copied');
+  copyBtn.innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy`;
+  overlay.classList.add('visible');
+  document.body.style.overflow='hidden';
+  if(scrollToCode){
+    setTimeout(()=>{
+      codeBlock.scrollIntoView({behavior:'smooth',block:'center'});
+    },300);
+  }
+}
+
+function closeOverlay(){
+  overlay.classList.remove('visible');
+  document.body.style.overflow='';
+}
+
+document.getElementById('overlayClose').addEventListener('click',closeOverlay);
+overlay.addEventListener('click',e=>{if(e.target===overlay)closeOverlay()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOverlay()});
+
+copyBtn.addEventListener('click',()=>{
+  const text=codeBlock.textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    copyBtn.classList.add('copied');
+    copyBtn.innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    showToast('Copied to clipboard!');
+  }).catch(()=>{
+    showToast('Copy failed — try manually');
+  });
+});
+
+function showToast(msg){
+  toast.textContent=msg;
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'),2000);
+}
+
+/* Category filter */
+filterBar.addEventListener('click',e=>{
+  const pill=e.target.closest('.filter-pill');
+  if(!pill)return;
+  filterBar.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  pill.classList.add('active');
+  activeFilter=pill.dataset.cat;
+  renderCards();
+});
+
+/* Theme toggle */
+let isLight=false;
+themeToggle.addEventListener('click',()=>{
+  isLight=!isLight;
+  document.documentElement.dataset.theme=isLight?'light':'';
+  themeIcon.innerHTML=isLight?'&#9788;':'&#9790;';
+});
+
+/* Init */
+renderCards();
+</script>
+</body>
+</html>

@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 1 - Bookmark Layout | Collection Miner</title>
+<style>
+  /* ===== Reset & Base ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0f1a14;
+    --bg-secondary: #162318;
+    --bg-card: #1a2e21;
+    --bg-card-hover: #223a2a;
+    --bg-surface: #1e3427;
+    --text-primary: #e8e6e1;
+    --text-secondary: #9ba89e;
+    --text-muted: #6b7d6f;
+    --accent-gold: #d6a24a;
+    --accent-gold-dim: rgba(214, 162, 74, 0.15);
+    --accent-green: #5cb87a;
+    --accent-red: #e05555;
+    --accent-blue: #5a9fd4;
+    --border: rgba(255, 255, 255, 0.06);
+    --border-active: rgba(214, 162, 74, 0.3);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 30px rgba(0,0,0,0.5);
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'Fira Code', 'Cascadia Code', monospace;
+    --transition: 0.2s ease;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg-primary: #f5f3ef;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #fafaf8;
+      --bg-surface: #eeecea;
+      --text-primary: #1a1a1a;
+      --text-secondary: #5a5a5a;
+      --text-muted: #8a8a8a;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-active: rgba(214, 162, 74, 0.4);
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+    }
+  }
+
+  html { font-size: 16px; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== Layout Shell ===== */
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    backdrop-filter: blur(12px);
+  }
+
+  .top-bar .logo {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-gold);
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+  }
+
+  .top-bar .logo span { opacity: 0.5; font-weight: 400; }
+
+  .top-bar .spacer { flex: 1; }
+
+  .view-controls {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-surface);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+
+  .view-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all var(--transition);
+    font-size: 16px;
+  }
+
+  .view-btn:hover { color: var(--text-secondary); background: rgba(255,255,255,0.04); }
+  .view-btn.active { color: var(--accent-gold); background: var(--accent-gold-dim); }
+
+  .sort-select {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+  }
+  .sort-select:focus { border-color: var(--border-active); }
+
+  .stat-chip {
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    padding: 6px 12px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .stat-chip strong { color: var(--text-secondary); font-weight: 600; }
+
+  /* ===== Content Area ===== */
+  .content {
+    flex: 1;
+    padding: 24px;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* ===== Folder Sidebar (Desktop) ===== */
+  .content-layout {
+    display: flex;
+    gap: 24px;
+  }
+
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .sidebar-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .folder-list { list-style: none; }
+  .folder-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-secondary);
+    transition: all var(--transition);
+  }
+  .folder-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+  .folder-item.active { background: var(--accent-gold-dim); color: var(--accent-gold); }
+  .folder-item .count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .folder-icon { width: 16px; text-align: center; font-size: 14px; }
+
+  /* ===== Bookmark Grid ===== */
+  .main-area { flex: 1; min-width: 0; }
+
+  .bookmark-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    transition: all 0.3s ease;
+  }
+
+  .bookmark-grid.view-list {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .bookmark-grid.view-compact {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  /* ===== Card: Grid View ===== */
+  .bookmark-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bookmark-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent-gold), var(--accent-green));
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+
+  .bookmark-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-active);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+  .bookmark-card:hover::before { opacity: 1; }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .card-favicon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-url {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 12px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 100px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .tag-rarity-legendary { background: rgba(214, 162, 74, 0.15); color: #d6a24a; }
+  .tag-rarity-rare { background: rgba(90, 159, 212, 0.15); color: #5a9fd4; }
+  .tag-rarity-common { background: rgba(155, 168, 158, 0.12); color: #9ba89e; }
+  .tag-rarity-cursed { background: rgba(224, 85, 85, 0.15); color: #e05555; }
+  .tag-domain { background: var(--bg-surface); color: var(--text-muted); }
+
+  .card-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 4px;
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+  .bookmark-card:hover .card-actions { opacity: 1; }
+
+  .action-btn {
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all var(--transition);
+  }
+  .action-btn:hover { background: rgba(255,255,255,0.06); color: var(--text-primary); }
+  .action-btn.like:hover { color: var(--accent-gold); }
+  .action-btn.delete:hover { color: var(--accent-red); }
+
+  /* ===== Card: List View ===== */
+  .view-list .bookmark-card {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+  }
+  .view-list .bookmark-card::before { display: none; }
+  .view-list .bookmark-card:hover { transform: none; }
+
+  .view-list .card-header { margin-bottom: 0; }
+  .view-list .card-favicon { width: 24px; height: 24px; font-size: 13px; }
+  .view-list .card-title { font-size: 13px; -webkit-line-clamp: 1; }
+  .view-list .card-desc { display: none; }
+  .view-list .card-footer { margin-top: 0; }
+  .view-list .card-url { display: none; }
+  .view-list .card-actions { opacity: 0; }
+
+  /* ===== Card: Compact View ===== */
+  .view-compact .bookmark-card {
+    padding: 12px;
+  }
+  .view-compact .bookmark-card::before { height: 2px; }
+  .view-compact .card-favicon { width: 24px; height: 24px; font-size: 13px; }
+  .view-compact .card-title { font-size: 13px; }
+  .view-compact .card-desc { display: none; }
+  .view-compact .card-footer { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .view-compact .card-meta { order: -1; }
+
+  /* ===== Scrollbar ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+
+  /* ===== Pagination ===== */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 32px;
+    padding-bottom: 24px;
+  }
+
+  .page-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+  }
+  .page-btn:hover { border-color: var(--border-active); color: var(--text-primary); }
+  .page-btn.active { background: var(--accent-gold-dim); border-color: var(--accent-gold); color: var(--accent-gold); font-weight: 600; }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .top-bar { padding: 10px 16px; gap: 10px; }
+    .content { padding: 16px; }
+    .stat-chip { display: none; }
+    .sort-select { font-size: 12px; padding: 6px 8px; }
+  }
+
+  @media (max-width: 600px) {
+    .bookmark-grid { grid-template-columns: 1fr; }
+    .bookmark-grid.view-compact { grid-template-columns: 1fr; }
+    .top-bar .logo span { display: none; }
+    .card-actions { opacity: 1; }
+    .view-controls { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="logo">CollectMiner <span>/ Layout Demo</span></div>
+    <div class="spacer"></div>
+    <div class="stat-chip"><strong>247</strong> bookmarks in <strong>12</strong> folders</div>
+    <select class="sort-select" id="sortSelect">
+      <option value="recent">Recently Added</option>
+      <option value="popular">Most Clicked</option>
+      <option value="alpha">A - Z</option>
+      <option value="domain">By Domain</option>
+    </select>
+    <div class="view-controls">
+      <button class="view-btn active" data-view="grid" title="Grid View">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+      </button>
+      <button class="view-btn" data-view="compact" title="Compact Grid">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="4" height="4" rx="0.5"/><rect x="6" y="1" width="4" height="4" rx="0.5"/><rect x="11" y="1" width="4" height="4" rx="0.5"/><rect x="1" y="7" width="4" height="4" rx="0.5"/><rect x="6" y="7" width="4" height="4" rx="0.5"/><rect x="11" y="7" width="4" height="4" rx="0.5"/></svg>
+      </button>
+      <button class="view-btn" data-view="list" title="List View">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <main class="content">
+    <div class="content-layout">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-title">Folders</div>
+          <ul class="folder-list" id="folderList">
+            <li class="folder-item active"><span class="folder-icon">*</span> All Bookmarks <span class="count">247</span></li>
+            <li class="folder-item"><span class="folder-icon">&lt;/&gt;</span> Development <span class="count">68</span></li>
+            <li class="folder-item"><span class="folder-icon">&#9734;</span> Design <span class="count">42</span></li>
+            <li class="folder-item"><span class="folder-icon">&#9654;</span> Video <span class="count">31</span></li>
+            <li class="folder-item"><span class="folder-icon">&#9998;</span> Articles <span class="count">55</span></li>
+            <li class="folder-item"><span class="folder-icon">&#9881;</span> Tools <span class="count">28</span></li>
+            <li class="folder-item"><span class="folder-icon">&#9733;</span> Favorites <span class="count">23</span></li>
+          </ul>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-title">Rarity</div>
+          <ul class="folder-list">
+            <li class="folder-item"><span class="folder-icon" style="color:#d6a24a;">&#9670;</span> Legendary <span class="count">8</span></li>
+            <li class="folder-item"><span class="folder-icon" style="color:#5a9fd4;">&#9671;</span> Rare <span class="count">34</span></li>
+            <li class="folder-item"><span class="folder-icon" style="color:#9ba89e;">&#9675;</span> Common <span class="count">198</span></li>
+            <li class="folder-item"><span class="folder-icon" style="color:#e05555;">&#9760;</span> Cursed <span class="count">7</span></li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Main Bookmark Area -->
+      <div class="main-area">
+        <div class="bookmark-grid" id="bookmarkGrid">
+          <!-- Cards injected by JS -->
+        </div>
+
+        <div class="pagination" id="pagination">
+          <button class="page-btn">&lt;</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <button class="page-btn">4</button>
+          <button class="page-btn">...</button>
+          <button class="page-btn">25</button>
+          <button class="page-btn">&gt;</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ===== Mock Data =====
+  const bookmarks = [
+    { title: 'MDN Web Docs', url: 'developer.mozilla.org', desc: 'Comprehensive resource for web standards, HTML, CSS, JavaScript documentation and tutorials.', folder: 'Development', domain: 'MDN', rarity: 'legendary', date: '2d ago' },
+    { title: 'Tailwind CSS - Utility-First CSS Framework', url: 'tailwindcss.com', desc: 'A utility-first CSS framework for rapidly building custom user interfaces.', folder: 'Development', domain: 'Tailwind', rarity: 'rare', date: '5d ago' },
+    { title: 'Figma Community', url: 'figma.com/community', desc: 'Discover and share plugins, files, templates, and widgets from the Figma community.', folder: 'Design', domain: 'Figma', rarity: 'rare', date: '1w ago' },
+    { title: 'YouTube - Fireship', url: 'youtube.com/@fireship', desc: 'Short, fast-paced programming tutorials and tech news in 100 seconds.', folder: 'Video', domain: 'YouTube', rarity: 'common', date: '3d ago' },
+    { title: 'Rust Programming Language', url: 'rust-lang.org', desc: 'A language empowering everyone to build reliable and efficient software.', folder: 'Development', domain: 'Rust', rarity: 'legendary', date: '1w ago' },
+    { title: 'Notion - Your Connected Workspace', url: 'notion.so', desc: 'One workspace for wiki, docs, and projects. Your team-connected workspace.', folder: 'Tools', domain: 'Notion', rarity: 'common', date: '4d ago' },
+    { title: 'Dribbble - Discover Design Inspiration', url: 'dribbble.com', desc: 'Discover the worlds top designers & creatives. Find design inspiration.', folder: 'Design', domain: 'Dribbble', rarity: 'common', date: '2w ago' },
+    { title: 'Hacker News', url: 'news.ycombinator.com', desc: 'Social news website focusing on computer science and entrepreneurship.', folder: 'Articles', domain: 'YC', rarity: 'common', date: '1d ago' },
+    { title: 'CSS-Tricks', url: 'css-tricks.com', desc: 'Daily articles about CSS, HTML, JavaScript, and all things related to web design and development.', folder: 'Development', domain: 'CSS', rarity: 'common', date: '1w ago' },
+    { title: 'Dark Pattern Recognition', url: 'darkpatterns.org', desc: 'A pattern library of dark design patterns that deceive users. Avoid these anti-patterns.', folder: 'Design', domain: 'DarkPatterns', rarity: 'cursed', date: '3w ago' },
+    { title: 'GitHub - Trending', url: 'github.com/trending', desc: 'See what the GitHub community is most excited about today.', folder: 'Development', domain: 'GitHub', rarity: 'rare', date: '6d ago' },
+    { title: 'Excalidraw - Virtual Whiteboard', url: 'excalidraw.com', desc: 'Virtual whiteboard for sketching hand-drawn like diagrams. Collaborative and end-to-end encrypted.', folder: 'Tools', domain: 'Excalidraw', rarity: 'rare', date: '2d ago' },
+    { title: 'Vite - Next Generation Frontend Tooling', url: 'vitejs.dev', desc: 'Get ready for a development environment that can finally catch up with you.', folder: 'Development', domain: 'Vite', rarity: 'common', date: '1w ago' },
+    { title: 'Smashing Magazine', url: 'smashingmagazine.com', desc: 'Magazine for professional Web designers and developers, with a focus on useful techniques.', folder: 'Articles', domain: 'Smashing', rarity: 'common', date: '2w ago' },
+    { title: 'Observable - Data Visualization', url: 'observablehq.com', desc: 'The magical notebook for exploring data with JavaScript. Built on D3.js.', folder: 'Development', domain: 'Observable', rarity: 'rare', date: '4d ago' },
+    { title: 'Archived Meme Collection', url: 'memearchive.net/blessed', desc: 'Blessed memes from the golden age. May cause temporary happiness followed by existential dread.', folder: 'Video', domain: 'Archive', rarity: 'cursed', date: '2mo ago' },
+  ];
+
+  const grid = document.getElementById('bookmarkGrid');
+
+  function renderCards() {
+    grid.innerHTML = bookmarks.map(b => `
+      <div class="bookmark-card" tabindex="0">
+        <div class="card-header">
+          <div class="card-favicon">${b.domain[0]}</div>
+          <div>
+            <div class="card-title">${b.title}</div>
+            <div class="card-url">${b.url}</div>
+          </div>
+        </div>
+        <div class="card-desc">${b.desc}</div>
+        <div class="card-footer">
+          <div class="card-tags">
+            <span class="tag tag-rarity-${b.rarity}">${b.rarity}</span>
+            <span class="tag tag-domain">${b.folder}</span>
+          </div>
+          <div class="card-actions">
+            <button class="action-btn like" title="Like" aria-label="Like bookmark">&#9829;</button>
+            <button class="action-btn delete" title="Delete" aria-label="Delete bookmark">&#10005;</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  renderCards();
+
+  // ===== View Switching =====
+  const viewBtns = document.querySelectorAll('.view-btn');
+  viewBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const view = btn.dataset.view;
+      grid.className = 'bookmark-grid';
+      if (view === 'list') grid.classList.add('view-list');
+      else if (view === 'compact') grid.classList.add('view-compact');
+    });
+  });
+
+  // ===== Folder Selection =====
+  const folderItems = document.querySelectorAll('.folder-item');
+  folderItems.forEach(item => {
+    item.addEventListener('click', () => {
+      folderItems.forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>

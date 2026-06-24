@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spirograph Studio — Neon Visual Demo</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #000000;
+    --surface: #0a0a0f;
+    --surface-2: #111118;
+    --border: rgba(255,255,255,0.05);
+    --text: #e8eaef;
+    --text-muted: #6b7084;
+    --neon-blue: #00d4ff;
+    --neon-pink: #ff2d8a;
+    --neon-purple: #a855f7;
+    --neon-green: #00ff88;
+    --neon-orange: #ff8800;
+    --neon-yellow: #ffe100;
+    --glow-blue: rgba(0,212,255,0.35);
+    --glow-pink: rgba(255,45,138,0.35);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Ambient background ────────────────────────────────────── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 30%, rgba(0,212,255,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 80% 70%, rgba(255,45,138,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(168,85,247,0.03) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Header ───────────────────────────────────────────────── */
+  .header {
+    height: 56px;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    flex-shrink: 0;
+    z-index: 100;
+    position: relative;
+  }
+  .header-brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header-brand .logo {
+    width: 32px; height: 32px;
+    position: relative;
+  }
+  .header-brand .logo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--neon-blue);
+    box-shadow: 0 0 12px var(--glow-blue), inset 0 0 8px var(--glow-blue);
+    animation: logoPulse 3s ease-in-out infinite;
+  }
+  .header-brand .logo::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 8px; height: 8px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--neon-blue);
+    box-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--glow-blue);
+  }
+  @keyframes logoPulse {
+    0%, 100% { box-shadow: 0 0 12px var(--glow-blue), inset 0 0 8px var(--glow-blue); }
+    50% { box-shadow: 0 0 20px var(--glow-blue), inset 0 0 14px var(--glow-blue); }
+  }
+  .header-brand .title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header-right {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .header-stat {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+  }
+  .header-stat .val { color: var(--neon-blue); }
+  .neon-btn {
+    padding: 7px 18px;
+    border-radius: 999px;
+    border: 1px solid;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition);
+    background: transparent;
+    color: var(--text);
+  }
+  .neon-btn.blue {
+    border-color: var(--neon-blue);
+    color: var(--neon-blue);
+    text-shadow: 0 0 8px var(--glow-blue);
+  }
+  .neon-btn.blue:hover {
+    background: rgba(0,212,255,0.1);
+    box-shadow: 0 0 20px var(--glow-blue), inset 0 0 20px rgba(0,212,255,0.05);
+  }
+  .neon-btn.pink {
+    border-color: var(--neon-pink);
+    color: var(--neon-pink);
+    text-shadow: 0 0 8px var(--glow-pink);
+  }
+  .neon-btn.pink:hover {
+    background: rgba(255,45,138,0.1);
+    box-shadow: 0 0 20px var(--glow-pink), inset 0 0 20px rgba(255,45,138,0.05);
+  }
+
+  /* ── Main layout ──────────────────────────────────────────── */
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Left controls ─────────────────────────────────────────── */
+  .controls {
+    width: 300px;
+    flex-shrink: 0;
+    background: rgba(10,10,15,0.7);
+    backdrop-filter: blur(24px);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 0;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,0.06) transparent;
+  }
+  .ctrl-section {
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ctrl-section:last-child { border-bottom: none; }
+  .ctrl-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ctrl-title::before {
+    content: '';
+    width: 3px; height: 10px;
+    border-radius: 2px;
+    background: var(--neon-blue);
+    box-shadow: 0 0 6px var(--glow-blue);
+  }
+
+  /* Neon slider */
+  .slider-group { margin-bottom: 18px; }
+  .slider-group:last-child { margin-bottom: 0; }
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .slider-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .slider-val {
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--neon-blue);
+    text-shadow: 0 0 10px var(--glow-blue);
+    min-width: 40px;
+    text-align: right;
+  }
+  .neon-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+  }
+  .neon-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, var(--neon-blue), #0088aa);
+    border: none;
+    box-shadow: 0 0 12px var(--glow-blue), 0 0 24px rgba(0,212,255,0.15);
+    cursor: pointer;
+    transition: box-shadow var(--transition);
+  }
+  .neon-range::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 18px var(--glow-blue), 0 0 36px rgba(0,212,255,0.2);
+  }
+  .neon-range::-moz-range-thumb {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, var(--neon-blue), #0088aa);
+    border: none;
+    box-shadow: 0 0 12px var(--glow-blue), 0 0 24px rgba(0,212,255,0.15);
+    cursor: pointer;
+  }
+  .neon-range.pink::-webkit-slider-thumb {
+    background: radial-gradient(circle at 40% 40%, var(--neon-pink), #aa0055);
+    box-shadow: 0 0 12px var(--glow-pink), 0 0 24px rgba(255,45,138,0.15);
+  }
+  .neon-range.pink::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 18px var(--glow-pink), 0 0 36px rgba(255,45,138,0.2);
+  }
+  .neon-range.pink::-moz-range-thumb {
+    background: radial-gradient(circle at 40% 40%, var(--neon-pink), #aa0055);
+    box-shadow: 0 0 12px var(--glow-pink), 0 0 24px rgba(255,45,138,0.15);
+  }
+  .neon-range.purple::-webkit-slider-thumb {
+    background: radial-gradient(circle at 40% 40%, var(--neon-purple), #6622cc);
+    box-shadow: 0 0 12px rgba(168,85,247,0.35);
+  }
+  .neon-range.purple::-moz-range-thumb {
+    background: radial-gradient(circle at 40% 40%, var(--neon-purple), #6622cc);
+    box-shadow: 0 0 12px rgba(168,85,247,0.35);
+  }
+
+  /* Gradient track fill effect */
+  .slider-wrap {
+    position: relative;
+    height: 4px;
+    border-radius: 999px;
+  }
+  .slider-track-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    border-radius: 999px;
+    pointer-events: none;
+    transition: width 50ms linear;
+  }
+  .slider-track-fill.blue { background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple)); box-shadow: 0 0 8px var(--glow-blue); }
+  .slider-track-fill.pink { background: linear-gradient(90deg, var(--neon-pink), var(--neon-orange)); box-shadow: 0 0 8px var(--glow-pink); }
+  .slider-track-fill.purple { background: linear-gradient(90deg, var(--neon-purple), var(--neon-blue)); box-shadow: 0 0 8px rgba(168,85,247,0.3); }
+
+  /* Neon color palette */
+  .neon-palette {
+    display: flex; flex-wrap: wrap; gap: 10px;
+  }
+  .neon-swatch {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all var(--transition);
+    position: relative;
+  }
+  .neon-swatch::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    transition: all var(--transition);
+  }
+  .neon-swatch:hover { transform: scale(1.15); }
+  .neon-swatch.active {
+    border-color: rgba(255,255,255,0.8);
+  }
+  .neon-swatch.active::after {
+    border-color: currentColor;
+    box-shadow: 0 0 12px currentColor;
+  }
+
+  /* Preset thumbnails */
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .preset-thumb {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    transition: all var(--transition);
+    background: var(--bg);
+  }
+  .preset-thumb canvas {
+    width: 100%; height: 100%;
+    display: block;
+  }
+  .preset-thumb:hover {
+    border-color: rgba(0,212,255,0.4);
+    box-shadow: 0 0 16px rgba(0,212,255,0.1);
+    transform: translateY(-2px);
+  }
+  .preset-thumb .name {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    font-size: 9px;
+    text-align: center;
+    padding: 3px 4px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.8));
+    color: rgba(255,255,255,0.7);
+  }
+
+  /* Action buttons */
+  .action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .glow-btn {
+    padding: 12px 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.02);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-align: center;
+  }
+  .glow-btn:hover {
+    background: rgba(0,212,255,0.08);
+    border-color: rgba(0,212,255,0.3);
+    color: var(--neon-blue);
+  }
+  .glow-btn.primary {
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(168,85,247,0.15));
+    border-color: rgba(0,212,255,0.3);
+    color: var(--neon-blue);
+  }
+  .glow-btn.primary:hover {
+    box-shadow: 0 0 20px rgba(0,212,255,0.15);
+    background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(168,85,247,0.2));
+  }
+
+  /* ── Canvas area ───────────────────────────────────────────── */
+  .canvas-area {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .canvas-area::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(0,212,255,0.02) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .canvas-area canvas {
+    display: block;
+    border-radius: 6px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.5);
+  }
+
+  /* Canvas glow ring */
+  .canvas-glow {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  /* ── Bottom bar ─────────────────────────────────────────────── */
+  .bottom-bar {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 6px;
+  }
+  .bottom-bar button {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition);
+    font-size: 15px;
+  }
+  .bottom-bar button:hover {
+    background: rgba(0,212,255,0.08);
+    color: var(--neon-blue);
+    border-color: rgba(0,212,255,0.2);
+  }
+  .bottom-bar button.active {
+    background: rgba(0,212,255,0.12);
+    color: var(--neon-blue);
+    border-color: rgba(0,212,255,0.3);
+    box-shadow: 0 0 10px rgba(0,212,255,0.1);
+  }
+  .bottom-bar .sep {
+    width: 1px;
+    background: var(--border);
+    margin: 6px 3px;
+  }
+
+  /* ── Mobile toggle ─────────────────────────────────────────── */
+  .mobile-toggle {
+    display: none;
+    position: absolute;
+    top: 12px; left: 12px;
+    z-index: 200;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: rgba(10,10,15,0.9);
+    border: 1px solid var(--border);
+    color: var(--neon-blue);
+    cursor: pointer;
+    align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 12px rgba(0,212,255,0.1);
+  }
+  .sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 149;
+  }
+
+  /* ── Responsive ────────────────────────────────────────────── */
+  @media (max-width: 900px) {
+    .controls { width: 260px; }
+  }
+  @media (max-width: 720px) {
+    .mobile-toggle { display: flex; }
+    .controls {
+      position: fixed;
+      top: 56px; left: 0; bottom: 0;
+      z-index: 150;
+      width: 300px;
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .controls.open { transform: translateX(0); }
+    .sidebar-overlay.open { display: block; }
+    .header-stat { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-brand">
+    <div class="logo"></div>
+    <span class="title">Spirograph Studio</span>
+  </div>
+  <div class="header-right">
+    <span class="header-stat">Points: <span class="val" id="statPoints">0</span></span>
+    <span class="header-stat">Ratio: <span class="val" id="statRatio">5:2</span></span>
+    <button class="neon-btn blue" id="btnExport">Export</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle panel">&#9776;</button>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Controls -->
+  <aside class="controls" id="controlsPanel">
+
+    <div class="ctrl-section">
+      <div class="ctrl-title">Geometry</div>
+
+      <div class="slider-group">
+        <div class="slider-header">
+          <span class="slider-label">Outer Radius (R)</span>
+          <span class="slider-val" id="valR">200</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-track-fill blue" id="fillR"></div>
+          <input type="range" class="neon-range" id="sliderR" min="80" max="300" value="200">
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-header">
+          <span class="slider-label">Inner Radius (r)</span>
+          <span class="slider-val" id="valR2">80</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-track-fill pink" id="fillR2"></div>
+          <input type="range" class="neon-range pink" id="sliderR2" min="10" max="200" value="80">
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-header">
+          <span class="slider-label">Pen Offset (d)</span>
+          <span class="slider-val" id="valD">60</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-track-fill purple" id="fillD"></div>
+          <input type="range" class="neon-range purple" id="sliderD" min="5" max="200" value="60">
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-header">
+          <span class="slider-label">Line Width</span>
+          <span class="slider-val" id="valLW">1.6</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-track-fill blue" id="fillLW"></div>
+          <input type="range" class="neon-range" id="sliderLW" min="0.5" max="5" step="0.1" value="1.6">
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-header">
+          <span class="slider-label">Glow Intensity</span>
+          <span class="slider-val" id="valGlow">15</span>
+        </div>
+        <div class="slider-wrap">
+          <div class="slider-track-fill pink" id="fillGlow"></div>
+          <input type="range" class="neon-range pink" id="sliderGlow" min="0" max="40" value="15">
+        </div>
+      </div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-title">Color Scheme</div>
+      <div class="neon-palette" id="neonPalette"></div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-title">Presets</div>
+      <div class="preset-row" id="presetRow"></div>
+    </div>
+
+    <div class="ctrl-section">
+      <div class="ctrl-title">Actions</div>
+      <div class="action-grid">
+        <button class="glow-btn primary" id="btnDraw">&#9654; Animate</button>
+        <button class="glow-btn" id="btnInstant">&#9889; Instant</button>
+        <button class="glow-btn" id="btnRandom">&#9861; Random</button>
+        <button class="glow-btn" id="btnClear">&#10005; Clear</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Canvas -->
+  <div class="canvas-area" id="canvasArea">
+    <canvas id="mainCanvas"></canvas>
+    <div class="bottom-bar">
+      <button id="tbGrid" title="Grid">&#9783;</button>
+      <button id="tbGlow" class="active" title="Glow">&#10024;</button>
+      <div class="sep"></div>
+      <button id="tbZoomIn" title="Zoom in">+</button>
+      <button id="tbZoomOut" title="Zoom out">&minus;</button>
+      <div class="sep"></div>
+      <button id="tbCenter" title="Reset">&#8634;</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const area = document.getElementById('canvasArea');
+
+  /* ── State ─────────────────────────────────────────────────── */
+  let animating = false;
+  let animationId = null;
+  let angle = 0;
+  let speed = 1;
+  let showGrid = false;
+  let glowEnabled = true;
+  let lineWidth = 1.6;
+  let glowIntensity = 15;
+
+  /* ── Neon color schemes ────────────────────────────────────── */
+  const schemes = [
+    { name: 'Cyan',      colors: ['#00d4ff','#00ffcc','#00e5ff','#40c4ff'], glow: 'rgba(0,212,255,0.6)' },
+    { name: 'Magenta',   colors: ['#ff2d8a','#ff6bc1','#e040fb','#ff4081'], glow: 'rgba(255,45,138,0.6)' },
+    { name: 'Violet',    colors: ['#a855f7','#7c4dff','#651fff','#b388ff'], glow: 'rgba(168,85,247,0.6)' },
+    { name: 'Emerald',   colors: ['#00ff88','#69f0ae','#00e676','#76ff03'], glow: 'rgba(0,255,136,0.6)' },
+    { name: 'Amber',     colors: ['#ff8800','#ffab40','#ffc107','#ffd740'], glow: 'rgba(255,136,0,0.6)' },
+    { name: 'Rainbow',   colors: ['#ff2d8a','#ff8800','#00ff88','#00d4ff'], glow: 'rgba(255,255,255,0.4)' },
+    { name: 'Ice',       colors: ['#e0f7fa','#80deea','#4dd0e1','#00bcd4'], glow: 'rgba(0,188,212,0.5)' },
+    { name: 'Solar',     colors: ['#ff6b6b','#ffa07a','#ffd93d','#ff8a5c'], glow: 'rgba(255,107,107,0.5)' },
+    { name: 'Phantom',   colors: ['#b388ff','#7c4dff','#651fff','#aa00ff'], glow: 'rgba(170,0,255,0.5)' },
+  ];
+  let currentScheme = 0;
+
+  /* ── Canvas sizing ─────────────────────────────────────────── */
+  function resizeCanvas() {
+    const rect = area.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const size = Math.min(rect.width, rect.height) - 30;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + 'px';
+    canvas.style.height = size + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawFull();
+  }
+
+  /* ── Slider track fill ─────────────────────────────────────── */
+  function updateFill(slider, fill) {
+    const pct = (slider.value - slider.min) / (slider.max - slider.min) * 100;
+    fill.style.width = pct + '%';
+  }
+  function bindSlider(sliderId, valId, fillId) {
+    const slider = document.getElementById(sliderId);
+    const val = document.getElementById(valId);
+    const fill = document.getElementById(fillId);
+    const update = () => {
+      val.textContent = slider.value;
+      updateFill(slider, fill);
+    };
+    slider.addEventListener('input', update);
+    update();
+  }
+  bindSlider('sliderR', 'valR', 'fillR');
+  bindSlider('sliderR2', 'valR2', 'fillR2');
+  bindSlider('sliderD', 'valD', 'fillD');
+  bindSlider('sliderLW', 'valLW', 'fillLW');
+  bindSlider('sliderGlow', 'valGlow', 'fillGlow');
+
+  document.getElementById('sliderLW').addEventListener('input', function() {
+    lineWidth = parseFloat(this.value);
+    drawFull();
+  });
+  document.getElementById('sliderGlow').addEventListener('input', function() {
+    glowIntensity = parseInt(this.value);
+    drawFull();
+  });
+  ['sliderR','sliderR2','sliderD'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      updateRatio();
+      drawFull();
+    });
+  });
+
+  /* ── GCD ───────────────────────────────────────────────────── */
+  function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+  function updateRatio() {
+    const R = +document.getElementById('sliderR').value;
+    const r = +document.getElementById('sliderR2').value;
+    const g = gcd(R, r);
+    document.getElementById('statRatio').textContent = `${R/g}:${r/g}`;
+  }
+
+  /* ── Color palette ─────────────────────────────────────────── */
+  const paletteEl = document.getElementById('neonPalette');
+  schemes.forEach((scheme, i) => {
+    const el = document.createElement('div');
+    el.className = 'neon-swatch' + (i === 0 ? ' active' : '');
+    el.style.background = `linear-gradient(135deg, ${scheme.colors[0]}, ${scheme.colors[2]})`;
+    el.style.color = scheme.glow;
+    el.title = scheme.name;
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.neon-swatch').forEach(s => s.classList.remove('active'));
+      el.classList.add('active');
+      currentScheme = i;
+      drawFull();
+    });
+    paletteEl.appendChild(el);
+  });
+
+  /* ── Spirograph drawing with glow ──────────────────────────── */
+  function drawSpirographGlow(R, r, d, maxAngle, scheme, lw, glow) {
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const cx = w / 2, cy = w / 2;
+    const colors = scheme.colors;
+
+    const steps = Math.max(3000, Math.floor(maxAngle * 25));
+    const dt = maxAngle / steps;
+
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (glow > 0) {
+      ctx.shadowColor = scheme.glow;
+      ctx.shadowBlur = glow;
+    } else {
+      ctx.shadowBlur = 0;
+    }
+
+    let prevX, prevY;
+    for (let i = 0; i <= steps; i++) {
+      const t = i * dt;
+      const x = cx + (R - r) * Math.cos(t) + d * Math.cos((R - r) / r * t);
+      const y = cy + (R - r) * Math.sin(t) - d * Math.sin((R - r) / r * t);
+
+      if (i > 0) {
+        const seg = Math.floor(i / (steps / colors.length)) % colors.length;
+        ctx.strokeStyle = colors[seg];
+        ctx.globalAlpha = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+
+        // Second pass for extra glow
+        if (glow > 10) {
+          ctx.globalAlpha = 0.3;
+          ctx.lineWidth = lw * 2.5;
+          ctx.beginPath();
+          ctx.moveTo(prevX, prevY);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.lineWidth = lw;
+        }
+      }
+      prevX = x; prevY = y;
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  }
+
+  function drawGridNeon(w) {
+    const cx = w / 2, cy = w / 2;
+    ctx.strokeStyle = 'rgba(0,212,255,0.04)';
+    ctx.lineWidth = 0.5;
+    for (let r = 40; r < w / 2; r += 40) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(0,212,255,0.06)';
+    ctx.beginPath();
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, w);
+    ctx.moveTo(0, cy); ctx.lineTo(w, cy);
+    ctx.stroke();
+  }
+
+  function drawFull() {
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, w, w);
+    if (showGrid) drawGridNeon(w);
+
+    const R = +document.getElementById('sliderR').value;
+    const r = +document.getElementById('sliderR2').value;
+    const d = +document.getElementById('sliderD').value;
+    const fullAngle = 2 * Math.PI * (r / gcd(R, r));
+
+    drawSpirographGlow(R, r, d, fullAngle, schemes[currentScheme], lineWidth, glowEnabled ? glowIntensity : 0);
+    document.getElementById('statPoints').textContent = Math.floor(fullAngle * 25);
+  }
+
+  /* ── Animation ─────────────────────────────────────────────── */
+  function animate() {
+    const R = +document.getElementById('sliderR').value;
+    const r = +document.getElementById('sliderR2').value;
+    const d = +document.getElementById('sliderD').value;
+    const fullAngle = 2 * Math.PI * (r / gcd(R, r));
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    const cx = w / 2, cy = w / 2;
+    const scheme = schemes[currentScheme];
+
+    function frame() {
+      if (!animating) return;
+      angle += 0.03 * speed;
+      if (angle > fullAngle) angle = 0;
+
+      ctx.clearRect(0, 0, w, w);
+      if (showGrid) drawGridNeon(w);
+      drawSpirographGlow(R, r, d, angle, scheme, lineWidth, glowEnabled ? glowIntensity : 0);
+
+      // Draw rotor
+      const rx = cx + (R - r) * Math.cos(angle);
+      const ry = cy + (R - r) * Math.sin(angle);
+      ctx.strokeStyle = 'rgba(0,212,255,0.2)';
+      ctx.lineWidth = 1;
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(rx, ry, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const px = rx + d * Math.cos((R - r) / r * angle);
+      const py = ry - d * Math.sin((R - r) / r * angle);
+      ctx.fillStyle = scheme.colors[0];
+      ctx.shadowColor = scheme.glow;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      document.getElementById('statPoints').textContent = `${(angle / fullAngle * 100).toFixed(0)}%`;
+      animationId = requestAnimationFrame(frame);
+    }
+    frame();
+  }
+
+  /* ── Actions ───────────────────────────────────────────────── */
+  document.getElementById('btnDraw').addEventListener('click', function() {
+    if (animating) {
+      animating = false;
+      cancelAnimationFrame(animationId);
+      this.innerHTML = '&#9654; Animate';
+    } else {
+      angle = 0;
+      animating = true;
+      this.innerHTML = '&#9646;&#9646; Pause';
+      animate();
+    }
+  });
+  document.getElementById('btnClear').addEventListener('click', () => {
+    animating = false;
+    cancelAnimationFrame(animationId);
+    angle = 0;
+    document.getElementById('btnDraw').innerHTML = '&#9654; Animate';
+    const w = canvas.width / (window.devicePixelRatio || 1);
+    ctx.clearRect(0, 0, w, w);
+    if (showGrid) drawGridNeon(w);
+    document.getElementById('statPoints').textContent = '0';
+  });
+  document.getElementById('btnInstant').addEventListener('click', () => {
+    animating = false;
+    cancelAnimationFrame(animationId);
+    document.getElementById('btnDraw').innerHTML = '&#9654; Animate';
+    drawFull();
+  });
+  document.getElementById('btnRandom').addEventListener('click', () => {
+    const ri = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    document.getElementById('sliderR').value = ri(100, 280);
+    document.getElementById('sliderR2').value = ri(20, 180);
+    document.getElementById('sliderD').value = ri(10, 180);
+    ['sliderR','sliderR2','sliderD'].forEach(id => {
+      const s = document.getElementById(id);
+      const v = document.getElementById('val' + id.replace('slider',''));
+      if(v) v.textContent = s.value;
+      const f = document.getElementById('fill' + id.replace('slider',''));
+      if(f) updateFill(s, f);
+    });
+    document.getElementById('valR').textContent = document.getElementById('sliderR').value;
+    document.getElementById('valR2').textContent = document.getElementById('sliderR2').value;
+    document.getElementById('valD').textContent = document.getElementById('sliderD').value;
+    updateFill(document.getElementById('sliderR'), document.getElementById('fillR'));
+    updateFill(document.getElementById('sliderR2'), document.getElementById('fillR2'));
+    updateFill(document.getElementById('sliderD'), document.getElementById('fillD'));
+    currentScheme = ri(0, schemes.length - 1);
+    document.querySelectorAll('.neon-swatch').forEach((s, i) => s.classList.toggle('active', i === currentScheme));
+    updateRatio();
+    drawFull();
+  });
+
+  /* ── Toolbar ───────────────────────────────────────────────── */
+  document.getElementById('tbGrid').addEventListener('click', function() {
+    showGrid = !showGrid;
+    this.classList.toggle('active', showGrid);
+    drawFull();
+  });
+  document.getElementById('tbGlow').addEventListener('click', function() {
+    glowEnabled = !glowEnabled;
+    this.classList.toggle('active', glowEnabled);
+    drawFull();
+  });
+  document.getElementById('tbCenter').addEventListener('click', () => drawFull());
+
+  /* ── Mobile sidebar ────────────────────────────────────────── */
+  const controls = document.getElementById('controlsPanel');
+  const overlay = document.getElementById('sidebarOverlay');
+  document.getElementById('mobileToggle').addEventListener('click', () => {
+    controls.classList.toggle('open');
+    overlay.classList.toggle('open');
+  });
+  overlay.addEventListener('click', () => {
+    controls.classList.remove('open');
+    overlay.classList.remove('open');
+  });
+
+  /* ── Presets ───────────────────────────────────────────────── */
+  const presets = [
+    { R: 200, r: 80,  d: 60,  name: 'Classic' },
+    { R: 200, r: 50,  d: 50,  name: 'Pentagram' },
+    { R: 250, r: 100, d: 80,  name: 'Flower' },
+    { R: 180, r: 60,  d: 55,  name: 'Starfish' },
+    { R: 220, r: 70,  d: 70,  name: 'Mandala' },
+    { R: 200, r: 120, d: 90,  name: 'Loops' },
+    { R: 160, r: 45,  d: 40,  name: 'Spiro Star' },
+    { R: 240, r: 90,  d: 100, name: 'Rosette' },
+    { R: 200, r: 150, d: 75,  name: 'Turban' },
+  ];
+
+  const presetRow = document.getElementById('presetRow');
+  presets.forEach((preset, i) => {
+    const card = document.createElement('div');
+    card.className = 'preset-thumb';
+    const c = document.createElement('canvas');
+    c.width = 140; c.height = 140;
+    card.appendChild(c);
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = preset.name;
+    card.appendChild(name);
+
+    card.addEventListener('click', () => {
+      document.getElementById('sliderR').value = preset.R;
+      document.getElementById('sliderR2').value = preset.r;
+      document.getElementById('sliderD').value = preset.d;
+      document.getElementById('valR').textContent = preset.R;
+      document.getElementById('valR2').textContent = preset.r;
+      document.getElementById('valD').textContent = preset.d;
+      updateFill(document.getElementById('sliderR'), document.getElementById('fillR'));
+      updateFill(document.getElementById('sliderR2'), document.getElementById('fillR2'));
+      updateFill(document.getElementById('sliderD'), document.getElementById('fillD'));
+      updateRatio();
+      drawFull();
+    });
+
+    presetRow.appendChild(card);
+
+    // Draw mini preview with glow
+    const pctx = c.getContext('2d');
+    const scheme = schemes[i % schemes.length];
+    const pcx = 70, pcy = 70, scale = 0.28;
+    const fullAngle = 2 * Math.PI * (preset.r / gcd(preset.R, preset.r));
+    const steps = 1200;
+    const dt = fullAngle / steps;
+
+    pctx.lineWidth = 1;
+    pctx.lineCap = 'round';
+    pctx.shadowColor = scheme.glow;
+    pctx.shadowBlur = 6;
+
+    let px, py;
+    for (let j = 0; j <= steps; j++) {
+      const t = j * dt;
+      const x = pcx + ((preset.R - preset.r) * Math.cos(t) + preset.d * Math.cos((preset.R - preset.r) / preset.r * t)) * scale;
+      const y = pcy + ((preset.R - preset.r) * Math.sin(t) - preset.d * Math.sin((preset.R - preset.r) / preset.r * t)) * scale;
+      if (j > 0) {
+        const seg = Math.floor(j / (steps / scheme.colors.length)) % scheme.colors.length;
+        pctx.strokeStyle = scheme.colors[seg];
+        pctx.globalAlpha = 0.85;
+        pctx.beginPath();
+        pctx.moveTo(px, py);
+        pctx.lineTo(x, y);
+        pctx.stroke();
+      }
+      px = x; py = y;
+    }
+    pctx.globalAlpha = 1;
+    pctx.shadowBlur = 0;
+  });
+
+  /* ── Init ──────────────────────────────────────────────────── */
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+  updateRatio();
+  drawFull();
+
+})();
+</script>
+</body>
+</html>

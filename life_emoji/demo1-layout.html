@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 1 - Emoji Life Layout Redesign</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400..900&family=Plus+Jakarta+Sans:wght@300..800&display=swap');
+
+  :root {
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --bg-app: #0a0e1a;
+    --bg-card: rgba(15, 23, 42, 0.55);
+    --bg-card-hover: rgba(20, 30, 55, 0.7);
+    --border-card: rgba(255,255,255,0.06);
+    --border-glow: rgba(255, 36, 66, 0.3);
+    --text-main: #F9FAFB;
+    --text-muted: #9CA3AF;
+    --text-dim: #8892A8;
+    --color-accent: #FF2442;
+    --color-accent-light: #FF5A70;
+    --color-accent-glow: rgba(255, 36, 66, 0.2);
+    --color-fav: #FBBF24;
+    --color-success: #10B981;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 24px;
+    --shadow-premium: 0 20px 40px -15px rgba(0,0,0,0.7);
+    --transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-app);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  .bg-mesh {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--bg-app);
+  }
+  .blob { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.12; }
+  .blob-1 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(20,184,166,0.8), transparent 70%); top: -10%; left: -5%; animation: f1 25s ease-in-out infinite alternate; }
+  .blob-2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(244,63,94,0.7), transparent 70%); bottom: -10%; right: -5%; animation: f2 20s ease-in-out infinite alternate-reverse; }
+  .blob-3 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(234,179,8,0.5), transparent 70%); top: 40%; left: 45%; animation: f3 18s ease-in-out infinite alternate; }
+  @keyframes f1 { to { transform: translate(80px,50px) scale(1.15) rotate(45deg); } }
+  @keyframes f2 { to { transform: translate(-60px,-80px) scale(0.9) rotate(-60deg); } }
+  @keyframes f3 { to { transform: translate(50px,-30px) scale(1.2); } }
+
+  /* Header */
+  .app-header {
+    text-align: center; padding: 28px 20px 18px;
+  }
+  .logo-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .logo-icon { font-size: 2rem; animation: bounce 4s ease-in-out infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px) scale(1.08); } }
+  .app-title {
+    font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 40%, var(--color-accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .app-subtitle { color: var(--text-muted); font-size: 0.95rem; margin-top: 6px; }
+
+  /* Main layout: sidebar + content */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 40px;
+    min-height: calc(100vh - 160px);
+  }
+
+  /* Category Sidebar */
+  .sidebar {
+    position: sticky; top: 20px; align-self: start;
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--bg-card);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-lg);
+    padding: 20px 14px;
+    box-shadow: var(--shadow-premium);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .sidebar-title {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--text-dim); padding: 8px 10px 6px;
+  }
+  .cat-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 12px; border-radius: var(--radius-sm);
+    border: 1px solid transparent; background: transparent;
+    color: var(--text-muted); cursor: pointer;
+    font-family: var(--font-sans); font-size: 0.88rem; font-weight: 600;
+    transition: var(--transition); text-align: left; width: 100%;
+  }
+  .cat-btn:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
+  .cat-btn.active {
+    background: rgba(255,36,66,0.08); border-color: var(--color-accent);
+    color: var(--text-main);
+  }
+  .cat-btn .cat-emoji { font-size: 1.3rem; flex-shrink: 0; }
+  .cat-btn .cat-count {
+    margin-left: auto; font-size: 0.7rem; font-weight: 700;
+    background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 10px;
+    color: var(--text-dim);
+  }
+
+  /* Right content area */
+  .content-area {
+    display: flex; flex-direction: column; gap: 20px; min-width: 0;
+  }
+
+  /* Search bar */
+  .search-bar-wrapper {
+    position: relative;
+  }
+  .search-bar {
+    width: 100%; padding: 14px 18px 14px 46px;
+    background: var(--bg-card); backdrop-filter: blur(20px);
+    border: 1px solid var(--border-card); border-radius: var(--radius-md);
+    color: var(--text-main); font-family: var(--font-sans); font-size: 0.95rem;
+    outline: none; transition: var(--transition);
+  }
+  .search-bar::placeholder { color: var(--text-dim); }
+  .search-bar:focus { border-color: var(--color-accent); box-shadow: 0 0 16px var(--color-accent-glow); }
+  .search-icon {
+    position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+    font-size: 1.1rem; color: var(--text-dim); pointer-events: none;
+  }
+
+  /* Glass panel */
+  .glass-panel {
+    background: var(--bg-card); backdrop-filter: blur(20px);
+    border: 1px solid var(--border-card); border-radius: var(--radius-lg);
+    padding: 24px; box-shadow: var(--shadow-premium);
+    transition: var(--transition);
+  }
+  .glass-panel:hover { border-color: var(--border-glow); }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-card);
+  }
+  .panel-title {
+    font-family: var(--font-display); font-size: 1.15rem; font-weight: 700;
+  }
+  .panel-badge {
+    font-size: 0.72rem; font-weight: 700; padding: 4px 10px;
+    border-radius: 20px; letter-spacing: 0.5px;
+  }
+  .badge-recent { background: rgba(59,130,246,0.15); color: #60A5FA; }
+  .badge-fav { background: rgba(251,191,36,0.15); color: #FBBF24; }
+
+  /* Recently Used row */
+  .recent-row {
+    display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px;
+    scrollbar-width: thin;
+  }
+  .recent-row::-webkit-scrollbar { height: 4px; }
+  .recent-row::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  /* Favorites row */
+  .fav-row {
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+
+  /* Common emoji chip */
+  .emoji-chip {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-width: 64px; padding: 10px 8px;
+    background: rgba(255,255,255,0.02); border: 1px solid var(--border-card);
+    border-radius: var(--radius-sm); cursor: pointer;
+    transition: var(--transition); flex-shrink: 0;
+  }
+  .emoji-chip:hover {
+    background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.12);
+    transform: translateY(-3px);
+  }
+  .emoji-chip .chip-emoji { font-size: 1.6rem; }
+  .emoji-chip .chip-label { font-size: 0.68rem; color: var(--text-dim); white-space: nowrap; }
+
+  .emoji-chip.fav .chip-star { color: var(--color-fav); font-size: 0.6rem; }
+
+  /* Emoji Grid */
+  .emoji-grid-section { flex: 1; }
+
+  .category-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0; margin-bottom: 12px;
+  }
+  .category-header .ch-emoji { font-size: 1.4rem; }
+  .category-header .ch-title { font-size: 0.95rem; font-weight: 700; }
+  .category-header .ch-line { flex: 1; height: 1px; background: var(--border-card); }
+
+  .emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 10px;
+  }
+  .emoji-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 14px 8px 10px;
+    background: rgba(255,255,255,0.02); border: 1px solid var(--border-card);
+    border-radius: var(--radius-md); cursor: pointer;
+    transition: var(--transition); position: relative;
+  }
+  .emoji-cell:hover {
+    background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.15);
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .emoji-cell .cell-emoji { font-size: 2rem; transition: var(--transition); }
+  .emoji-cell:hover .cell-emoji { transform: scale(1.2); }
+  .emoji-cell .cell-label { font-size: 0.72rem; color: var(--text-dim); text-align: center; line-height: 1.3; }
+
+  .emoji-cell .fav-btn {
+    position: absolute; top: 6px; right: 6px;
+    background: none; border: none; font-size: 0.8rem;
+    color: var(--text-dim); cursor: pointer; opacity: 0;
+    transition: var(--transition);
+  }
+  .emoji-cell:hover .fav-btn { opacity: 1; }
+  .emoji-cell .fav-btn.active { color: var(--color-fav); opacity: 1; }
+
+  /* Large preview on hover */
+  .preview-overlay {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #0f1629; border: 1px solid var(--border-glow);
+    border-radius: var(--radius-lg); padding: 20px 28px;
+    display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    z-index: 50; pointer-events: none;
+    opacity: 0; transform: translateY(10px) scale(0.95);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .preview-overlay.visible { opacity: 1; transform: translateY(0) scale(1); }
+  .preview-overlay .pv-emoji { font-size: 3.5rem; }
+  .preview-overlay .pv-info { display: flex; flex-direction: column; gap: 4px; }
+  .preview-overlay .pv-name { font-weight: 700; font-size: 1rem; }
+  .preview-overlay .pv-desc { font-size: 0.8rem; color: var(--text-muted); }
+  .preview-overlay .pv-hint { font-size: 0.7rem; color: var(--text-dim); margin-top: 4px; }
+
+  /* Footer */
+  .app-footer {
+    text-align: center; padding: 20px; color: var(--text-dim); font-size: 0.78rem;
+    border-top: 1px solid var(--border-card); margin-top: auto;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .main-layout { grid-template-columns: 1fr; gap: 14px; padding: 0 12px 30px; }
+    .sidebar {
+      position: static; flex-direction: row; flex-wrap: nowrap;
+      overflow-x: auto; padding: 12px; gap: 4px; max-height: none;
+      border-radius: var(--radius-md);
+    }
+    .sidebar-title { display: none; }
+    .cat-btn { flex-shrink: 0; padding: 8px 12px; font-size: 0.8rem; white-space: nowrap; }
+    .cat-btn .cat-count { display: none; }
+    .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+    .emoji-cell { padding: 10px 6px 8px; }
+    .emoji-cell .cell-emoji { font-size: 1.6rem; }
+    .preview-overlay { bottom: 12px; right: 12px; left: 12px; padding: 14px 18px; }
+    .preview-overlay .pv-emoji { font-size: 2.8rem; }
+    .app-title { font-size: 1.8rem; }
+    .glass-panel { padding: 18px 14px; border-radius: var(--radius-md); }
+  }
+
+  @media (max-width: 480px) {
+    .emoji-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+    .emoji-chip { min-width: 54px; padding: 8px 6px; }
+    .emoji-chip .chip-emoji { font-size: 1.3rem; }
+    .search-bar { padding: 12px 14px 12px 40px; font-size: 0.88rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-mesh">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<header class="app-header">
+  <div class="logo-row">
+    <span class="logo-icon">✨</span>
+    <h1 class="app-title">Emoji Life</h1>
+  </div>
+  <p class="app-subtitle">选择 Emoji，记录你的人生轨迹</p>
+</header>
+
+<div class="main-layout">
+  <!-- Category Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-title">分类导航</div>
+    <button class="cat-btn active" data-cat="all" onclick="selectCategory(this)">
+      <span class="cat-emoji">🌟</span> 全部
+      <span class="cat-count">20</span>
+    </button>
+    <button class="cat-btn" data-cat="edu" onclick="selectCategory(this)">
+      <span class="cat-emoji">📚</span> 学业与职场
+      <span class="cat-count">5</span>
+    </button>
+    <button class="cat-btn" data-cat="family" onclick="selectCategory(this)">
+      <span class="cat-emoji">👨‍👩‍👧</span> 家庭与伴侣
+      <span class="cat-count">5</span>
+    </button>
+    <button class="cat-btn" data-cat="assets" onclick="selectCategory(this)">
+      <span class="cat-emoji">🏠</span> 资产与大件
+      <span class="cat-count">5</span>
+    </button>
+    <button class="cat-btn" data-cat="life" onclick="selectCategory(this)">
+      <span class="cat-emoji">🎯</span> 生活与爱好
+      <span class="cat-count">5</span>
+    </button>
+    <button class="cat-btn" data-cat="food" onclick="selectCategory(this)">
+      <span class="cat-emoji">🍜</span> 美食探索
+      <span class="cat-count">5</span>
+    </button>
+    <button class="cat-btn" data-cat="travel" onclick="selectCategory(this)">
+      <span class="cat-emoji">✈️</span> 旅行见闻
+      <span class="cat-count">5</span>
+    </button>
+  </nav>
+
+  <!-- Content Area -->
+  <div class="content-area">
+    <!-- Search Bar -->
+    <div class="search-bar-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-bar" id="searchInput" placeholder="搜索 Emoji，例如：猫、旅行、毕业..." oninput="filterEmojis()">
+    </div>
+
+    <!-- Recently Used -->
+    <div class="glass-panel" id="recentPanel">
+      <div class="panel-header">
+        <span class="panel-title">最近使用</span>
+        <span class="panel-badge badge-recent">RECENT</span>
+      </div>
+      <div class="recent-row" id="recentRow"></div>
+    </div>
+
+    <!-- Favorites -->
+    <div class="glass-panel" id="favPanel">
+      <div class="panel-header">
+        <span class="panel-title">我的收藏</span>
+        <span class="panel-badge badge-fav">FAVORITES</span>
+      </div>
+      <div class="fav-row" id="favRow">
+        <div style="color: var(--text-dim); font-size: 0.85rem; padding: 8px 0;">
+          点击 Emoji 右上角的 ☆ 即可收藏
+        </div>
+      </div>
+    </div>
+
+    <!-- Emoji Grid -->
+    <div class="glass-panel emoji-grid-section">
+      <div class="panel-header">
+        <span class="panel-title" id="gridTitle">全部 Emoji</span>
+        <span class="panel-badge" style="background:rgba(255,255,255,0.06);color:var(--text-dim);" id="gridCount">20 个</span>
+      </div>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Large Preview Overlay -->
+<div class="preview-overlay" id="previewOverlay">
+  <span class="pv-emoji" id="pvEmoji"></span>
+  <div class="pv-info">
+    <span class="pv-name" id="pvName"></span>
+    <span class="pv-desc" id="pvDesc"></span>
+    <span class="pv-hint">点击选择此 Emoji</span>
+  </div>
+</div>
+
+<footer class="app-footer">
+  Emoji Life Layout Redesign Demo &mdash; 分类侧边栏 + 搜索 + 最近使用 + 收藏 + 大尺寸预览
+</footer>
+
+<script>
+const EMOJI_DATA = {
+  edu: { title: '学业与职场', icon: '📚', items: [
+    { e: '📖', l: '入学/读书', d: '开始新的学习旅程' },
+    { e: '🎓', l: '毕业', d: '获得学位，告别校园' },
+    { e: '💼', l: '入职', d: '开启职业生涯' },
+    { e: '💻', l: '写代码', d: '技术改变世界' },
+    { e: '👔', l: '升职加薪', d: '事业更上一层楼' }
+  ]},
+  family: { title: '家庭与伴侣', icon: '👨‍👩‍👧', items: [
+    { e: '❤️', l: '脱单', d: '遇见对的人' },
+    { e: '💍', l: '结婚', d: '携手步入婚姻' },
+    { e: '👶', l: '生娃', d: '迎来新生命' },
+    { e: '🐱', l: '养猫', d: '成为铲屎官' },
+    { e: '🐶', l: '养狗', d: '有了毛孩子' }
+  ]},
+  assets: { title: '资产与大件', icon: '🏠', items: [
+    { e: '🏠', l: '买房', d: '拥有自己的家' },
+    { e: '🚗', l: '买车', d: '出行自由' },
+    { e: '🛵', l: '小电驴', d: '城市通勤神器' },
+    { e: '🚲', l: '自行车', d: '骑行生活' },
+    { e: '💰', l: '暴富', d: '财务自由' }
+  ]},
+  life: { title: '生活与爱好', icon: '🎯', items: [
+    { e: '🪪', l: '考驾照', d: '拿到驾驶证' },
+    { e: '✈️', l: '出国旅行', d: '看更大的世界' },
+    { e: '🏃', l: '健身', d: '自律给我自由' },
+    { e: '🎸', l: '学乐器', d: '音乐陪伴生活' },
+    { e: '🎮', l: '打游戏', d: '快乐源泉' }
+  ]},
+  food: { title: '美食探索', icon: '🍜', items: [
+    { e: '🍣', l: '日料', d: '寿司与刺身' },
+    { e: '🍕', l: '披萨', d: '芝士就是力量' },
+    { e: '🧁', l: '甜品', d: '治愈系美食' },
+    { e: '🍜', l: '面条', d: '一碗热汤面' },
+    { e: '☕', l: '咖啡', d: '续命神器' }
+  ]},
+  travel: { title: '旅行见闻', icon: '✈️', items: [
+    { e: '🗼', l: '巴黎', d: '浪漫之都' },
+    { e: '🗽', l: '纽约', d: '不夜城' },
+    { e: '🏔️', l: '登山', d: '征服高峰' },
+    { e: '🏖️', l: '海滩', d: '阳光与沙滩' },
+    { e: '🎒', l: '背包客', d: '说走就走' }
+  ]}
+};
+
+let currentCat = 'all';
+let favorites = new Set();
+let recentList = ['🎓', '💼', '❤️', '🏠', '✈️'];
+
+function getAllEmojis() {
+  const all = [];
+  for (const [cat, data] of Object.entries(EMOJI_DATA)) {
+    data.items.forEach(item => all.push({ ...item, cat }));
+  }
+  return all;
+}
+
+function renderGrid(filter = '') {
+  const grid = document.getElementById('emojiGrid');
+  const searchTerm = filter.toLowerCase();
+  let items;
+
+  if (currentCat === 'all') {
+    items = getAllEmojis();
+  } else {
+    items = EMOJI_DATA[currentCat].items.map(i => ({ ...i, cat: currentCat }));
+  }
+
+  if (searchTerm) {
+    items = getAllEmojis().filter(i =>
+      i.l.toLowerCase().includes(searchTerm) ||
+      i.d.toLowerCase().includes(searchTerm) ||
+      i.e.includes(searchTerm)
+    );
+    document.getElementById('gridTitle').textContent = `搜索: "${filter}"`;
+  } else {
+    document.getElementById('gridTitle').textContent =
+      currentCat === 'all' ? '全部 Emoji' : EMOJI_DATA[currentCat].title;
+  }
+
+  document.getElementById('gridCount').textContent = `${items.length} 个`;
+
+  grid.innerHTML = items.map(item => `
+    <div class="emoji-cell"
+         data-emoji="${item.e}"
+         onmouseenter="showPreview('${item.e}','${item.l}','${item.d}')"
+         onmouseleave="hidePreview()"
+         onclick="pickEmoji('${item.e}')">
+      <button class="fav-btn ${favorites.has(item.e) ? 'active' : ''}"
+              onclick="event.stopPropagation();toggleFav('${item.e}','${item.l}')">
+        ${favorites.has(item.e) ? '★' : '☆'}
+      </button>
+      <span class="cell-emoji">${item.e}</span>
+      <span class="cell-label">${item.l}</span>
+    </div>
+  `).join('');
+}
+
+function renderRecent() {
+  const row = document.getElementById('recentRow');
+  row.innerHTML = recentList.map(e => {
+    const info = getAllEmojis().find(i => i.e === e);
+    return `<div class="emoji-chip" onclick="pickEmoji('${e}')">
+      <span class="chip-emoji">${e}</span>
+      <span class="chip-label">${info ? info.l : e}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderFavorites() {
+  const row = document.getElementById('favRow');
+  if (favorites.size === 0) {
+    row.innerHTML = '<div style="color:var(--text-dim);font-size:0.85rem;padding:8px 0;">点击 Emoji 右上角的 ☆ 即可收藏</div>';
+    return;
+  }
+  row.innerHTML = [...favorites].map(e => {
+    const info = getAllEmojis().find(i => i.e === e);
+    return `<div class="emoji-chip fav" onclick="pickEmoji('${e}')">
+      <span class="chip-star">★</span>
+      <span class="chip-emoji">${e}</span>
+      <span class="chip-label">${info ? info.l : e}</span>
+    </div>`;
+  }).join('');
+}
+
+function selectCategory(btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCat = btn.dataset.cat;
+  document.getElementById('searchInput').value = '';
+  renderGrid();
+}
+
+function filterEmojis() {
+  renderGrid(document.getElementById('searchInput').value);
+}
+
+function showPreview(e, name, desc) {
+  const overlay = document.getElementById('previewOverlay');
+  document.getElementById('pvEmoji').textContent = e;
+  document.getElementById('pvName').textContent = name;
+  document.getElementById('pvDesc').textContent = desc;
+  overlay.classList.add('visible');
+}
+
+function hidePreview() {
+  document.getElementById('previewOverlay').classList.remove('visible');
+}
+
+function pickEmoji(e) {
+  if (!recentList.includes(e)) {
+    recentList.unshift(e);
+    if (recentList.length > 10) recentList.pop();
+    renderRecent();
+  }
+  // Visual feedback
+  const toast = document.createElement('div');
+  toast.textContent = `已选择 ${e}`;
+  toast.style.cssText = `
+    position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    background:rgba(16,185,129,0.9);color:#fff;padding:10px 24px;
+    border-radius:30px;font-weight:700;font-size:0.9rem;z-index:200;
+    animation:fadeInOut 1.5s ease forwards;
+  `;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 1500);
+}
+
+function toggleFav(e, label) {
+  if (favorites.has(e)) {
+    favorites.delete(e);
+  } else {
+    favorites.add(e);
+  }
+  renderGrid(document.getElementById('searchInput').value);
+  renderFavorites();
+}
+
+// Init
+renderRecent();
+renderGrid();
+
+// CSS animation for toast
+const style = document.createElement('style');
+style.textContent = `@keyframes fadeInOut { 0%{opacity:0;transform:translateX(-50%) translateY(-10px)} 15%{opacity:1;transform:translateX(-50%) translateY(0)} 85%{opacity:1} 100%{opacity:0;transform:translateX(-50%) translateY(-10px)} }`;
+document.head.appendChild(style);
+</script>
+</body>
+</html>

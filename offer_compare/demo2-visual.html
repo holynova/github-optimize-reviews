@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offer 比较器 — 数据可视化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --teal: #0d9488;
+    --teal-light: rgba(13, 148, 136, 0.15);
+    --rose: #e11d48;
+    --rose-light: rgba(225, 29, 72, 0.15);
+    --amber: #d97706;
+    --amber-light: rgba(217, 119, 6, 0.15);
+    --blue: #2563eb;
+    --blue-light: rgba(37, 99, 235, 0.15);
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 40px 0 32px;
+  }
+  .header h1 {
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .header p {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+
+  /* Section titles */
+  .section-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    width: 4px;
+    height: 20px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--teal), var(--blue));
+    flex-shrink: 0;
+  }
+
+  /* Card */
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    transition: box-shadow 0.2s;
+  }
+  .card:hover {
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* Metric cards row */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .metric-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .metric-card .icon {
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .metric-card .value {
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .metric-card .label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .metric-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+  .metric-card.teal::after { background: var(--teal); }
+  .metric-card.rose::after { background: var(--rose); }
+  .metric-card.amber::after { background: var(--amber); }
+  .metric-card.blue::after { background: var(--blue); }
+  .metric-card.teal .value { color: var(--teal); }
+  .metric-card.rose .value { color: var(--rose); }
+  .metric-card.amber .value { color: var(--amber); }
+  .metric-card.blue .value { color: var(--blue); }
+
+  /* Offer tags */
+  .offer-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fff;
+  }
+  .offer-tag.a { background: var(--teal); }
+  .offer-tag.b { background: var(--rose); }
+  .offer-tag.c { background: var(--amber); }
+  .offer-tag.d { background: var(--blue); }
+
+  /* Charts grid */
+  .charts-grid {
+    display: grid;
+    gap: 24px;
+    margin-bottom: 28px;
+  }
+  .charts-grid.two-col {
+    grid-template-columns: 1fr 1fr;
+  }
+  .charts-grid.single {
+    grid-template-columns: 1fr;
+  }
+  .chart-wrapper {
+    position: relative;
+    width: 100%;
+  }
+
+  /* Radar section */
+  .radar-section {
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 20px;
+    align-items: start;
+  }
+  .radar-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Weight badges */
+  .weight-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #fff;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* Summary row */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .summary-item {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .summary-item .emoji {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+  .summary-item .text strong {
+    display: block;
+    font-size: 0.95rem;
+  }
+  .summary-item .text span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .metrics-row {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .charts-grid.two-col {
+      grid-template-columns: 1fr;
+    }
+    .radar-section {
+      grid-template-columns: 1fr;
+    }
+    .radar-legend {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .summary-row {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    .metrics-row {
+      grid-template-columns: 1fr;
+    }
+    .container {
+      padding: 16px 12px 40px;
+    }
+    .card {
+      padding: 16px;
+    }
+  }
+
+  /* Tooltip style override for chart.js */
+  .chartjs-tooltip {
+    font-family: 'Inter', sans-serif !important;
+  }
+
+  /* Fade-in animation */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeInUp 0.6s ease forwards;
+  }
+  @keyframes fadeInUp {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .fade-in:nth-child(2) { animation-delay: 0.08s; }
+  .fade-in:nth-child(3) { animation-delay: 0.16s; }
+  .fade-in:nth-child(4) { animation-delay: 0.24s; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header fade-in">
+    <h1>Offer 比较器 — 数据可视化</h1>
+    <p>基于多维数据的智能决策看板，助你选出最优 Offer</p>
+  </div>
+
+  <!-- Summary row -->
+  <div class="summary-row fade-in">
+    <div class="summary-item">
+      <span class="emoji">🏢</span>
+      <div class="text">
+        <strong>对比方案：字节跳动 / 腾讯 / 美团 / 快手</strong>
+        <span>4 个 Offer · 5 维评估 · 3 年预测</span>
+      </div>
+    </div>
+    <div class="summary-item">
+      <span class="emoji">📅</span>
+      <div class="text">
+        <strong>评估日期：2026 年 6 月 23 日</strong>
+        <span>数据已同步至最新基准薪资报告</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Animated Counters -->
+  <div class="metrics-row">
+    <div class="metric-card teal fade-in">
+      <span class="icon">🏆</span>
+      <div class="value" data-counter="text" data-value="字节跳动">字节跳动</div>
+      <div class="label">最优方案</div>
+    </div>
+    <div class="metric-card rose fade-in">
+      <span class="icon">💰</span>
+      <div class="value" data-counter="currency" data-value="850000" data-prefix="¥" data-suffix="">¥0</div>
+      <div class="label">最高总包</div>
+    </div>
+    <div class="metric-card amber fade-in">
+      <span class="icon">⏱️</span>
+      <div class="value" data-counter="currency" data-value="420" data-prefix="¥" data-suffix="/h">¥0/h</div>
+      <div class="label">最高时薪</div>
+    </div>
+    <div class="metric-card blue fade-in">
+      <span class="icon">📊</span>
+      <div class="value" data-counter="currency" data-value="230000" data-prefix="¥" data-suffix="">¥0</div>
+      <div class="label">最大差异</div>
+    </div>
+  </div>
+
+  <!-- Radar Chart -->
+  <div class="card fade-in" style="margin-bottom: 28px;">
+    <div class="section-title">多维雷达对比</div>
+    <div class="radar-section">
+      <div class="chart-wrapper" style="max-width: 520px; margin: 0 auto;">
+        <canvas id="radarChart"></canvas>
+      </div>
+      <div class="radar-legend">
+        <div class="legend-item">
+          <span class="legend-dot" style="background: var(--teal);"></span>
+          <span><span class="offer-tag a">A</span> 字节跳动</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background: var(--rose);"></span>
+          <span><span class="offer-tag b">B</span> 腾讯</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background: var(--amber);"></span>
+          <span><span class="offer-tag c">C</span> 美团</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-dot" style="background: var(--blue);"></span>
+          <span><span class="offer-tag d">D</span> 快手</span>
+        </div>
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+          <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 8px;">当前权重</div>
+          <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.8;">
+            薪资水平 <span class="weight-badge" style="background: var(--teal);">30%</span><br>
+            发展前景 <span class="weight-badge" style="background: var(--rose);">25%</span><br>
+            工作生活平衡 <span class="weight-badge" style="background: var(--amber);">20%</span><br>
+            团队氛围 <span class="weight-badge" style="background: var(--blue);">15%</span><br>
+            稳定性 <span class="weight-badge" style="background: #8b5cf6;">10%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stacked Bar + Line Chart row -->
+  <div class="charts-grid two-col">
+    <div class="card fade-in">
+      <div class="section-title">薪酬结构拆解</div>
+      <div class="chart-wrapper">
+        <canvas id="stackedBarChart"></canvas>
+      </div>
+    </div>
+    <div class="card fade-in">
+      <div class="section-title">5 年总包增长预测</div>
+      <div class="chart-wrapper">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Horizontal bar + Donut row -->
+  <div class="charts-grid two-col">
+    <div class="card fade-in">
+      <div class="section-title">时薪对比</div>
+      <div class="chart-wrapper">
+        <canvas id="hourlyBarChart"></canvas>
+      </div>
+    </div>
+    <div class="card fade-in">
+      <div class="section-title">税后年收入对比</div>
+      <div class="chart-wrapper">
+        <canvas id="donutChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ============================================
+     COLOR PALETTE
+     ============================================ */
+  const COLORS = {
+    teal:  { solid: '#0d9488', light: 'rgba(13,148,136,0.15)', bg: 'rgba(13,148,136,0.08)' },
+    rose:  { solid: '#e11d48', light: 'rgba(225,29,72,0.15)',  bg: 'rgba(225,29,72,0.08)' },
+    amber: { solid: '#d97706', light: 'rgba(217,119,6,0.15)',  bg: 'rgba(217,119,6,0.08)' },
+    blue:  { solid: '#2563eb', light: 'rgba(37,99,235,0.15)',  bg: 'rgba(37,99,235,0.08)' }
+  };
+
+  const OFFER_NAMES = ['字节跳动', '腾讯', '美团', '快手'];
+  const OFFER_KEYS = ['teal', 'rose', 'amber', 'blue'];
+
+  /* ============================================
+     CHART.JS GLOBAL DEFAULTS
+     ============================================ */
+  Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = '#475569';
+  Chart.defaults.plugins.tooltip.backgroundColor = '#0f172a';
+  Chart.defaults.plugins.tooltip.titleFont = { weight: '600', size: 13 };
+  Chart.defaults.plugins.tooltip.bodyFont = { size: 12 };
+  Chart.defaults.plugins.tooltip.cornerRadius = 8;
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.displayColors = true;
+  Chart.defaults.plugins.tooltip.boxPadding = 4;
+  Chart.defaults.responsive = true;
+  Chart.defaults.maintainAspectRatio = true;
+
+  /* ============================================
+     ANIMATED COUNTERS
+     ============================================ */
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function formatNumber(n) {
+    if (n >= 10000) {
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function animateCounters() {
+    const duration = 2000;
+    const counters = document.querySelectorAll('[data-counter="currency"]');
+    const startTime = performance.now();
+
+    function update(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutCubic(progress);
+
+      counters.forEach(el => {
+        const target = parseInt(el.getAttribute('data-value'), 10);
+        const prefix = el.getAttribute('data-prefix') || '';
+        const suffix = el.getAttribute('data-suffix') || '';
+        const current = Math.round(easedProgress * target);
+        el.textContent = prefix + formatNumber(current) + suffix;
+      });
+
+      if (progress < 1) {
+        requestAnimationFrame(update);
+      }
+    }
+
+    requestAnimationFrame(update);
+  }
+
+  /* ============================================
+     RADAR CHART
+     ============================================ */
+  function createRadarChart() {
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: ['薪资水平', '发展前景', '工作生活平衡', '团队氛围', '稳定性'],
+        datasets: [
+          {
+            label: '字节跳动',
+            data: [92, 90, 60, 78, 70],
+            borderColor: COLORS.teal.solid,
+            backgroundColor: COLORS.teal.light,
+            borderWidth: 2.5,
+            pointBackgroundColor: COLORS.teal.solid,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          },
+          {
+            label: '腾讯',
+            data: [85, 82, 80, 88, 85],
+            borderColor: COLORS.rose.solid,
+            backgroundColor: COLORS.rose.light,
+            borderWidth: 2.5,
+            pointBackgroundColor: COLORS.rose.solid,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          },
+          {
+            label: '美团',
+            data: [78, 85, 72, 75, 80],
+            borderColor: COLORS.amber.solid,
+            backgroundColor: COLORS.amber.light,
+            borderWidth: 2.5,
+            pointBackgroundColor: COLORS.amber.solid,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          },
+          {
+            label: '快手',
+            data: [88, 75, 65, 70, 68],
+            borderColor: COLORS.blue.solid,
+            backgroundColor: COLORS.blue.light,
+            borderWidth: 2.5,
+            pointBackgroundColor: COLORS.blue.solid,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: function(items) { return items[0].label; },
+              label: function(ctx) {
+                return ' ' + ctx.dataset.label + '：' + ctx.raw + ' 分';
+              }
+            }
+          }
+        },
+        scales: {
+          r: {
+            beginAtZero: true,
+            min: 0,
+            max: 100,
+            ticks: {
+              stepSize: 20,
+              font: { size: 10 },
+              backdropColor: 'transparent',
+              color: '#94a3b8'
+            },
+            grid: {
+              color: '#e2e8f0',
+              lineWidth: 1
+            },
+            angleLines: {
+              color: '#e2e8f0',
+              lineWidth: 1
+            },
+            pointLabels: {
+              font: { size: 12, weight: '600' },
+              color: '#334155',
+              padding: 12
+            }
+          }
+        }
+      }
+    });
+  }
+
+  /* ============================================
+     STACKED BAR CHART
+     ============================================ */
+  function createStackedBarChart() {
+    const ctx = document.getElementById('stackedBarChart').getContext('2d');
+
+    const baseSalary   = [450000, 420000, 400000, 440000];
+    const bonus        = [120000, 100000, 90000, 110000];
+    const rsu          = [200000, 250000, 150000, 220000];
+    const welfare      = [ 80000,  80000,  70000,  75000];
+
+    const totals = baseSalary.map((_, i) => baseSalary[i] + bonus[i] + rsu[i] + welfare[i]);
+
+    // Plugin: draw total labels on top of bars
+    const totalLabelPlugin = {
+      id: 'totalLabel',
+      afterDatasetsDraw(chart) {
+        const { ctx: c } = chart;
+        const meta0 = chart.getDatasetMeta(0);
+        meta0.data.forEach((bar, i) => {
+          const x = bar.x;
+          const topDataset = chart.data.datasets.length - 1;
+          const topBar = chart.getDatasetMeta(topDataset).data[i];
+          const y = topBar.y - 8;
+          c.save();
+          c.font = "700 11px 'Inter', sans-serif";
+          c.fillStyle = '#0f172a';
+          c.textAlign = 'center';
+          c.fillText('¥' + (totals[i] / 10000).toFixed(1) + '万', x, y);
+          c.restore();
+        });
+      }
+    };
+
+    new Chart(ctx, {
+      type: 'bar',
+      plugins: [totalLabelPlugin],
+      data: {
+        labels: OFFER_NAMES,
+        datasets: [
+          {
+            label: '基本工资',
+            data: baseSalary,
+            backgroundColor: '#0d9488',
+            borderRadius: { topLeft: 0, topRight: 0, bottomLeft: 4, bottomRight: 4 },
+            borderSkipped: false
+          },
+          {
+            label: '奖金',
+            data: bonus,
+            backgroundColor: '#2563eb',
+            borderRadius: 0,
+            borderSkipped: false
+          },
+          {
+            label: 'RSU/期权',
+            data: rsu,
+            backgroundColor: '#d97706',
+            borderRadius: 0,
+            borderSkipped: false
+          },
+          {
+            label: '福利折算',
+            data: welfare,
+            backgroundColor: '#8b5cf6',
+            borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
+            borderSkipped: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.3,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'rectRounded',
+              padding: 16,
+              font: { size: 11, weight: '500' }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return ' ' + ctx.dataset.label + '：¥' + ctx.raw.toLocaleString();
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            stacked: true,
+            grid: { display: false },
+            ticks: { font: { size: 12, weight: '600' } }
+          },
+          y: {
+            stacked: true,
+            grid: { color: '#f1f5f9', drawBorder: false },
+            ticks: {
+              callback: v => '¥' + (v / 10000) + '万',
+              font: { size: 11 }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  /* ============================================
+     LINE CHART — 5-YEAR PROJECTION
+     ============================================ */
+  function createLineChart() {
+    const ctx = document.getElementById('lineChart').getContext('2d');
+    const years = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5'];
+
+    const data = {
+      teal:  [850000, 980000, 1150000, 1350000, 1580000],
+      rose:  [850000, 940000, 1060000, 1200000, 1360000],
+      amber: [710000, 810000,  940000, 1100000, 1280000],
+      blue:  [845000, 950000, 1080000, 1230000, 1400000]
+    };
+
+    // Find best/worst per year for shading
+    const best = years.map((_, i) => Math.max(data.teal[i], data.rose[i], data.amber[i], data.blue[i]));
+    const worst = years.map((_, i) => Math.min(data.teal[i], data.rose[i], data.amber[i], data.blue[i]));
+
+    // Shade plugin
+    const shadePlugin = {
+      id: 'rangeShade',
+      beforeDatasetsDraw(chart) {
+        const { ctx: c, chartArea } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta.data.length) return;
+
+        // Draw shaded area between best and worst
+        const yScale = chart.scales.y;
+        const xScale = chart.scales.x;
+
+        c.save();
+        c.beginPath();
+        // Top line (best)
+        best.forEach((val, i) => {
+          const x = xScale.getPixelForValue(i);
+          const y = yScale.getPixelForValue(val);
+          if (i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        });
+        // Bottom line (worst) reversed
+        for (let i = worst.length - 1; i >= 0; i--) {
+          const x = xScale.getPixelForValue(i);
+          const y = yScale.getPixelForValue(worst[i]);
+          c.lineTo(x, y);
+        }
+        c.closePath();
+        c.fillStyle = 'rgba(100, 116, 139, 0.06)';
+        c.fill();
+        c.restore();
+      }
+    };
+
+    function makeLineData(values, color, label) {
+      return {
+        label: label,
+        data: values,
+        borderColor: color,
+        backgroundColor: color,
+        borderWidth: 2.5,
+        pointBackgroundColor: '#fff',
+        pointBorderColor: color,
+        pointBorderWidth: 2.5,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        tension: 0.35,
+        fill: false
+      };
+    }
+
+    new Chart(ctx, {
+      type: 'line',
+      plugins: [shadePlugin],
+      data: {
+        labels: years,
+        datasets: [
+          makeLineData(data.teal, COLORS.teal.solid, '字节跳动'),
+          makeLineData(data.rose, COLORS.rose.solid, '腾讯'),
+          makeLineData(data.amber, COLORS.amber.solid, '美团'),
+          makeLineData(data.blue, COLORS.blue.solid, '快手')
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.3,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'circle',
+              padding: 16,
+              font: { size: 11, weight: '500' }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return ' ' + ctx.dataset.label + '：¥' + ctx.raw.toLocaleString();
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 11, weight: '600' } }
+          },
+          y: {
+            grid: { color: '#f1f5f9', drawBorder: false },
+            ticks: {
+              callback: v => '¥' + (v / 10000) + '万',
+              font: { size: 11 }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  /* ============================================
+     HORIZONTAL BAR — HOURLY RATE
+     ============================================ */
+  function createHourlyBarChart() {
+    const ctx = document.getElementById('hourlyBarChart').getContext('2d');
+
+    // Annual salary / (52 weeks * 5 days * hours per day)
+    // ByteDance: 996-ish ~10h/day → 850000/(52*6*10) ≈ 272
+    // Tencent: 965 ~9h/day → 850000/(52*5*9) ≈ 363
+    // Meituan: 10-7-5 ~9h → 710000/(52*5*9) ≈ 303
+    // Kuaishou: 10-10-6 ~11h → 845000/(52*6*11) ≈ 246
+
+    const offers = OFFER_NAMES;
+    const hourlyRates = [363, 420, 303, 246];
+    const colors = OFFER_KEYS.map(k => COLORS[k].solid);
+
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: offers,
+        datasets: [{
+          label: '时薪 (¥/h)',
+          data: hourlyRates,
+          backgroundColor: colors.map(c => c + 'cc'),
+          borderColor: colors,
+          borderWidth: 2,
+          borderRadius: 6,
+          borderSkipped: false
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.6,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return ' 时薪：¥' + ctx.raw + '/h';
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: '#f1f5f9', drawBorder: false },
+            ticks: {
+              callback: v => '¥' + v,
+              font: { size: 11 }
+            }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { font: { size: 12, weight: '600' } }
+          }
+        }
+      }
+    });
+  }
+
+  /* ============================================
+     DONUT CHART — AFTER-TAX INCOME
+     ============================================ */
+  function createDonutChart() {
+    const ctx = document.getElementById('donutChart').getContext('2d');
+
+    // Approximate after-tax annual income (simplified progressive tax)
+    const afterTax = [598000, 595000, 505000, 593000];
+
+    // Plugin: center text
+    const centerTextPlugin = {
+      id: 'centerText',
+      afterDraw(chart) {
+        const { ctx: c, chartArea } = chart;
+        const centerX = (chartArea.left + chartArea.right) / 2;
+        const centerY = (chartArea.top + chartArea.bottom) / 2;
+
+        const maxVal = Math.max(...afterTax);
+        const maxIdx = afterTax.indexOf(maxVal);
+
+        c.save();
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+
+        c.font = "600 12px 'Inter', sans-serif";
+        c.fillStyle = '#94a3b8';
+        c.fillText('最高税后', centerX, centerY - 16);
+
+        c.font = "800 18px 'Inter', sans-serif";
+        c.fillStyle = '#0f172a';
+        c.fillText('¥' + (maxVal / 10000).toFixed(1) + '万', centerX, centerY + 6);
+
+        c.font = "500 11px 'Inter', sans-serif";
+        c.fillStyle = COLORS[OFFER_KEYS[maxIdx]].solid;
+        c.fillText(OFFER_NAMES[maxIdx], centerX, centerY + 26);
+
+        c.restore();
+      }
+    };
+
+    new Chart(ctx, {
+      type: 'doughnut',
+      plugins: [centerTextPlugin],
+      data: {
+        labels: OFFER_NAMES,
+        datasets: [{
+          data: afterTax,
+          backgroundColor: OFFER_KEYS.map(k => COLORS[k].solid),
+          borderColor: '#ffffff',
+          borderWidth: 3,
+          hoverBorderWidth: 0,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 1.2,
+        cutout: '62%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'circle',
+              padding: 14,
+              font: { size: 11, weight: '500' },
+              generateLabels: function(chart) {
+                const data = chart.data;
+                return data.labels.map((label, i) => ({
+                  text: label + '  ¥' + (afterTax[i] / 10000).toFixed(1) + '万',
+                  fillStyle: data.datasets[0].backgroundColor[i],
+                  strokeStyle: 'transparent',
+                  pointStyle: 'circle',
+                  index: i
+                }));
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                const total = afterTax.reduce((a, b) => a + b, 0);
+                const pct = ((ctx.raw / total) * 100).toFixed(1);
+                return ' 税后年收入：¥' + ctx.raw.toLocaleString() + ' (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  /* ============================================
+     INIT
+     ============================================ */
+  function init() {
+    animateCounters();
+    createRadarChart();
+    createStackedBarChart();
+    createLineChart();
+    createHourlyBarChart();
+    createDonutChart();
+  }
+
+  // Wait for fonts and DOM
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

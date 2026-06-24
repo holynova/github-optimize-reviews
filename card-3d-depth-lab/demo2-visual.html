@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 2 - Enhanced 3D Depth &amp; Visual Polish</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600;800&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root {
+  --ink: #10151c;
+  --mist: #eef4fb;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --pointer-x: 0.5;
+  --pointer-y: 0.5;
+}
+
+body {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: #080b12;
+  color: #e0e6ed;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ═══════════════════════════════════════════
+   AMBIENT BACKGROUND - Reactive & Textured
+   ═══════════════════════════════════════════ */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.ambient-bg__base {
+  position: absolute;
+  inset: -20%;
+  width: 140%;
+  height: 140%;
+  background:
+    radial-gradient(ellipse at 25% 20%, rgba(40, 90, 180, 0.18), transparent 50%),
+    radial-gradient(ellipse at 75% 75%, rgba(100, 40, 160, 0.14), transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(8, 11, 18, 1), transparent 100%);
+  transition: transform 2s var(--ease-smooth);
+}
+
+/* Noise grain overlay */
+.ambient-bg__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Floating aurora blobs */
+.aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.25;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.aurora--1 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(56, 160, 255, 0.5), transparent 70%);
+  top: -10%; left: 10%;
+  animation: auroraDrift1 20s ease-in-out infinite alternate;
+}
+
+.aurora--2 {
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(160, 60, 255, 0.4), transparent 70%);
+  bottom: -5%; right: 5%;
+  animation: auroraDrift2 25s ease-in-out infinite alternate;
+}
+
+.aurora--3 {
+  width: 350px; height: 350px;
+  background: radial-gradient(circle, rgba(255, 120, 80, 0.2), transparent 70%);
+  top: 40%; left: 50%;
+  animation: auroraDrift3 18s ease-in-out infinite alternate;
+}
+
+/* Grid pattern */
+.ambient-bg__grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, black 30%, transparent 80%);
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════
+   PAGE HEADER
+   ═══════════════════════════════════════════ */
+.page-header {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 56px 24px 20px;
+  opacity: 0;
+  transform: translateY(24px);
+  animation: fadeUp 0.9s var(--ease-smooth) 0.3s forwards;
+}
+
+.page-header h1 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+  margin-bottom: 10px;
+  text-shadow: 0 0 60px rgba(100, 160, 255, 0.15);
+}
+
+.page-header p {
+  font-size: clamp(13px, 1.8vw, 15px);
+  color: rgba(255,255,255,0.38);
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+
+/* ═══════════════════════════════════════════
+   CARD GALLERY
+   ═══════════════════════════════════════════ */
+.gallery {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  padding: 36px 24px 60px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.gallery .card-wrapper:nth-child(2) { margin-top: 56px; }
+.gallery .card-wrapper:nth-child(3) { margin-top: 28px; }
+
+/* ═══════════════════════════════════════════
+   CARD WRAPPER
+   ═══════════════════════════════════════════ */
+.card-wrapper {
+  position: relative;
+  perspective: 1200px;
+  perspective-origin: 50% 42%;
+  opacity: 0;
+  transform: translateY(50px) scale(0.92);
+}
+
+.card-wrapper.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: transform 0.8s var(--ease-spring), opacity 0.7s var(--ease-smooth);
+}
+
+/* ═══════════════════════════════════════════
+   CARD SCENE
+   ═══════════════════════════════════════════ */
+.card-scene {
+  --mx: 0; --my: 0; --rx: 0deg; --ry: 0deg;
+  --light-angle: 135deg;
+  --light-x: 50%; --light-y: 50%;
+  position: relative;
+  border-radius: 18px;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.card-scene:focus-visible {
+  outline: 2px solid rgba(120, 180, 255, 0.6);
+  outline-offset: 6px;
+}
+
+/* ═══════════════════════════════════════════
+   CARD GLOW - Dynamic Halo
+   ═══════════════════════════════════════════ */
+.card-glow {
+  position: absolute;
+  inset: -4px;
+  border-radius: 22px;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-smooth);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.tone-alpine .card-glow {
+  background: conic-gradient(
+    from calc(var(--mx) * 60deg),
+    rgba(56, 160, 255, 0.5),
+    rgba(120, 220, 255, 0.15),
+    rgba(80, 140, 255, 0.5)
+  );
+  filter: blur(24px);
+}
+
+.tone-ember .card-glow {
+  background: conic-gradient(
+    from calc(var(--mx) * 60deg),
+    rgba(255, 100, 50, 0.5),
+    rgba(255, 180, 80, 0.15),
+    rgba(255, 100, 50, 0.5)
+  );
+  filter: blur(24px);
+}
+
+.tone-violet .card-glow {
+  background: conic-gradient(
+    from calc(var(--mx) * 60deg),
+    rgba(140, 60, 255, 0.5),
+    rgba(200, 120, 255, 0.15),
+    rgba(140, 60, 255, 0.5)
+  );
+  filter: blur(24px);
+}
+
+.card-scene:hover .card-glow { opacity: 1; }
+
+/* ═══════════════════════════════════════════
+   CARD TILTER
+   ═══════════════════════════════════════════ */
+.card-tilter {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 547 / 756;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 120ms var(--ease-smooth);
+  border-radius: 16px;
+}
+
+/* ═══════════════════════════════════════════
+   CARD FACE
+   ═══════════════════════════════════════════ */
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* ═══════════════════════════════════════════
+   SHADOW SYSTEM - Dynamic Multi-Layer
+   ═══════════════════════════════════════════ */
+.card-shadow {
+  position: absolute;
+  bottom: -12%;
+  left: 8%;
+  right: 8%;
+  height: 35%;
+  pointer-events: none;
+  transform: translate3d(calc(var(--mx) * -20px), calc(var(--my) * 8px), -30px);
+  transition: transform 120ms var(--ease-smooth);
+}
+
+.card-shadow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, rgba(0,0,0,0.5) 0%, transparent 70%);
+  filter: blur(20px);
+  border-radius: 50%;
+  transform: scaleX(calc(1 - var(--my) * 0.15));
+}
+
+.card-shadow::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  background: radial-gradient(ellipse, rgba(0,0,0,0.25) 0%, transparent 70%);
+  filter: blur(8px);
+  border-radius: 50%;
+  transform: translate3d(calc(var(--mx) * -8px), calc(var(--my) * -4px), 0);
+}
+
+/* Ambient contact shadow */
+.card-contact-shadow {
+  position: absolute;
+  bottom: -6%;
+  left: 15%;
+  right: 15%;
+  height: 12%;
+  background: radial-gradient(ellipse, rgba(0,0,0,0.6), transparent 70%);
+  filter: blur(6px);
+  border-radius: 50%;
+  transform: translate3d(calc(var(--mx) * -5px), 0, -40px) scaleX(calc(1 + var(--my) * 0.08));
+  transition: transform 120ms var(--ease-smooth);
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════
+   IMAGE LAYER - With Parallax
+   ═══════════════════════════════════════════ */
+.card-image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.img-placeholder {
+  position: absolute;
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  transition: transform 120ms var(--ease-smooth);
+}
+
+.tone-alpine .img-placeholder {
+  background:
+    linear-gradient(135deg, #0c2840 0%, #1a4a7a 25%, #3a7aba 50%, #1a4a7a 75%, #0c2840 100%);
+}
+
+.tone-ember .img-placeholder {
+  background:
+    linear-gradient(135deg, #2a0c0c 0%, #6a1a1a 25%, #ba3a3a 50%, #6a1a1a 75%, #2a0c0c 100%);
+}
+
+.tone-violet .img-placeholder {
+  background:
+    linear-gradient(135deg, #1a0c3a 0%, #3a1a6a 25%, #6a3aaa 50%, #3a1a6a 75%, #1a0c3a 100%);
+}
+
+/* Gradient shapes within image */
+.img-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 35%, rgba(255,255,255,0.18) 0%, transparent 35%),
+    radial-gradient(circle at 70% 65%, rgba(255,255,255,0.12) 0%, transparent 30%),
+    radial-gradient(circle at 50% 80%, rgba(0,0,0,0.2) 0%, transparent 40%);
+}
+
+/* Reactive highlight */
+.img-placeholder::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at calc(50% + var(--mx) * 35%) calc(40% + var(--my) * 25%),
+      rgba(255,255,255,0.25),
+      transparent 50%
+    );
+  mix-blend-mode: overlay;
+  transition: background 80ms ease;
+}
+
+/* ═══════════════════════════════════════════
+   PAPER TEXTURE - Subtle grain
+   ═══════════════════════════════════════════ */
+.paper-texture {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      118deg,
+      rgba(255,255,255,0.035) 0 1px,
+      transparent 1px 4px
+    );
+  opacity: 0.7;
+  transform: translateZ(10px);
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════
+   FOIL EFFECT - Always on, reactive light
+   ═══════════════════════════════════════════ */
+.card-foil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: translateZ(18px);
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.tone-alpine .card-foil {
+  background:
+    linear-gradient(
+      calc(112deg + var(--mx) * 40deg),
+      transparent 15%,
+      rgba(89, 210, 255, 0.35) 30%,
+      rgba(255, 160, 220, 0.4) 42%,
+      rgba(255, 246, 141, 0.3) 50%,
+      transparent 65%
+    ),
+    radial-gradient(
+      circle at calc(55% + var(--mx) * 30%) calc(28% + var(--my) * 25%),
+      rgba(255, 250, 200, 0.45),
+      transparent 30%
+    );
+}
+
+.tone-ember .card-foil {
+  background:
+    linear-gradient(
+      calc(120deg + var(--mx) * 40deg),
+      transparent 15%,
+      rgba(255, 180, 100, 0.35) 30%,
+      rgba(255, 100, 150, 0.4) 42%,
+      rgba(255, 220, 141, 0.3) 50%,
+      transparent 65%
+    ),
+    radial-gradient(
+      circle at calc(55% + var(--mx) * 30%) calc(28% + var(--my) * 25%),
+      rgba(255, 230, 180, 0.45),
+      transparent 30%
+    );
+}
+
+.tone-violet .card-foil {
+  background:
+    linear-gradient(
+      calc(104deg + var(--mx) * 40deg),
+      transparent 15%,
+      rgba(160, 120, 255, 0.35) 30%,
+      rgba(100, 200, 255, 0.4) 42%,
+      rgba(200, 255, 200, 0.3) 50%,
+      transparent 65%
+    ),
+    radial-gradient(
+      circle at calc(55% + var(--mx) * 30%) calc(28% + var(--my) * 25%),
+      rgba(200, 200, 255, 0.45),
+      transparent 30%
+    );
+}
+
+.card-scene:hover .card-foil { opacity: 0.85; }
+
+/* ═══════════════════════════════════════════
+   SPECULAR HIGHLIGHT - Sharp light spot
+   ═══════════════════════════════════════════ */
+.card-specular {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: translateZ(20px);
+  background:
+    radial-gradient(
+      ellipse 120px 80px at calc(50% + var(--mx) * 45%) calc(30% + var(--my) * 40%),
+      rgba(255,255,255,0.2),
+      transparent 100%
+    );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.card-scene:hover .card-specular { opacity: 1; }
+
+/* ═══════════════════════════════════════════
+   PRISMATIC EDGE - Rainbow refraction
+   ═══════════════════════════════════════════ */
+.card-prismatic {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: translateZ(22px);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  mix-blend-mode: screen;
+}
+
+.card-prismatic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(
+      calc(90deg + var(--mx) * 80deg),
+      rgba(255,0,0,0.08),
+      rgba(255,165,0,0.08),
+      rgba(255,255,0,0.08),
+      rgba(0,255,0,0.08),
+      rgba(0,0,255,0.08),
+      rgba(75,0,130,0.08),
+      rgba(148,0,211,0.08)
+    );
+  mask-image: linear-gradient(135deg, transparent 40%, black 45%, black 55%, transparent 60%);
+  -webkit-mask-image: linear-gradient(135deg, transparent 40%, black 45%, black 55%, transparent 60%);
+}
+
+.card-scene:hover .card-prismatic { opacity: 1; }
+
+/* ═══════════════════════════════════════════
+   BORDER FRAME - Glass edge
+   ═══════════════════════════════════════════ */
+.card-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: translateZ(24px);
+  background: linear-gradient(
+    calc(135deg + var(--mx) * 20deg),
+    rgba(255,255,255,0.2),
+    rgba(255,255,255,0.02)
+  );
+  box-shadow:
+    inset 0 0 0 2.5% rgba(255,255,255,0.15),
+    inset 0 0 0 calc(2.5% + 1px) rgba(255,255,255,0.06);
+}
+
+/* ═══════════════════════════════════════════
+   COPY LAYER - Floating text
+   ═══════════════════════════════════════════ */
+.card-copy {
+  position: absolute;
+  left: 11%; right: 11%; bottom: 15%;
+  padding: 10% 7%;
+  border-radius: 14px;
+  text-align: center;
+  color: #fff;
+  background: rgba(0,0,0,0.3);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  transform: translate3d(calc(var(--mx) * 8px), calc(var(--my) * 5px), 34px);
+  transition: transform 120ms var(--ease-smooth);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+.card-copy .eyebrow {
+  font-size: clamp(7px, 1.6vw, 10px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.45);
+  margin-bottom: 8px;
+}
+
+.card-copy h2 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: clamp(22px, 4.5vw, 36px);
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 16px rgba(0,0,0,0.5);
+}
+
+.card-copy .subtitle {
+  font-size: clamp(9px, 1.4vw, 12px);
+  line-height: 1.6;
+  color: rgba(255,255,255,0.65);
+  font-style: italic;
+}
+
+/* ═══════════════════════════════════════════
+   META BADGE
+   ═══════════════════════════════════════════ */
+.card-meta {
+  position: absolute;
+  left: 8%; right: 8%; bottom: 5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: clamp(9px, 1.2vw, 11px);
+  font-weight: 700;
+  color: rgba(255,255,255,0.8);
+  transform: translate3d(calc(var(--mx) * 6px), calc(var(--my) * 3px), 30px);
+  transition: transform 120ms var(--ease-smooth), opacity 0.3s ease;
+  opacity: 0;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.card-scene:hover .card-meta { opacity: 1; }
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.tone-alpine .rank-badge { background: linear-gradient(135deg, #2563eb, #60a5fa); }
+.tone-ember .rank-badge { background: linear-gradient(135deg, #dc2626, #f97316); }
+.tone-violet .rank-badge { background: linear-gradient(135deg, #7c3aed, #c084fc); }
+
+/* ═══════════════════════════════════════════
+   SPARKLE LAYER - Animated stars
+   ═══════════════════════════════════════════ */
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--mx) * 12px), calc(var(--my) * 8px), 42px);
+  transition: transform 120ms var(--ease-smooth);
+}
+
+.sparkle {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* SVG sparkle shape */
+.sparkle svg {
+  display: block;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+.sparkle--1 { left: 12%; top: 10%; color: #fff; animation: sparkleFloat 4s ease-in-out infinite; }
+.sparkle--2 { right: 15%; top: 18%; color: rgba(180,220,255,0.9); animation: sparkleFloat 3.5s ease-in-out 0.7s infinite; }
+.sparkle--3 { left: 20%; bottom: 32%; color: rgba(255,200,150,0.9); animation: sparkleFloat 5s ease-in-out 1.4s infinite; }
+.sparkle--4 { right: 10%; bottom: 24%; color: #fff; animation: sparkleFloat 3.8s ease-in-out 2.1s infinite; }
+.sparkle--5 { left: 48%; top: 6%; color: rgba(200,180,255,0.9); animation: sparkleFloat 4.5s ease-in-out 0.3s infinite; }
+.sparkle--6 { left: 35%; bottom: 18%; color: rgba(255,255,200,0.8); animation: sparkleFloat 3.2s ease-in-out 1.8s infinite; }
+.sparkle--7 { right: 30%; top: 8%; color: rgba(180,255,200,0.8); animation: sparkleFloat 4.8s ease-in-out 0.9s infinite; }
+
+/* ═══════════════════════════════════════════
+   FLOATING PARTICLES
+   ═══════════════════════════════════════════ */
+.particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  transform: translateZ(8px);
+}
+
+.particle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  opacity: 0;
+  animation: particleRise 6s ease-in-out infinite;
+}
+
+.particle:nth-child(1) { left: 20%; animation-delay: 0s; animation-duration: 7s; }
+.particle:nth-child(2) { left: 45%; animation-delay: 1.5s; animation-duration: 5.5s; }
+.particle:nth-child(3) { left: 70%; animation-delay: 3s; animation-duration: 6.5s; }
+.particle:nth-child(4) { left: 30%; animation-delay: 4.5s; animation-duration: 8s; }
+.particle:nth-child(5) { left: 60%; animation-delay: 2s; animation-duration: 5s; }
+.particle:nth-child(6) { left: 80%; animation-delay: 0.8s; animation-duration: 7.5s; }
+
+/* ═══════════════════════════════════════════
+   INTERACTION HINT
+   ═══════════════════════════════════════════ */
+.interaction-hint {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 0 24px 40px;
+  opacity: 0;
+  animation: fadeUp 0.8s var(--ease-smooth) 1.2s forwards;
+}
+
+.hint-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.07);
+  font-size: 12px;
+  color: rgba(255,255,255,0.35);
+}
+
+/* ═══════════════════════════════════════════
+   VISUAL CONTROLS PANEL
+   ═══════════════════════════════════════════ */
+.controls-toggle {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 100;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(255,255,255,0.7);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s var(--ease-smooth);
+}
+
+.controls-toggle:hover {
+  background: rgba(255,255,255,0.15);
+  transform: scale(1.08);
+}
+
+.controls-panel {
+  position: fixed;
+  bottom: 76px;
+  right: 20px;
+  z-index: 99;
+  width: 240px;
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(16, 20, 30, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.1);
+  opacity: 0;
+  transform: translateY(12px) scale(0.95);
+  pointer-events: none;
+  transition: all 0.3s var(--ease-spring);
+}
+
+.controls-panel.open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.controls-panel h3 {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  margin-bottom: 14px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.control-row label {
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+}
+
+.control-row input[type="checkbox"] {
+  accent-color: #60a5fa;
+  width: 16px; height: 16px;
+  cursor: pointer;
+}
+
+.control-row input[type="range"] {
+  width: 80px;
+  accent-color: #60a5fa;
+  cursor: pointer;
+}
+
+/* ═══════════════════════════════════════════
+   LIGHT TRAIL - Cursor follow effect
+   ═══════════════════════════════════════════ */
+.light-trail {
+  position: fixed;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(circle, rgba(100, 180, 255, 0.06), transparent 70%);
+  transform: translate(-50%, -50%);
+  transition: left 0.4s var(--ease-smooth), top 0.4s var(--ease-smooth);
+  will-change: left, top;
+}
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS
+   ═══════════════════════════════════════════ */
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sparkleFloat {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  20% { opacity: 1; }
+  50% { opacity: 1; transform: scale(1.1) rotate(90deg); }
+  80% { opacity: 0.6; }
+}
+
+@keyframes particleRise {
+  0% { opacity: 0; transform: translateY(100%) scale(0.5); }
+  15% { opacity: 0.6; }
+  50% { opacity: 0.4; }
+  100% { opacity: 0; transform: translateY(-200%) scale(0); }
+}
+
+@keyframes auroraDrift1 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(60px, 40px) scale(1.15); }
+}
+
+@keyframes auroraDrift2 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-50px, -30px) scale(1.1); }
+}
+
+@keyframes auroraDrift3 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(30px, -50px) scale(0.9); }
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════ */
+@media (max-width: 960px) {
+  .gallery {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+  .gallery .card-wrapper:nth-child(2) { margin-top: 36px; }
+  .gallery .card-wrapper:nth-child(3) { margin-top: 0; }
+}
+
+@media (max-width: 600px) {
+  .gallery {
+    grid-template-columns: 1fr;
+    max-width: 380px;
+    gap: 28px;
+  }
+  .gallery .card-wrapper:nth-child(2),
+  .gallery .card-wrapper:nth-child(3) { margin-top: 0; }
+  .page-header { padding: 36px 16px 16px; }
+  .gallery { padding: 24px 16px 40px; }
+
+  .controls-panel {
+    right: 12px;
+    bottom: 68px;
+    width: 220px;
+  }
+  .controls-toggle {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .aurora { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Ambient Background -->
+<div class="ambient-bg">
+  <div class="ambient-bg__base" id="ambientBase"></div>
+  <div class="ambient-bg__grain"></div>
+  <div class="ambient-bg__grid"></div>
+  <div class="aurora aurora--1"></div>
+  <div class="aurora aurora--2"></div>
+  <div class="aurora aurora--3"></div>
+</div>
+
+<!-- Cursor light trail -->
+<div class="light-trail" id="lightTrail"></div>
+
+<!-- Page Header -->
+<header class="page-header">
+  <h1>Visual Depth Laboratory</h1>
+  <p>Explore enhanced 3D lighting, prismatic refractions, dynamic shadows, and reactive foil surfaces.</p>
+</header>
+
+<!-- Card Gallery -->
+<div class="gallery" id="gallery">
+
+  <!-- Card 1: Alpine -->
+  <div class="card-wrapper tone-alpine">
+    <div class="card-scene" tabindex="0" role="button" aria-label="The Summit card">
+      <div class="card-glow"></div>
+      <div class="card-tilter">
+        <div class="card-shadow"></div>
+        <div class="card-contact-shadow"></div>
+        <div class="card-face">
+          <div class="card-image">
+            <div class="img-placeholder"></div>
+          </div>
+          <div class="particles">
+            <div class="particle"></div><div class="particle"></div>
+            <div class="particle"></div><div class="particle"></div>
+            <div class="particle"></div><div class="particle"></div>
+          </div>
+          <div class="paper-texture"></div>
+          <div class="card-foil"></div>
+          <div class="card-specular"></div>
+          <div class="card-prismatic"></div>
+          <div class="card-border"></div>
+          <div class="card-copy">
+            <p class="eyebrow">Legendary Milestone</p>
+            <h2>The Summit</h2>
+            <p class="subtitle">Above the clouds, clarity finds its own shape.</p>
+          </div>
+          <div class="card-meta">
+            <span class="rank-badge">L</span>
+            <span>+150 Tranquility</span>
+          </div>
+          <div class="sparkles">
+            <span class="sparkle sparkle--1"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--2"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--3"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--4"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--5"><svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--6"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--7"><svg width="6" height="6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2: Ember -->
+  <div class="card-wrapper tone-ember">
+    <div class="card-scene" tabindex="0" role="button" aria-label="Phoenix Core card">
+      <div class="card-glow"></div>
+      <div class="card-tilter">
+        <div class="card-shadow"></div>
+        <div class="card-contact-shadow"></div>
+        <div class="card-face">
+          <div class="card-image">
+            <div class="img-placeholder"></div>
+          </div>
+          <div class="particles">
+            <div class="particle"></div><div class="particle"></div>
+            <div class="particle"></div><div class="particle"></div>
+            <div class="particle"></div><div class="particle"></div>
+          </div>
+          <div class="paper-texture"></div>
+          <div class="card-foil"></div>
+          <div class="card-specular"></div>
+          <div class="card-prismatic"></div>
+          <div class="card-border"></div>
+          <div class="card-copy">
+            <p class="eyebrow">Mythic Relic</p>
+            <h2>Phoenix Core</h2>
+            <p class="subtitle">What burns away reveals the shape beneath the ash.</p>
+          </div>
+          <div class="card-meta">
+            <span class="rank-badge">M</span>
+            <span>+110 Intensity</span>
+          </div>
+          <div class="sparkles">
+            <span class="sparkle sparkle--1"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--2"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--3"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--4"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--5"><svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--6"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--7"><svg width="6" height="6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: Violet -->
+  <div class="card-wrapper tone-violet">
+    <div class="card-scene" tabindex="0" role="button" aria-label="Void Prism card">
+      <div class="card-glow"></div>
+      <div class="card-tilter">
+        <div class="card-shadow"></div>
+        <div class="card-contact-shadow"></div>
+        <div class="card-face">
+          <div class="card-image">
+            <div class="img-placeholder"></div>
+          </div>
+          <div class="particles">
+            <div class="particle"></div><div class="particle"></div>
+            <div class="particle"></div><div class="particle"></div>
+            <div class="particle"></div><div class="particle"></div>
+          </div>
+          <div class="paper-texture"></div>
+          <div class="card-foil"></div>
+          <div class="card-specular"></div>
+          <div class="card-prismatic"></div>
+          <div class="card-border"></div>
+          <div class="card-copy">
+            <p class="eyebrow">Rare Discovery</p>
+            <h2>Void Prism</h2>
+            <p class="subtitle">Light bends where thought refuses to go straight.</p>
+          </div>
+          <div class="card-meta">
+            <span class="rank-badge">R</span>
+            <span>+130 Insight</span>
+          </div>
+          <div class="sparkles">
+            <span class="sparkle sparkle--1"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--2"><svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--3"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--4"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--5"><svg width="7" height="7" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--6"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+            <span class="sparkle sparkle--7"><svg width="6" height="6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Hint -->
+<div class="interaction-hint">
+  <span class="hint-text">
+    Hover to see dynamic lighting &middot; Foil, specular, and prismatic effects are all active
+  </span>
+</div>
+
+<!-- Controls Toggle -->
+<button class="controls-toggle" id="controlsToggle" aria-label="Toggle visual controls">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </svg>
+</button>
+
+<!-- Controls Panel -->
+<div class="controls-panel" id="controlsPanel">
+  <h3>Visual Layers</h3>
+  <div class="control-row">
+    <label for="toggleFoil">Foil Light</label>
+    <input type="checkbox" id="toggleFoil" checked>
+  </div>
+  <div class="control-row">
+    <label for="toggleSpecular">Specular</label>
+    <input type="checkbox" id="toggleSpecular" checked>
+  </div>
+  <div class="control-row">
+    <label for="togglePrismatic">Prismatic</label>
+    <input type="checkbox" id="togglePrismatic" checked>
+  </div>
+  <div class="control-row">
+    <label for="toggleSparkles">Sparkles</label>
+    <input type="checkbox" id="toggleSparkles" checked>
+  </div>
+  <div class="control-row">
+    <label for="toggleParticles">Particles</label>
+    <input type="checkbox" id="toggleParticles" checked>
+  </div>
+  <div class="control-row">
+    <label for="toggleTexture">Texture</label>
+    <input type="checkbox" id="toggleTexture" checked>
+  </div>
+  <div class="control-row">
+    <label for="tiltRange">Tilt Depth</label>
+    <input type="range" id="tiltRange" min="5" max="25" value="15">
+  </div>
+</div>
+
+<script>
+// ── Pointer-driven 3D tilt with enhanced lighting ──
+let tiltMultiplier = 15;
+
+function setPointer(scene, tilter, clientX, clientY) {
+  const rect = scene.getBoundingClientRect();
+  const px = (clientX - rect.left) / rect.width;
+  const py = (clientY - rect.top) / rect.height;
+  const mx = Math.max(-1, Math.min(1, (px - 0.5) * 2));
+  const my = Math.max(-1, Math.min(1, (py - 0.5) * 2));
+  const rotateY = mx * tiltMultiplier;
+  const rotateX = my * -(tiltMultiplier * 0.8);
+
+  // Compute light angle from pointer position
+  const lightAngle = Math.atan2(my, mx) * (180 / Math.PI) + 180;
+
+  const vars = {
+    '--mx': mx.toFixed(4),
+    '--my': my.toFixed(4),
+    '--rx': `${rotateX.toFixed(3)}deg`,
+    '--ry': `${rotateY.toFixed(3)}deg`,
+    '--light-angle': `${lightAngle.toFixed(1)}deg`,
+    '--light-x': `${(px * 100).toFixed(1)}%`,
+    '--light-y': `${(py * 100).toFixed(1)}%`
+  };
+
+  // Apply to tilter and all depth layers
+  tilter.style.cssText += Object.entries(vars).map(([k,v]) => `${k}:${v}`).join(';');
+
+  tilter.querySelectorAll('.img-placeholder, .card-foil, .card-specular, .card-prismatic, .card-copy, .card-meta, .sparkles, .card-shadow, .card-contact-shadow, .card-glow, .card-border').forEach(el => {
+    el.style.setProperty('--mx', mx.toFixed(4));
+    el.style.setProperty('--my', my.toFixed(4));
+  });
+}
+
+function resetPointer(tilter) {
+  const defaults = { '--mx': '0', '--my': '0', '--rx': '0deg', '--ry': '0deg' };
+  Object.entries(defaults).forEach(([k,v]) => tilter.style.setProperty(k, v));
+  tilter.querySelectorAll('.img-placeholder, .card-foil, .card-specular, .card-prismatic, .card-copy, .card-meta, .sparkles, .card-shadow, .card-contact-shadow, .card-glow, .card-border').forEach(el => {
+    el.style.setProperty('--mx', '0');
+    el.style.setProperty('--my', '0');
+  });
+}
+
+// ── Attach events ──
+document.querySelectorAll('.card-scene').forEach(scene => {
+  const tilter = scene.querySelector('.card-tilter');
+
+  scene.addEventListener('pointermove', e => {
+    scene.setPointerCapture?.(e.pointerId);
+    setPointer(scene, tilter, e.clientX, e.clientY);
+  });
+
+  scene.addEventListener('pointerleave', () => resetPointer(tilter));
+});
+
+// ── Cursor light trail ──
+const lightTrail = document.getElementById('lightTrail');
+document.addEventListener('pointermove', e => {
+  lightTrail.style.left = e.clientX + 'px';
+  lightTrail.style.top = e.clientY + 'px';
+});
+
+// ── Ambient background parallax ──
+const ambientBase = document.getElementById('ambientBase');
+document.addEventListener('pointermove', e => {
+  const px = (e.clientX / window.innerWidth - 0.5) * 2;
+  const py = (e.clientY / window.innerHeight - 0.5) * 2;
+  ambientBase.style.transform = `translate(${px * -15}px, ${py * -10}px)`;
+});
+
+// ── Controls panel ──
+const controlsToggle = document.getElementById('controlsToggle');
+const controlsPanel = document.getElementById('controlsPanel');
+
+controlsToggle.addEventListener('click', () => {
+  controlsPanel.classList.toggle('open');
+});
+
+// Layer toggle mappings
+const toggleMap = {
+  toggleFoil: '.card-foil',
+  toggleSpecular: '.card-specular',
+  togglePrismatic: '.card-prismatic',
+  toggleSparkles: '.sparkles',
+  toggleParticles: '.particles',
+  toggleTexture: '.paper-texture'
+};
+
+Object.entries(toggleMap).forEach(([id, selector]) => {
+  document.getElementById(id).addEventListener('change', e => {
+    document.querySelectorAll(selector).forEach(el => {
+      el.style.display = e.target.checked ? '' : 'none';
+    });
+  });
+});
+
+// Tilt depth slider
+document.getElementById('tiltRange').addEventListener('input', e => {
+  tiltMultiplier = Number(e.target.value);
+});
+
+// ── Staggered entrance ──
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const index = Array.from(document.querySelectorAll('.card-wrapper')).indexOf(entry.target);
+      setTimeout(() => entry.target.classList.add('visible'), index * 200);
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.card-wrapper').forEach(w => observer.observe(w));
+
+// Close panel on outside click
+document.addEventListener('click', e => {
+  if (!controlsPanel.contains(e.target) && !controlsToggle.contains(e.target)) {
+    controlsPanel.classList.remove('open');
+  }
+});
+</script>
+
+</body>
+</html>

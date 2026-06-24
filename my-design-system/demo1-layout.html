@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design System Component Showcase</title>
+<style>
+/* ═══════════════════ RESET ═══════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif;
+  color: var(--text-1);
+  background: var(--bg-page);
+  line-height: 1.6;
+}
+
+/* ═══════════════════ TOKENS ═══════════════════ */
+:root {
+  --bg-page: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-sidebar: #fafafa;
+  --border-color: #e5e5ea;
+  --border-hover: #d1d1d6;
+  --text-1: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #aeaeb2;
+  --accent: #0066cc;
+  --accent-hover: #0077ed;
+  --accent-light: rgba(0, 102, 204, 0.08);
+  --success: #34c759;
+  --warning: #ff9f0a;
+  --danger: #ff3b30;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+  --transition: 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  --sidebar-width: 260px;
+  --header-height: 56px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-page: #1c1c1e;
+    --bg-surface: #2c2c2e;
+    --bg-sidebar: #252527;
+    --border-color: #3a3a3c;
+    --border-hover: #48484a;
+    --text-1: #f5f5f7;
+    --text-2: #a1a1a6;
+    --text-3: #636366;
+    --accent: #2997ff;
+    --accent-hover: #40a9ff;
+    --accent-light: rgba(41, 151, 255, 0.12);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.2);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.3);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ═══════════════════ LAYOUT ═══════════════════ */
+.app { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: var(--sidebar-width);
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-color);
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  overflow-y: auto;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+
+.sidebar-header {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-color);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+  gap: 10px;
+}
+
+.sidebar-header .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(0,102,204,0.4);
+}
+
+.sidebar-nav { padding: 16px 12px; }
+
+.nav-section { margin-bottom: 24px; }
+
+.nav-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  padding: 0 8px;
+  margin-bottom: 8px;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all var(--transition);
+  cursor: pointer;
+}
+
+.nav-link:hover { background: var(--accent-light); color: var(--accent); text-decoration: none; }
+.nav-link.active { background: var(--accent-light); color: var(--accent); font-weight: 600; }
+
+.nav-link .icon {
+  width: 20px; height: 20px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.nav-link .badge {
+  margin-left: auto;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+/* MAIN AREA */
+.main {
+  margin-left: var(--sidebar-width);
+  flex: 1;
+  min-width: 0;
+}
+
+.main-header {
+  height: var(--header-height);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(20px);
+  background: rgba(255,255,255,0.85);
+}
+
+@media (prefers-color-scheme: dark) {
+  .main-header { background: rgba(28,28,30,0.85); }
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.breadcrumb a { color: var(--accent); text-decoration: none; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb .sep { color: var(--text-3); }
+
+.header-actions { display: flex; gap: 8px; align-items: center; }
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--text-2);
+  width: 200px;
+  transition: border-color var(--transition);
+}
+
+.search-box:focus-within { border-color: var(--accent); }
+.search-box input {
+  border: none; background: none; outline: none;
+  font-size: 13px; color: var(--text-1); width: 100%;
+  font-family: inherit;
+}
+
+/* CONTENT */
+.content { padding: 32px; max-width: 1200px; }
+
+.page-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.page-subtitle {
+  font-size: 15px;
+  color: var(--text-2);
+  margin-bottom: 32px;
+  max-width: 600px;
+}
+
+/* ═══════════════════ COMPONENT GRID ═══════════════════ */
+.component-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.component-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.component-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.card-preview {
+  padding: 32px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  background: var(--bg-page);
+  position: relative;
+}
+
+.card-body { padding: 16px 20px; }
+
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.card-meta {
+  font-size: 13px;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-meta .tag {
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+/* CODE TOGGLE */
+.code-toggle {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.toggle-btn {
+  background: none;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all var(--transition);
+}
+
+.toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+.toggle-btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+
+.code-block {
+  display: none;
+  padding: 16px 20px;
+  background: #1e1e2e;
+  color: #cdd6f4;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-x: auto;
+  border-top: 1px solid var(--border-color);
+}
+
+.code-block.visible { display: block; }
+
+.code-block .kw { color: #cba6f7; }
+.code-block .str { color: #a6e3a1; }
+.code-block .tag { color: #89b4fa; }
+.code-block .attr { color: #f9e2af; }
+.code-block .comment { color: #6c7086; }
+
+/* ═══════════════════ COMPONENT PREVIEWS ═══════════════════ */
+
+/* Buttons */
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--transition);
+  border: 1px solid transparent;
+}
+
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary { background: var(--bg-surface); color: var(--text-1); border-color: var(--border-color); }
+.btn-secondary:hover { border-color: var(--border-hover); background: var(--bg-page); }
+.btn-ghost { background: transparent; color: var(--accent); }
+.btn-ghost:hover { background: var(--accent-light); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { opacity: 0.9; }
+
+/* Badges */
+.badge-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-default { background: var(--bg-page); color: var(--text-2); border: 1px solid var(--border-color); }
+.badge-primary { background: var(--accent-light); color: var(--accent); }
+.badge-success { background: rgba(52, 199, 89, 0.12); color: var(--success); }
+.badge-warning { background: rgba(255, 159, 10, 0.12); color: var(--warning); }
+.badge-danger { background: rgba(255, 59, 48, 0.12); color: var(--danger); }
+
+/* Input */
+.input-group { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; }
+
+.input-wrap { position: relative; }
+
+.input-wrap label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text-1);
+}
+
+.input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text-1);
+  background: var(--bg-surface);
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,102,204,0.15); }
+.input::placeholder { color: var(--text-3); }
+.input-hint { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
+/* Toggle */
+.toggle-row { display: flex; align-items: center; gap: 12px; }
+
+.toggle {
+  width: 44px; height: 24px;
+  background: var(--text-3);
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: background var(--transition);
+  border: none;
+}
+
+.toggle.on { background: var(--accent); }
+
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: transform var(--transition);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.toggle.on::after { transform: translateX(20px); }
+
+.toggle-label { font-size: 14px; color: var(--text-1); }
+
+/* Avatar */
+.avatar-group { display: flex; gap: 12px; align-items: center; }
+
+.avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.avatar-sm { width: 32px; height: 32px; font-size: 13px; }
+.avatar-lg { width: 56px; height: 56px; font-size: 22px; }
+
+.avatar-stack { display: flex; }
+.avatar-stack .avatar { margin-left: -10px; border: 2px solid var(--bg-surface); }
+.avatar-stack .avatar:first-child { margin-left: 0; }
+
+/* Card Component */
+.mini-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  width: 100%;
+  max-width: 280px;
+  transition: all var(--transition);
+}
+
+.mini-card:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+.mini-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.mini-card p { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+
+/* Progress */
+.progress-bar {
+  width: 100%; max-width: 240px; height: 6px;
+  background: var(--bg-page);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* Divider */
+.divider-demo { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 320px; }
+.divider-demo .row { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-2); }
+.divider-demo .line { flex: 1; height: 1px; background: var(--border-color); }
+
+/* ═══════════════════ MOBILE HAMBURGER ═══════════════════ */
+.hamburger {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  color: var(--text-1);
+}
+
+.hamburger svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 90;
+}
+
+/* ═══════════════════ RESPONSIVE ═══════════════════ */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay.open { display: block; }
+  .main { margin-left: 0; }
+  .hamburger { display: block; }
+  .content { padding: 20px; }
+  .component-grid { grid-template-columns: 1fr; }
+  .search-box { width: 140px; }
+  .page-title { font-size: 22px; }
+}
+
+@media (max-width: 480px) {
+  .search-box { display: none; }
+  .header-actions { gap: 4px; }
+}
+
+/* ═══════════════════ FOCUS STYLES ═══════════════════ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ═══════════════════ SKIP LINK ═══════════════════ */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 16px;
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 1000;
+  transition: top 0.2s;
+  text-decoration: none;
+}
+
+.skip-link:focus { top: 16px; }
+</style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div class="app">
+  <!-- SIDEBAR OVERLAY -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar" role="navigation" aria-label="Component categories">
+    <div class="sidebar-header">
+      <span class="dot"></span>
+      Design System
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">Foundation</div>
+        <a href="#" class="nav-link active" data-category="all" onclick="filterComponents('all', this)">
+          <span class="icon">&#9673;</span> All Components
+          <span class="badge">12</span>
+        </a>
+        <a href="#" class="nav-link" data-category="color" onclick="filterComponents('color', this)">
+          <span class="icon">&#9724;</span> Colors
+        </a>
+        <a href="#" class="nav-link" data-category="typography" onclick="filterComponents('typography', this)">
+          <span class="icon">&#8220;</span> Typography
+        </a>
+        <a href="#" class="nav-link" data-category="spacing" onclick="filterComponents('spacing', this)">
+          <span class="icon">&#8646;</span> Spacing
+        </a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Components</div>
+        <a href="#" class="nav-link" data-category="button" onclick="filterComponents('button', this)">
+          <span class="icon">&#9654;</span> Buttons
+        </a>
+        <a href="#" class="nav-link" data-category="input" onclick="filterComponents('input', this)">
+          <span class="icon">&#9998;</span> Form Inputs
+        </a>
+        <a href="#" class="nav-link" data-category="badge" onclick="filterComponents('badge', this)">
+          <span class="icon">&#9679;</span> Badges & Tags
+        </a>
+        <a href="#" class="nav-link" data-category="card" onclick="filterComponents('card', this)">
+          <span class="icon">&#9633;</span> Cards
+        </a>
+        <a href="#" class="nav-link" data-category="avatar" onclick="filterComponents('avatar', this)">
+          <span class="icon">&#9673;</span> Avatars
+        </a>
+        <a href="#" class="nav-link" data-category="toggle" onclick="filterComponents('toggle', this)">
+          <span class="icon">&#9881;</span> Toggles
+        </a>
+        <a href="#" class="nav-link" data-category="progress" onclick="filterComponents('progress', this)">
+          <span class="icon">&#9644;</span> Progress
+        </a>
+        <a href="#" class="nav-link" data-category="divider" onclick="filterComponents('divider', this)">
+          <span class="icon">&#9472;</span> Dividers
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="main-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="hamburger" onclick="toggleSidebar()" aria-label="Toggle navigation">
+          <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="breadcrumb">
+          <a href="#">Components</a>
+          <span class="sep">/</span>
+          <span id="breadcrumb-current">All</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Search components..." oninput="searchComponents(this.value)" aria-label="Search components">
+        </div>
+      </div>
+    </header>
+
+    <div class="content" id="main-content">
+      <h1 class="page-title">Component Library</h1>
+      <p class="page-subtitle">Browse live previews of foundational UI components. Click "View Code" to see implementation details.</p>
+
+      <div class="component-grid" id="componentGrid">
+
+        <!-- BUTTONS -->
+        <div class="component-card" data-cat="button">
+          <div class="card-preview">
+            <div class="btn-group">
+              <button class="btn btn-primary">Primary</button>
+              <button class="btn btn-secondary">Secondary</button>
+              <button class="btn btn-ghost">Ghost</button>
+              <button class="btn btn-danger">Danger</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Buttons</div>
+            <div class="card-meta">
+              <span class="tag">Interactive</span>
+              <span>4 variants</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block" role="region" aria-label="Button code snippet"><span class="tag">&lt;button</span> <span class="attr">class=</span><span class="str">"btn btn-primary"</span><span class="tag">&gt;</span>Primary<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;button</span> <span class="attr">class=</span><span class="str">"btn btn-secondary"</span><span class="tag">&gt;</span>Secondary<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;button</span> <span class="attr">class=</span><span class="str">"btn btn-ghost"</span><span class="tag">&gt;</span>Ghost<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;button</span> <span class="attr">class=</span><span class="str">"btn btn-danger"</span><span class="tag">&gt;</span>Danger<span class="tag">&lt;/button&gt;</span></div>
+        </div>
+
+        <!-- BADGES -->
+        <div class="component-card" data-cat="badge">
+          <div class="card-preview">
+            <div class="badge-group">
+              <span class="badge badge-default">Default</span>
+              <span class="badge badge-primary">Primary</span>
+              <span class="badge badge-success">Success</span>
+              <span class="badge badge-warning">Warning</span>
+              <span class="badge badge-danger">Danger</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Badges & Status Tags</div>
+            <div class="card-meta">
+              <span class="tag">Semantic</span>
+              <span>5 variants</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block"><span class="tag">&lt;span</span> <span class="attr">class=</span><span class="str">"badge badge-primary"</span><span class="tag">&gt;</span>Primary<span class="tag">&lt;/span&gt;</span>
+<span class="tag">&lt;span</span> <span class="attr">class=</span><span class="str">"badge badge-success"</span><span class="tag">&gt;</span>Success<span class="tag">&lt;/span&gt;</span>
+<span class="tag">&lt;span</span> <span class="attr">class=</span><span class="str">"badge badge-warning"</span><span class="tag">&gt;</span>Warning<span class="tag">&lt;/span&gt;</span></div>
+        </div>
+
+        <!-- INPUT -->
+        <div class="component-card" data-cat="input">
+          <div class="card-preview">
+            <div class="input-group">
+              <div class="input-wrap">
+                <label>Email address</label>
+                <input class="input" type="email" placeholder="you@example.com" aria-label="Email address">
+                <div class="input-hint">We'll never share your email.</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Form Input</div>
+            <div class="card-meta">
+              <span class="tag">Form</span>
+              <span>With label & hint</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block"><span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"input-wrap"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;label&gt;</span>Email address<span class="tag">&lt;/label&gt;</span>
+  <span class="tag">&lt;input</span> <span class="attr">class=</span><span class="str">"input"</span> <span class="attr">type=</span><span class="str">"email"</span>
+    <span class="attr">placeholder=</span><span class="str">"you@example.com"</span><span class="tag">/&gt;</span>
+  <span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"input-hint"</span><span class="tag">&gt;</span>We'll never share.<span class="tag">&lt;/div&gt;</span>
+<span class="tag">&lt;/div&gt;</span></div>
+        </div>
+
+        <!-- TOGGLE -->
+        <div class="component-card" data-cat="toggle">
+          <div class="card-preview">
+            <div style="display:flex;flex-direction:column;gap:16px;">
+              <div class="toggle-row">
+                <button class="toggle" onclick="this.classList.toggle('on')" aria-label="Toggle option" role="switch" aria-checked="false"></button>
+                <span class="toggle-label">Enable notifications</span>
+              </div>
+              <div class="toggle-row">
+                <button class="toggle on" onclick="this.classList.toggle('on')" aria-label="Toggle dark mode" role="switch" aria-checked="true"></button>
+                <span class="toggle-label">Dark mode</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Toggle Switches</div>
+            <div class="card-meta">
+              <span class="tag">Interactive</span>
+              <span>Click to toggle</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block"><span class="tag">&lt;button</span> <span class="attr">class=</span><span class="str">"toggle"</span>
+  <span class="attr">role=</span><span class="str">"switch"</span>
+  <span class="attr">aria-checked=</span><span class="str">"false"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;/button&gt;</span>
+<span class="tag">&lt;span</span> <span class="attr">class=</span><span class="str">"toggle-label"</span><span class="tag">&gt;</span>Label<span class="tag">&lt;/span&gt;</span></div>
+        </div>
+
+        <!-- AVATARS -->
+        <div class="component-card" data-cat="avatar">
+          <div class="card-preview">
+            <div style="display:flex;flex-direction:column;gap:16px;align-items:center;">
+              <div class="avatar-group">
+                <div class="avatar avatar-sm" style="background:#5e6ad2">A</div>
+                <div class="avatar" style="background:#0066cc">B</div>
+                <div class="avatar avatar-lg" style="background:#34c759">C</div>
+              </div>
+              <div class="avatar-stack">
+                <div class="avatar" style="background:#5e6ad2">X</div>
+                <div class="avatar" style="background:#ff9f0a">Y</div>
+                <div class="avatar" style="background:#ff3b30">Z</div>
+                <div class="avatar" style="background:var(--text-3)">+3</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Avatars</div>
+            <div class="card-meta">
+              <span class="tag">Display</span>
+              <span>Sizes & stacking</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block"><span class="comment">&lt;!-- Single avatar --&gt;</span>
+<span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"avatar"</span> <span class="attr">style=</span><span class="str">"background:#5e6ad2"</span><span class="tag">&gt;</span>A<span class="tag">&lt;/div&gt;</span>
+
+<span class="comment">&lt;!-- Avatar stack --&gt;</span>
+<span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"avatar-stack"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"avatar"</span><span class="tag">&gt;</span>X<span class="tag">&lt;/div&gt;</span>
+  <span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"avatar"</span><span class="tag">&gt;</span>Y<span class="tag">&lt;/div&gt;</span>
+<span class="tag">&lt;/div&gt;</span></div>
+        </div>
+
+        <!-- MINI CARD -->
+        <div class="component-card" data-cat="card">
+          <div class="card-preview">
+            <div class="mini-card">
+              <h4>Getting Started</h4>
+              <p>Follow the quick start guide to set up your project with our design tokens.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Content Card</div>
+            <div class="card-meta">
+              <span class="tag">Layout</span>
+              <span>Hover interactive</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block"><span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"mini-card"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;h4&gt;</span>Getting Started<span class="tag">&lt;/h4&gt;</span>
+  <span class="tag">&lt;p&gt;</span>Follow the quick start guide...<span class="tag">&lt;/p&gt;</span>
+<span class="tag">&lt;/div&gt;</span></div>
+        </div>
+
+        <!-- PROGRESS -->
+        <div class="component-card" data-cat="progress">
+          <div class="card-preview">
+            <div style="display:flex;flex-direction:column;gap:16px;width:100%;max-width:240px;">
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-bottom:6px;">
+                  <span>Upload progress</span><span>68%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:68%"></div></div>
+              </div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-2);margin-bottom:6px;">
+                  <span>Completion</span><span>100%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--success)"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Progress Bar</div>
+            <div class="card-meta">
+              <span class="tag">Feedback</span>
+              <span>Animated fill</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block"><span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"progress-bar"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"progress-fill"</span>
+    <span class="attr">style=</span><span class="str">"width:68%"</span><span class="tag">&gt;&lt;/div&gt;</span>
+<span class="tag">&lt;/div&gt;</span></div>
+        </div>
+
+        <!-- DIVIDER -->
+        <div class="component-card" data-cat="divider">
+          <div class="card-preview">
+            <div class="divider-demo">
+              <div class="row"><span>Section A</span><div class="line"></div><span>12</span></div>
+              <div class="row"><span>Section B</span><div class="line"></div><span>8</span></div>
+              <div class="row"><span>Section C</span><div class="line"></div><span>24</span></div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-title">Dividers</div>
+            <div class="card-meta">
+              <span class="tag">Layout</span>
+              <span>Horizontal rules</span>
+            </div>
+          </div>
+          <div class="code-toggle">
+            <button class="toggle-btn" onclick="toggleCode(this)" aria-expanded="false">View Code</button>
+          </div>
+          <div class="code-block"><span class="tag">&lt;hr&gt;</span>
+<span class="comment">&lt;!-- Or styled divider row: --&gt;</span>
+<span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"row"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;span&gt;</span>Label<span class="tag">&lt;/span&gt;</span>
+  <span class="tag">&lt;div</span> <span class="attr">class=</span><span class="str">"line"</span><span class="tag">&gt;&lt;/div&gt;</span>
+  <span class="tag">&lt;span&gt;</span>Value<span class="tag">&lt;/span&gt;</span>
+<span class="tag">&lt;/div&gt;</span></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Sidebar toggle (mobile)
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+
+// Category filter
+function filterComponents(cat, el) {
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  el.classList.add('active');
+
+  const cards = document.querySelectorAll('.component-card');
+  cards.forEach(card => {
+    if (cat === 'all' || card.dataset.cat === cat) {
+      card.style.display = '';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+
+  document.getElementById('breadcrumb-current').textContent = cat === 'all' ? 'All' : el.textContent.trim().split('\n')[0].trim();
+
+  // Close sidebar on mobile
+  if (window.innerWidth <= 768) {
+    toggleSidebar();
+  }
+
+  return false;
+}
+
+// Search
+function searchComponents(query) {
+  const q = query.toLowerCase();
+  document.querySelectorAll('.component-card').forEach(card => {
+    const title = card.querySelector('.card-title').textContent.toLowerCase();
+    const meta = card.querySelector('.card-meta').textContent.toLowerCase();
+    if (!q || title.includes(q) || meta.includes(q)) {
+      card.style.display = '';
+    } else {
+      card.style.display = 'none';
+    }
+  });
+}
+
+// Code toggle
+function toggleCode(btn) {
+  const block = btn.closest('.component-card').querySelector('.code-block');
+  const isVisible = block.classList.toggle('visible');
+  btn.classList.toggle('active', isVisible);
+  btn.textContent = isVisible ? 'Hide Code' : 'View Code';
+  btn.setAttribute('aria-expanded', isVisible);
+}
+</script>
+</body>
+</html>

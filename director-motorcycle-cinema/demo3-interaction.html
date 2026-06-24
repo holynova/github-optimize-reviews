@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo 3 -- 交互优化: 搜索/导航/快捷键</title>
+<style>
+/* =============================================
+   CSS Variables & Reset
+   ============================================= */
+:root {
+  --ink: #f4efe5;
+  --muted: #a09484;
+  --accent: #a8362d;
+  --bg: #11100e;
+  --bg-card: rgba(244,239,229,.045);
+  --line: rgba(244,239,229,.12);
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --radius: 12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0;
+  pointer-events: none; z-index: 90;
+  opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+
+/* =============================================
+   Scroll Progress Bar
+   ============================================= */
+.progress-bar {
+  position: fixed; top: 0; left: 0;
+  height: 3px; width: 0%;
+  background: linear-gradient(90deg, var(--accent), #e85d4a, var(--accent));
+  z-index: 200;
+  transition: width .08s linear;
+}
+
+/* =============================================
+   Top Navigation + Search
+   ============================================= */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  border-bottom: 1px solid var(--line);
+  background: rgba(17,16,14,.9);
+  backdrop-filter: blur(20px);
+}
+.topbar-row1 {
+  max-width: 1300px; margin: 0 auto;
+  padding: 0 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 56px; gap: 16px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted);
+  white-space: nowrap;
+}
+.brand-icon {
+  width: 30px; height: 30px;
+  border: 1px solid var(--line); border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: var(--font-serif); font-size: 13px;
+  color: var(--ink);
+}
+
+/* Search Box */
+.search-wrap {
+  position: relative;
+  flex: 1; max-width: 400px;
+}
+.search-input {
+  width: 100%;
+  padding: 9px 14px 9px 38px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(244,239,229,.04);
+  color: var(--ink);
+  font-size: 13px;
+  outline: none;
+  transition: border-color .25s ease, background .25s ease, box-shadow .25s ease;
+}
+.search-input::placeholder { color: var(--muted); opacity: .6; }
+.search-input:focus {
+  border-color: rgba(168,54,45,.5);
+  background: rgba(244,239,229,.06);
+  box-shadow: 0 0 0 3px rgba(168,54,45,.12);
+}
+.search-icon {
+  position: absolute; left: 13px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted); font-size: 14px;
+  pointer-events: none;
+}
+.search-clear {
+  position: absolute; right: 8px; top: 50%;
+  transform: translateY(-50%);
+  width: 22px; height: 22px;
+  border: 0; border-radius: 50%;
+  background: rgba(244,239,229,.1);
+  color: var(--ink); font-size: 12px;
+  display: none; align-items: center; justify-content: center;
+}
+.search-clear.show { display: flex; }
+.search-hint {
+  position: absolute; right: -4px; top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 8px; border-radius: 4px;
+  background: rgba(244,239,229,.08);
+  font-size: 11px; color: var(--muted);
+  pointer-events: none;
+  border: 1px solid var(--line);
+}
+
+/* Filter Row */
+.topbar-row2 {
+  max-width: 1300px; margin: 0 auto;
+  padding: 6px 28px 10px;
+  display: flex; align-items: center; gap: 8px;
+  flex-wrap: wrap;
+}
+.filter-btn {
+  appearance: none; border: 1px solid transparent;
+  background: transparent; color: var(--muted);
+  border-radius: 999px; padding: 6px 14px;
+  font-size: 12px; letter-spacing: .03em;
+  transition: all .25s ease; white-space: nowrap;
+}
+.filter-btn:hover, .filter-btn[aria-pressed="true"] {
+  color: var(--ink); border-color: var(--line);
+  background: rgba(244,239,229,.06);
+}
+.filter-count {
+  display: inline-block;
+  min-width: 16px; height: 16px; line-height: 16px;
+  text-align: center; font-size: 10px;
+  border-radius: 999px;
+  background: var(--accent); color: #fff;
+  margin-left: 3px;
+}
+.result-info {
+  margin-left: auto;
+  font-size: 12px; color: var(--muted);
+}
+.no-results {
+  display: none;
+  text-align: center; padding: 60px 20px;
+  color: var(--muted); font-size: 15px;
+}
+.no-results.show { display: block; }
+.no-results .no-icon { font-size: 40px; margin-bottom: 12px; opacity: .3; }
+
+/* =============================================
+   Hero (Compact)
+   ============================================= */
+.hero {
+  max-width: 1300px; margin: 0 auto;
+  padding: 36px 28px 32px;
+  display: flex; align-items: center; gap: 36px;
+}
+.hero-text h1 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: clamp(28px, 3.5vw, 48px);
+  letter-spacing: -.03em; margin-bottom: 8px;
+}
+.hero-text p {
+  color: var(--muted); font-size: 14px;
+  max-width: 42ch;
+}
+.hero-gallery {
+  display: flex; gap: 8px;
+  flex-shrink: 0;
+}
+.hero-gallery .hg-card {
+  width: 120px; height: 80px;
+  border-radius: 8px; overflow: hidden;
+  flex-shrink: 0;
+}
+.hero-gallery .hg-card img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform .4s ease;
+}
+.hero-gallery .hg-card:hover img { transform: scale(1.08); }
+
+/* =============================================
+   Director Quick Index (Sidebar)
+   ============================================= */
+.director-index {
+  position: fixed; left: 0; top: 50%;
+  transform: translateY(-50%);
+  z-index: 45;
+  display: flex; flex-direction: column;
+  gap: 2px; padding: 8px 4px;
+  background: rgba(17,16,14,.85);
+  backdrop-filter: blur(12px);
+  border-right: 1px solid var(--line);
+  border-radius: 0 8px 8px 0;
+  max-height: 70dvh; overflow-y: auto;
+}
+.director-index::-webkit-scrollbar { width: 0; }
+.dir-letter {
+  display: block;
+  width: 24px; height: 24px;
+  line-height: 24px; text-align: center;
+  font-size: 10px; color: var(--muted);
+  border-radius: 4px;
+  transition: all .2s ease;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.dir-letter:hover, .dir-letter.active {
+  color: var(--ink);
+  background: rgba(168,54,45,.3);
+}
+
+/* =============================================
+   Gallery Grid
+   ============================================= */
+.gallery-section {
+  max-width: 1300px; margin: 0 auto;
+  padding: 0 28px 48px;
+}
+.gallery-section h2 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: clamp(22px, 2.5vw, 34px);
+  letter-spacing: -.02em;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+/* Card */
+.card {
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--bg-card);
+  transition: transform .4s ease, box-shadow .4s ease, opacity .5s ease;
+  opacity: 0; transform: translateY(16px);
+  display: flex; flex-direction: column;
+}
+.card.is-visible { opacity: 1; transform: translateY(0); }
+.card.is-hidden { display: none; }
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 48px rgba(0,0,0,.4);
+}
+.card-img {
+  position: relative; overflow: hidden;
+  cursor: zoom-in; background: #0a0908;
+}
+.card-img img {
+  width: 100%; display: block;
+  aspect-ratio: 3/2; object-fit: cover;
+  transition: transform .6s cubic-bezier(.16,1,.3,1);
+}
+.card:hover .card-img img { transform: scale(1.03); }
+.card-img .num-badge {
+  position: absolute; top: 10px; left: 10px;
+  padding: 2px 8px; border-radius: 5px;
+  background: rgba(0,0,0,.5); backdrop-filter: blur(6px);
+  font-size: 11px; color: var(--accent);
+  letter-spacing: .1em;
+}
+.card-body {
+  padding: 12px 14px 14px; flex: 1;
+  display: flex; flex-direction: column;
+}
+.card-body .cn { font-family: var(--font-serif); font-size: 16px; font-weight: 400; }
+.card-body .en { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.card-body .desc {
+  font-size: 12px; color: var(--muted); line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+/* Search highlight */
+.card-body mark {
+  background: rgba(168,54,45,.35);
+  color: var(--ink); border-radius: 2px;
+  padding: 0 2px;
+}
+
+/* =============================================
+   Lightbox with Thumbnail Strip
+   ============================================= */
+.lightbox {
+  position: fixed; inset: 0; z-index: 100;
+  display: none; place-items: center;
+  padding: 20px 20px 0;
+  background: rgba(4,4,3,.94);
+  backdrop-filter: blur(28px);
+  grid-template-rows: 1fr auto;
+}
+.lightbox.is-open { display: grid; }
+.lb-main {
+  width: min(1100px, 100%);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 0;
+}
+.lb-main img {
+  max-width: 100%; max-height: 60dvh;
+  object-fit: contain; border-radius: 10px;
+  background: #0a0908;
+}
+.lb-info {
+  width: min(1100px, 100%);
+  display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 16px;
+  padding: 12px 0;
+}
+.lb-info h3 { font-family: var(--font-serif); font-weight: 400; font-size: 20px; }
+.lb-info p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.lb-counter { font-size: 13px; color: var(--muted); white-space: nowrap; letter-spacing: .06em; }
+.lb-btns { display: flex; gap: 8px; }
+.lb-btn {
+  appearance: none; border: 0; border-radius: 999px;
+  background: rgba(244,239,229,.08); color: var(--ink);
+  padding: 8px 16px; font-size: 12px;
+}
+.lb-btn:hover { background: rgba(244,239,229,.16); }
+
+/* Thumbnail Strip */
+.lb-thumbs {
+  width: 100%;
+  padding: 12px 0 20px;
+  display: flex; justify-content: center;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.lb-thumbs::-webkit-scrollbar { height: 4px; }
+.lb-thumbs::-webkit-scrollbar-thumb { background: var(--line); border-radius: 2px; }
+.lb-thumb {
+  width: 72px; height: 48px;
+  border-radius: 6px; overflow: hidden;
+  flex-shrink: 0; cursor: pointer;
+  border: 2px solid transparent;
+  opacity: .5; transition: all .25s ease;
+}
+.lb-thumb:hover { opacity: .8; }
+.lb-thumb.active { border-color: var(--accent); opacity: 1; }
+.lb-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Edge Nav Buttons */
+.lb-edge {
+  position: fixed; top: 45%; transform: translateY(-50%);
+  width: 42px; height: 64px; border: 0;
+  border-radius: 999px;
+  background: rgba(244,239,229,.06);
+  color: var(--ink); font-size: 26px;
+  cursor: pointer; z-index: 101;
+}
+.lb-edge:hover { background: rgba(244,239,229,.14); }
+.lb-edge.prev { left: 14px; }
+.lb-edge.next { right: 14px; }
+
+/* =============================================
+   Keyboard Shortcuts Help Panel
+   ============================================= */
+.shortcuts-panel {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 110;
+  padding: 16px 24px;
+  background: rgba(17,16,14,.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: none;
+  min-width: 300px;
+  box-shadow: 0 16px 48px rgba(0,0,0,.5);
+}
+.shortcuts-panel.show { display: block; }
+.shortcuts-panel h4 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: 16px; margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.shortcuts-panel .close-sc {
+  appearance: none; border: 0;
+  background: transparent; color: var(--muted);
+  font-size: 18px; cursor: pointer;
+}
+.shortcuts-panel .sc-row {
+  display: flex; justify-content: space-between;
+  align-items: center; padding: 5px 0;
+  font-size: 13px;
+}
+.shortcuts-panel .sc-key {
+  display: inline-block;
+  padding: 2px 8px; border-radius: 4px;
+  background: rgba(244,239,229,.08);
+  border: 1px solid var(--line);
+  font-family: monospace; font-size: 12px;
+  color: var(--ink);
+}
+
+/* =============================================
+   Back to Top + Help Button
+   ============================================= */
+.fab-group {
+  position: fixed; bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 60;
+}
+.fab {
+  width: 42px; height: 42px;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: rgba(17,16,14,.85);
+  backdrop-filter: blur(12px);
+  color: var(--ink); font-size: 16px;
+  display: grid; place-items: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.fab.show { opacity: 1; pointer-events: auto; }
+.fab:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+/* =============================================
+   Series Divider
+   ============================================= */
+.divider {
+  padding: 48px 28px; text-align: center;
+  position: relative;
+}
+.divider::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(168,54,45,.06), transparent 50%);
+}
+.divider-content { position: relative; z-index: 1; }
+.divider-line { width: 60px; height: 1px; background: var(--accent); margin: 0 auto 16px; }
+.divider h2 {
+  font-family: var(--font-serif); font-weight: 400;
+  font-size: clamp(22px, 3vw, 36px);
+  letter-spacing: .02em; margin-bottom: 8px;
+}
+.divider p { color: var(--muted); font-size: 14px; }
+
+/* =============================================
+   Footer
+   ============================================= */
+.site-footer {
+  max-width: 1300px; margin: 0 auto;
+  padding: 32px 28px;
+  border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between;
+  font-size: 12px; color: var(--muted);
+  flex-wrap: wrap; gap: 8px;
+}
+
+/* =============================================
+   Responsive
+   ============================================= */
+@media (max-width: 900px) {
+  .hero { flex-direction: column; gap: 20px; }
+  .hero-gallery { display: none; }
+  .director-index { display: none; }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+}
+@media (max-width: 600px) {
+  .topbar-row1 { padding: 0 14px; flex-wrap: wrap; }
+  .search-wrap { max-width: 100%; order: 3; flex-basis: 100%; }
+  .search-hint { display: none; }
+  .topbar-row2 { padding: 6px 14px 8px; }
+  .hero { padding: 24px 14px 20px; }
+  .gallery-section { padding: 0 14px 36px; }
+  .gallery { grid-template-columns: 1fr; gap: 12px; }
+  .lb-edge { display: none; }
+  .lb-info { flex-direction: column; }
+  .lb-thumbs { gap: 6px; }
+  .lb-thumb { width: 56px; height: 38px; }
+  .shortcuts-panel { min-width: auto; left: 14px; right: 14px; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Scroll Progress -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Director Quick Index -->
+<nav class="director-index" id="dirIndex" aria-label="Director index"></nav>
+
+<!-- Navigation -->
+<header class="topbar">
+  <div class="topbar-row1">
+    <a class="brand" href="#top">
+      <span class="brand-icon">D</span>
+      <span>Director Cinema</span>
+    </a>
+    <div class="search-wrap">
+      <span class="search-icon">&#128269;</span>
+      <input class="search-input" id="searchInput" type="text" placeholder="搜索导演、关键词..." aria-label="Search">
+      <button class="search-clear" id="searchClear" aria-label="Clear search">&#10005;</button>
+      <span class="search-hint">/</span>
+    </div>
+  </div>
+  <div class="topbar-row2">
+    <button class="filter-btn" data-filter="all" aria-pressed="true">全部 <span class="filter-count" id="countAll"></span></button>
+    <button class="filter-btn" data-filter="motorcycle" aria-pressed="false">摩托城市</button>
+    <button class="filter-btn" data-filter="catwindow" aria-pressed="false">猫窗系列</button>
+    <button class="filter-btn" data-filter="chinese" aria-pressed="false">华语导演</button>
+    <button class="filter-btn" data-filter="asia" aria-pressed="false">亚洲大师</button>
+    <button class="filter-btn" data-filter="global" aria-pressed="false">世界电影</button>
+    <span class="result-info" id="resultInfo"></span>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Private Cinema Gallery</h1>
+      <p>100 张导演风格影像。使用搜索框快速查找，按 / 聚焦搜索，按 ? 查看快捷键。</p>
+    </div>
+    <div class="hero-gallery">
+      <div class="hg-card"><img src="https://holynova.github.io/director-motorcycle-cinema/assets/images/director02.webp" alt="Wong Kar-wai" loading="lazy"></div>
+      <div class="hg-card"><img src="https://holynova.github.io/director-motorcycle-cinema/assets/images/director29.webp" alt="Ridley Scott" loading="lazy"></div>
+      <div class="hg-card"><img src="https://holynova.github.io/director-motorcycle-cinema/assets/images/director33.webp" alt="Wes Anderson" loading="lazy"></div>
+    </div>
+  </section>
+
+  <!-- Motorcycle Gallery -->
+  <section class="gallery-section" id="motoSection">
+    <h2>Program I -- Motorcycle City</h2>
+    <div class="gallery" id="motoGallery"></div>
+    <div class="no-results" id="motoNoResults">
+      <div class="no-icon">&#127909;</div>
+      <div>没有找到匹配的结果</div>
+    </div>
+  </section>
+
+  <!-- Divider -->
+  <div class="divider">
+    <div class="divider-content">
+      <div class="divider-line"></div>
+      <h2>Cat Window Series</h2>
+      <p>一个女人抱着猫在窗前看世界。</p>
+    </div>
+  </div>
+
+  <!-- Cat Window Gallery -->
+  <section class="gallery-section" id="catSection">
+    <h2>Program II -- Cat Window</h2>
+    <div class="gallery" id="catGallery"></div>
+    <div class="no-results" id="catNoResults">
+      <div class="no-icon">&#128049;</div>
+      <div>没有找到匹配的结果</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <button class="lb-edge prev" type="button" aria-label="Previous">&#8249;</button>
+  <button class="lb-edge next" type="button" aria-label="Next">&#8250;</button>
+  <div class="lb-main">
+    <img id="lbImg" src="" alt="">
+  </div>
+  <div class="lb-info">
+    <div>
+      <h3 id="lbTitle"></h3>
+      <p id="lbDesc"></p>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;">
+      <span class="lb-counter" id="lbCounter"></span>
+      <div class="lb-btns">
+        <button class="lb-btn" id="lbPrevBtn">&#8592; Prev</button>
+        <button class="lb-btn" id="lbNextBtn">Next &#8594;</button>
+        <button class="lb-btn" id="lbCloseBtn">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="lb-thumbs" id="lbThumbs"></div>
+</div>
+
+<!-- Keyboard Shortcuts Panel -->
+<div class="shortcuts-panel" id="shortcutsPanel">
+  <h4>
+    Keyboard Shortcuts
+    <button class="close-sc" id="closeShortcuts">&#10005;</button>
+  </h4>
+  <div class="sc-row"><span>Focus search</span><span class="sc-key">/</span></div>
+  <div class="sc-row"><span>Show shortcuts</span><span class="sc-key">?</span></div>
+  <div class="sc-row"><span>Previous image</span><span class="sc-key">&#8592;</span></div>
+  <div class="sc-row"><span>Next image</span><span class="sc-key">&#8594;</span></div>
+  <div class="sc-row"><span>Close lightbox</span><span class="sc-key">Esc</span></div>
+  <div class="sc-row"><span>Back to top</span><span class="sc-key">Home</span></div>
+</div>
+
+<!-- FAB Buttons -->
+<div class="fab-group">
+  <button class="fab" id="fabHelp" aria-label="Keyboard shortcuts" title="Shortcuts (?)">?</button>
+  <button class="fab" id="fabTop" aria-label="Back to top" title="Back to top">&#8593;</button>
+</div>
+
+<footer class="site-footer">
+  <span>Interaction Demo -- Search, Navigation, Shortcuts</span>
+  <span>Press / to search, ? for shortcuts</span>
+</footer>
+
+<script>
+/* =============================================
+   Data
+   ============================================= */
+const base = 'https://holynova.github.io/director-motorcycle-cinema/';
+
+const allData = [
+  // Motorcycle series (IDs 1-50, showing first 30 for demo)
+  { id:1, cn:"张艺谋", en:"Zhang Yimou", sec:"chinese", series:"moto", img:"assets/images/director01.webp", desc:"浓烈红色灯笼与金黄色墙面，强对比色彩，庄重对称构图，史诗感" },
+  { id:2, cn:"王家卫", en:"Wong Kar-wai", sec:"chinese", series:"moto", img:"assets/images/director02.webp", desc:"雨夜香港街道，霓虹灯反射在湿润路面，慢门拖影，孤独浪漫" },
+  { id:3, cn:"李安", en:"Ang Lee", sec:"chinese", series:"moto", img:"assets/images/director03.webp", desc:"城市与自然边界交融，克制情绪，柔和自然光，优雅构图" },
+  { id:4, cn:"陈凯歌", en:"Chen Kaige", sec:"chinese", series:"moto", img:"assets/images/director04.webp", desc:"旧北京街道，戏剧化光影，宽银幕构图，厚重色彩" },
+  { id:5, cn:"贾樟柯", en:"Jia Zhangke", sec:"chinese", series:"moto", img:"assets/images/director05.webp", desc:"中国小城街道，灰蓝天空，冷静长镜头构图，社会现实主义" },
+  { id:6, cn:"侯孝贤", en:"Hou Hsiao-hsien", sec:"chinese", series:"moto", img:"assets/images/director06.webp", desc:"老街远景固定机位，柔和自然光，诗意现实主义" },
+  { id:7, cn:"杨德昌", en:"Edward Yang", sec:"chinese", series:"moto", img:"assets/images/director07.webp", desc:"台北现代街道，都市秩序感，冷静构图，理性孤独" },
+  { id:8, cn:"杜琪峰", en:"Johnnie To", sec:"chinese", series:"moto", img:"assets/images/director08.webp", desc:"夜晚街道，冷蓝路灯，强烈明暗对比，几何构图" },
+  { id:9, cn:"徐克", en:"Tsui Hark", sec:"chinese", series:"moto", img:"assets/images/director09.webp", desc:"风沙霓虹，夸张动势，广角镜头，现代武侠感，奇幻动作" },
+  { id:10, cn:"关锦鹏", en:"Stanley Kwan", sec:"chinese", series:"moto", img:"assets/images/director10.webp", desc:"夜色街道，柔美灯光，细腻女性视角，暖色胶片质感" },
+  { id:11, cn:"姜文", en:"Jiang Wen", sec:"chinese", series:"moto", img:"assets/images/director11.webp", desc:"烈日街道，强烈阳光，荒诞幽默，粗粝力量" },
+  { id:12, cn:"毕赣", en:"Bi Gan", sec:"chinese", series:"moto", img:"assets/images/director12.webp", desc:"潮湿夜晚山城，梦境长镜头，绿色霓虹，诗意迷离" },
+  { id:13, cn:"娄烨", en:"Lou Ye", sec:"chinese", series:"moto", img:"assets/images/director13.webp", desc:"拥挤潮湿街道，手持摄影感，真实而躁动" },
+  { id:14, cn:"胡金铨", en:"King Hu", sec:"chinese", series:"moto", img:"assets/images/director14.webp", desc:"古老城门，传统武侠构图，古典东方美学" },
+  { id:15, cn:"蔡明亮", en:"Tsai Ming-liang", sec:"chinese", series:"moto", img:"assets/images/director15.webp", desc:"空旷潮湿街道，静止长镜头，孤独人物，极简构图" },
+  { id:16, cn:"吴宇森", en:"John Woo", sec:"chinese", series:"moto", img:"assets/images/director16.webp", desc:"高速枪战后街道，白鸽掠过，慢动作，英雄主义" },
+  { id:17, cn:"许鞍华", en:"Ann Hui", sec:"chinese", series:"moto", img:"assets/images/director17.webp", desc:"普通社区，温和自然光，真实市井生活" },
+  { id:18, cn:"冯小刚", en:"Feng Xiaogang", sec:"chinese", series:"moto", img:"assets/images/director18.webp", desc:"热闹城市街道，喜剧氛围，暖色自然光" },
+  { id:19, cn:"宁浩", en:"Ning Hao", sec:"chinese", series:"moto", img:"assets/images/director19.webp", desc:"混乱街道，夸张广角，黑色幽默，饱和色彩" },
+  { id:20, cn:"田壮壮", en:"Tian Zhuangzhuang", sec:"chinese", series:"moto", img:"assets/images/director20.webp", desc:"辽阔边地，远山风沙，沉静宽银幕构图" },
+  { id:21, cn:"库布里克", en:"Stanley Kubrick", sec:"global", series:"moto", img:"assets/images/director21.webp", desc:"极度对称城市街道，冷峻几何空间，精密电影摄影" },
+  { id:22, cn:"希区柯克", en:"Alfred Hitchcock", sec:"global", series:"moto", img:"assets/images/director22.webp", desc:"安静街道，暗藏窥视感，悬疑气氛，经典惊悚光影" },
+  { id:23, cn:"黑泽明", en:"Akira Kurosawa", sec:"asia", series:"moto", img:"assets/images/director23.webp", desc:"狂风暴雨街道，黑白高对比，武士片般史诗动势" },
+  { id:24, cn:"费里尼", en:"Federico Fellini", sec:"global", series:"moto", img:"assets/images/director24.webp", desc:"梦幻夜间街道，荒诞华丽，超现实都市游行" },
+  { id:25, cn:"塔可夫斯基", en:"Andrei Tarkovsky", sec:"global", series:"moto", img:"assets/images/director25.webp", desc:"积水街道，雾气废墟，诗意孤独，冥想式画面" },
+  { id:26, cn:"斯科塞斯", en:"Martin Scorsese", sec:"global", series:"moto", img:"assets/images/director26.webp", desc:"纽约夜街，强烈都市能量，犯罪片张力" },
+  { id:27, cn:"科波拉", en:"Francis Ford Coppola", sec:"global", series:"moto", img:"assets/images/director27.webp", desc:"昏黄街道，古典构图，家族史诗气氛" },
+  { id:28, cn:"斯皮尔伯格", en:"Steven Spielberg", sec:"global", series:"moto", img:"assets/images/director28.webp", desc:"夕阳逆光，冒险感，温暖金色光线" },
+  { id:29, cn:"雷德利·斯科特", en:"Ridley Scott", sec:"global", series:"moto", img:"assets/images/director29.webp", desc:"未来雨夜街道，赛博朋克氛围，硬核科幻质感" },
+  { id:30, cn:"芬奇", en:"David Fincher", sec:"global", series:"moto", img:"assets/images/director30.webp", desc:"阴暗城市街道，冷绿色调，精密构图，悬疑危险" },
+  // Cat Window series (first 20)
+  { id:51, cn:"张艺谋", en:"Zhang Yimou", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow01.webp", desc:"窗前看向雨夜城市霓虹倒影" },
+  { id:52, cn:"王家卫", en:"Wong Kar-wai", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow02.webp", desc:"窗前看向清晨雾气里的旧街屋顶" },
+  { id:53, cn:"李安", en:"Ang Lee", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow03.webp", desc:"窗前看向冬日河面与远处桥梁" },
+  { id:54, cn:"陈凯歌", en:"Chen Kaige", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow04.webp", desc:"窗前看向黄昏高楼窗格与车流光带" },
+  { id:55, cn:"贾樟柯", en:"Jia Zhangke", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow05.webp", desc:"窗前看向台风前阴沉天空与摇晃树影" },
+  { id:56, cn:"侯孝贤", en:"Hou Hsiao-hsien", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow06.webp", desc:"窗前看向海边小镇白墙与蓝色海面" },
+  { id:57, cn:"杨德昌", en:"Edward Yang", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow07.webp", desc:"窗前看向雪后街道与橙色路灯" },
+  { id:58, cn:"杜琪峰", en:"Johnnie To", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow08.webp", desc:"窗前看向古城屋檐、灯笼与远山" },
+  { id:59, cn:"徐克", en:"Tsui Hark", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow09.webp", desc:"窗前看向巴黎屋顶和窄巷" },
+  { id:60, cn:"关锦鹏", en:"Stanley Kwan", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow10.webp", desc:"窗前看向纽约公寓外的消防梯" },
+  { id:61, cn:"姜文", en:"Jiang Wen", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow11.webp", desc:"窗前看向香港密集楼宇与雨幕" },
+  { id:62, cn:"毕赣", en:"Bi Gan", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow12.webp", desc:"窗前看向东京电车线与广告牌" },
+  { id:63, cn:"娄烨", en:"Lou Ye", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow13.webp", desc:"窗前看向台北湿润街口与机车灯" },
+  { id:64, cn:"胡金铨", en:"King Hu", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow14.webp", desc:"窗前看向北京胡同院墙与槐树" },
+  { id:65, cn:"蔡明亮", en:"Tsai Ming-liang", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow15.webp", desc:"窗前看向马德里阳台和红色墙面" },
+  { id:66, cn:"吴宇森", en:"John Woo", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow16.webp", desc:"窗前看向荒凉边地道路与尘土" },
+  { id:67, cn:"许鞍华", en:"Ann Hui", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow17.webp", desc:"窗前看向未来城市巨幅广告屏" },
+  { id:68, cn:"冯小刚", en:"Feng Xiaogang", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow18.webp", desc:"窗前看向现代主义广场与空旷建筑" },
+  { id:69, cn:"宁浩", en:"Ning Hao", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow19.webp", desc:"窗前看向森林边缘的玻璃窗与日光" },
+  { id:70, cn:"田壮壮", en:"Tian Zhuangzhuang", sec:"chinese", series:"cat", img:"assets/cat-window/thumbs/catwindow20.webp", desc:"窗前看向暴雨后的积水街道" },
+];
+
+const motoData = allData.filter(d => d.series === 'moto');
+const catData = allData.filter(d => d.series === 'cat');
+
+/* =============================================
+   Build Director Index Sidebar
+   ============================================= */
+const dirIndex = document.getElementById('dirIndex');
+const directors = [...new Set(allData.map(d => d.cn))].sort((a, b) => {
+  // Sort by pinyin-ish (Chinese first, then by id)
+  const aSec = allData.find(d => d.cn === a)?.sec;
+  const bSec = allData.find(d => d.cn === b)?.sec;
+  const order = { chinese: 0, asia: 1, global: 2 };
+  return (order[aSec] ?? 3) - (order[bSec] ?? 3);
+});
+directors.forEach(dir => {
+  const link = document.createElement('a');
+  link.className = 'dir-letter';
+  link.href = '#top';
+  link.textContent = dir.charAt(0);
+  link.title = dir;
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    document.getElementById('searchInput').value = dir;
+    applyFilters();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  dirIndex.appendChild(link);
+});
+
+/* =============================================
+   Render Cards
+   ============================================= */
+function renderCards(data, container, prefix) {
+  data.forEach((item, i) => {
+    const num = String(item.id <= 50 ? item.id : item.id - 50).padStart(2, '0');
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.dataset.section = item.sec;
+    card.dataset.series = item.series;
+    card.dataset.searchtext = `${item.cn} ${item.en} ${item.desc}`.toLowerCase();
+    card.innerHTML = `
+      <div class="card-img" data-full="${base}${item.img}">
+        <img src="${base}${item.img}" alt="${item.cn} / ${item.en}" loading="lazy">
+        <span class="num-badge">${prefix}${num}</span>
+      </div>
+      <div class="card-body">
+        <div class="cn">${item.cn}</div>
+        <div class="en">${item.en}</div>
+        <p class="desc">${item.desc}</p>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+renderCards(motoData, document.getElementById('motoGallery'), '');
+renderCards(catData, document.getElementById('catGallery'), 'C');
+
+// Update counts
+document.getElementById('countAll').textContent = allData.length;
+document.getElementById('resultInfo').textContent = `显示 ${allData.length} / ${allData.length} 张`;
+
+/* =============================================
+   Intersection Observer
+   ============================================= */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-visible'); obs.unobserve(e.target); } });
+}, { threshold: 0.08 });
+document.querySelectorAll('.card').forEach(c => obs.observe(c));
+
+/* =============================================
+   Search + Filter Logic
+   ============================================= */
+const searchInput = document.getElementById('searchInput');
+const searchClear = document.getElementById('searchClear');
+const filterBtns = Array.from(document.querySelectorAll('.filter-btn'));
+const allCards = Array.from(document.querySelectorAll('.card'));
+let currentFilter = 'all';
+let searchQuery = '';
+
+function highlightText(text, query) {
+  if (!query) return text;
+  const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return text.replace(regex, '<mark>$1</mark>');
+}
+
+function applyFilters() {
+  searchQuery = searchInput.value.trim().toLowerCase();
+  searchClear.classList.toggle('show', searchQuery.length > 0);
+
+  let totalVisible = 0;
+  let motoVisible = 0;
+  let catVisible = 0;
+
+  allCards.forEach(card => {
+    const matchFilter = currentFilter === 'all'
+      || card.dataset.series === currentFilter
+      || card.dataset.section === currentFilter;
+    const matchSearch = !searchQuery || card.dataset.searchtext.includes(searchQuery);
+    const visible = matchFilter && matchSearch;
+
+    card.classList.toggle('is-hidden', !visible);
+    if (visible) {
+      card.classList.add('is-visible');
+      totalVisible++;
+      if (card.dataset.series === 'moto') motoVisible++;
+      else catVisible++;
+    }
+
+    // Highlight matching text
+    if (searchQuery && visible) {
+      const cnEl = card.querySelector('.cn');
+      const descEl = card.querySelector('.desc');
+      // Reset to original then highlight
+      const origData = allData.find(d => d.cn === cnEl.textContent.replace(/<[^>]*>/g, ''));
+      if (origData) {
+        cnEl.innerHTML = highlightText(origData.cn, searchQuery);
+        descEl.innerHTML = highlightText(origData.desc, searchQuery);
+      }
+    } else {
+      // Remove highlights
+      const cnEl = card.querySelector('.cn');
+      const descEl = card.querySelector('.desc');
+      cnEl.innerHTML = cnEl.textContent;
+      const origData = allData.find(d => d.cn === cnEl.textContent);
+      if (origData) descEl.innerHTML = origData.desc;
+    }
+  });
+
+  // Update result info
+  document.getElementById('resultInfo').textContent =
+    searchQuery
+      ? `搜索 "${searchQuery}" -- 显示 ${totalVisible} 张`
+      : `显示 ${totalVisible} / ${allData.length} 张`;
+
+  // Show/hide no-results
+  document.getElementById('motoNoResults').classList.toggle('show', motoVisible === 0);
+  document.getElementById('catNoResults').classList.toggle('show', catVisible === 0);
+}
+
+// Search input events
+searchInput.addEventListener('input', applyFilters);
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  applyFilters();
+  searchInput.focus();
+});
+
+// Filter buttons
+filterBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentFilter = btn.dataset.filter;
+    filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    applyFilters();
+  });
+});
+
+/* =============================================
+   Lightbox with Thumbnail Strip
+   ============================================= */
+const lightbox = document.getElementById('lightbox');
+const lbImg = document.getElementById('lbImg');
+const lbTitle = document.getElementById('lbTitle');
+const lbDesc = document.getElementById('lbDesc');
+const lbCounter = document.getElementById('lbCounter');
+const lbThumbsContainer = document.getElementById('lbThumbs');
+let aIdx = 0;
+
+function visCards() { return allCards.filter(c => !c.classList.contains('is-hidden')); }
+
+function renderThumbs(items) {
+  lbThumbsContainer.innerHTML = '';
+  items.forEach((card, i) => {
+    const thumb = document.createElement('div');
+    thumb.className = 'lb-thumb' + (i === aIdx ? ' active' : '');
+    const imgSrc = card.querySelector('.card-img img').src;
+    thumb.innerHTML = `<img src="${imgSrc}" alt="">`;
+    thumb.addEventListener('click', () => renderLB(i));
+    lbThumbsContainer.appendChild(thumb);
+  });
+}
+
+function renderLB(idx) {
+  const items = visCards();
+  if (!items.length) return;
+  aIdx = (idx + items.length) % items.length;
+  const card = items[aIdx];
+  const imgWrap = card.querySelector('.card-img');
+  lbImg.src = imgWrap.dataset.full;
+  lbTitle.textContent = card.querySelector('.cn').textContent + ' / ' + card.querySelector('.en').textContent;
+  lbDesc.textContent = card.querySelector('.desc').textContent;
+  lbCounter.textContent = `${aIdx + 1} / ${items.length}`;
+
+  // Update thumb active state
+  lbThumbsContainer.querySelectorAll('.lb-thumb').forEach((t, i) => {
+    t.classList.toggle('active', i === aIdx);
+  });
+  // Scroll active thumb into view
+  const activeThumb = lbThumbsContainer.querySelector('.lb-thumb.active');
+  if (activeThumb) activeThumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+}
+
+function openLB(card) {
+  const items = visCards();
+  renderThumbs(items);
+  renderLB(Math.max(0, items.indexOf(card)));
+  lightbox.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLB() {
+  lightbox.classList.remove('is-open');
+  document.body.style.overflow = '';
+  lbImg.src = '';
+}
+
+document.addEventListener('click', e => {
+  const wrap = e.target.closest('.card-img');
+  if (wrap) openLB(wrap.closest('.card'));
+});
+document.getElementById('lbCloseBtn').addEventListener('click', closeLB);
+document.getElementById('lbPrevBtn').addEventListener('click', () => renderLB(aIdx - 1));
+document.getElementById('lbNextBtn').addEventListener('click', () => renderLB(aIdx + 1));
+document.querySelector('.lb-edge.prev').addEventListener('click', () => renderLB(aIdx - 1));
+document.querySelector('.lb-edge.next').addEventListener('click', () => renderLB(aIdx + 1));
+lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLB(); });
+
+// Touch swipe
+let tx = 0;
+lightbox.addEventListener('touchstart', e => { tx = e.changedTouches[0].clientX; }, { passive: true });
+lightbox.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) renderLB(aIdx + (dx < 0 ? 1 : -1));
+}, { passive: true });
+
+/* =============================================
+   Keyboard Shortcuts
+   ============================================= */
+const shortcutsPanel = document.getElementById('shortcutsPanel');
+
+document.addEventListener('keydown', e => {
+  // Don't intercept when typing in search
+  const isTyping = document.activeElement === searchInput;
+
+  if (e.key === '/' && !isTyping) {
+    e.preventDefault();
+    searchInput.focus();
+    return;
+  }
+
+  if (e.key === '?' && !isTyping) {
+    e.preventDefault();
+    shortcutsPanel.classList.toggle('show');
+    return;
+  }
+
+  if (e.key === 'Escape') {
+    if (shortcutsPanel.classList.contains('show')) {
+      shortcutsPanel.classList.remove('show');
+      return;
+    }
+    if (lightbox.classList.contains('is-open')) {
+      closeLB();
+      return;
+    }
+    if (isTyping) {
+      searchInput.blur();
+      searchInput.value = '';
+      applyFilters();
+      return;
+    }
+  }
+
+  if (e.key === 'Home' && !isTyping) {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  // Lightbox navigation
+  if (lightbox.classList.contains('is-open')) {
+    if (e.key === 'ArrowLeft') renderLB(aIdx - 1);
+    if (e.key === 'ArrowRight') renderLB(aIdx + 1);
+  }
+});
+
+document.getElementById('closeShortcuts').addEventListener('click', () => shortcutsPanel.classList.remove('show'));
+document.getElementById('fabHelp').addEventListener('click', () => shortcutsPanel.classList.toggle('show'));
+
+/* =============================================
+   Scroll Progress & Back to Top
+   ============================================= */
+const progressBar = document.getElementById('progressBar');
+const fabTop = document.getElementById('fabTop');
+
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  progressBar.style.width = (scrolled / total * 100) + '%';
+  fabTop.classList.toggle('show', scrolled > 500);
+}, { passive: true });
+
+fabTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+</script>
+</body>
+</html>

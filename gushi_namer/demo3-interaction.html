@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>古诗文起名 - 交互演示</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&family=KaiTi&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --zhusha: #FF461F;
+    --zhusha-dark: #C0392B;
+    --dianqing: #177CB0;
+    --dianqing-light: #5DADE2;
+    --mohei: #3B3B3B;
+    --mohei-deep: #1A1A1A;
+    --ouhe: #ECC7C0;
+    --yuebai: #D6ECF0;
+    --ebai: #F5F0E6;
+    --zhuqing: #789262;
+    --songhua: #BCB382;
+    --yinhui: #A0A0A0;
+    --qiuse: #8B6914;
+
+    --bg: #F5F0E6;
+    --bg-dark: #EDE5D5;
+    --card: #FFFDF7;
+    --text: #2C2C2C;
+    --text-light: #666;
+    --border: #D5C9B5;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+
+    --calligraphy: 'Ma Shan Zheng', 'STXingkai', 'FZShuTi', cursive;
+    --display: 'ZCOOL XiaoWei', 'KaiTi', 'STKaiti', serif;
+    --serif: 'Noto Serif SC', 'STSong', 'SimSun', serif;
+    --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 10% 20%, rgba(23,124,176,0.03) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 10%, rgba(139,105,20,0.04) 0%, transparent 40%),
+      radial-gradient(ellipse at 50% 80%, rgba(255,70,31,0.02) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 90%, rgba(120,146,98,0.03) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -100px;
+    right: -100px;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(59,59,59,0.015) 0%, rgba(59,59,59,0.008) 30%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; }
+
+  /* === Seal Stamp === */
+  .seal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--zhusha);
+    color: var(--zhusha);
+    font-family: var(--calligraphy);
+    padding: 4px 6px;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    line-height: 1;
+    transform: rotate(-3deg);
+    position: relative;
+  }
+  .seal::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: rgba(255,70,31,0.05);
+  }
+
+  /* === Header === */
+  .header {
+    background: linear-gradient(180deg, rgba(255,253,247,0.98) 0%, rgba(245,240,230,0.95) 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(16px);
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-text {
+    font-family: var(--calligraphy);
+    font-size: 2rem;
+    color: var(--mohei-deep);
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  .logo-divider {
+    width: 1px;
+    height: 28px;
+    background: var(--border);
+  }
+  .logo-sub {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    color: var(--yinhui);
+    letter-spacing: 1px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .btn-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-icon:hover {
+    border-color: var(--zhusha);
+    color: var(--zhusha);
+    transform: translateY(-1px);
+  }
+  .btn-icon .badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background: var(--zhusha);
+    color: white;
+    font-size: 0.6rem;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-family: var(--sans);
+  }
+
+  /* === Hero === */
+  .hero {
+    text-align: center;
+    padding: 48px 24px 24px;
+  }
+  .hero-title {
+    font-family: var(--calligraphy);
+    font-size: 2.8rem;
+    color: var(--mohei-deep);
+    letter-spacing: 8px;
+    margin-bottom: 8px;
+  }
+  .hero-title::after {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 2px;
+    background: var(--zhusha);
+    margin: 12px auto 0;
+  }
+  .hero-verse {
+    font-family: var(--serif);
+    font-size: 0.92rem;
+    color: var(--text-light);
+    line-height: 2;
+    letter-spacing: 1px;
+  }
+  .hero-verse em {
+    color: var(--dianqing);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* === Search Area === */
+  .search-area {
+    max-width: 600px;
+    margin: 20px auto 12px;
+    padding: 0 24px;
+  }
+  .search-box {
+    display: flex;
+    align-items: stretch;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    transition: border-color 0.3s;
+  }
+  .search-box:focus-within { border-color: var(--dianqing); }
+  .input-group {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 10px;
+  }
+  .input-label {
+    font-size: 0.8rem;
+    color: var(--yinhui);
+    font-family: var(--serif);
+    white-space: nowrap;
+  }
+  .search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 1.1rem;
+    padding: 16px 0;
+    font-family: var(--display);
+    background: transparent;
+    color: var(--mohei-deep);
+    letter-spacing: 4px;
+  }
+  .search-input::placeholder { color: #ccc; font-family: var(--sans); letter-spacing: 0; }
+  .v-sep { width: 1px; background: var(--border); align-self: center; height: 28px; }
+  .go-btn {
+    background: var(--mohei-deep);
+    color: var(--ebai);
+    border: none;
+    padding: 0 28px;
+    font-size: 0.95rem;
+    font-family: var(--serif);
+    cursor: pointer;
+    transition: background 0.3s;
+    letter-spacing: 4px;
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+  }
+  .go-btn:hover { background: var(--zhusha-dark); }
+
+  /* === Filter Chips === */
+  .filter-section {
+    max-width: 1100px;
+    margin: 20px auto 8px;
+    padding: 0 24px;
+  }
+  .filter-group {
+    margin-bottom: 12px;
+  }
+  .filter-label {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    color: var(--yinhui);
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .filter-label::before {
+    content: '';
+    width: 8px;
+    height: 1px;
+    background: var(--border);
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-family: var(--serif);
+    color: var(--text-light);
+    cursor: pointer;
+    transition: all 0.25s;
+    background: transparent;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chip:hover {
+    border-color: var(--dianqing);
+    color: var(--dianqing);
+  }
+  .chip.on {
+    border-color: var(--dianqing);
+    color: var(--dianqing);
+    background: rgba(23,124,176,0.06);
+  }
+  .chip.on::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    background: var(--dianqing);
+  }
+  .chip[data-gender].on {
+    border-color: var(--zhusha);
+    color: var(--zhusha);
+    background: rgba(255,70,31,0.04);
+  }
+  .chip[data-gender].on::after {
+    background: var(--zhusha);
+  }
+
+  /* === Cloud Divider === */
+  .cloud-border {
+    max-width: 1100px;
+    margin: 12px auto 20px;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .cloud-border-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: center;
+  }
+  .cloud-line {
+    flex: 1;
+    max-width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+  }
+  .cloud-dot {
+    width: 4px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 50%;
+  }
+
+  /* === Section Title === */
+  .section-header {
+    max-width: 1100px;
+    margin: 0 auto 20px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-title h2 {
+    font-family: var(--calligraphy);
+    font-size: 1.4rem;
+    color: var(--mohei-deep);
+    letter-spacing: 6px;
+  }
+  .section-title .line-deco {
+    width: 40px;
+    height: 1px;
+    background: var(--border);
+  }
+  .result-count {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    color: var(--yinhui);
+    letter-spacing: 1px;
+  }
+  .result-count strong {
+    color: var(--dianqing);
+    font-weight: 600;
+  }
+
+  /* === Cards Container === */
+  .cards-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+  }
+
+  /* === Name Card === */
+  .ncard {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    transition: transform 0.3s, box-shadow 0.3s;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ncard:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+  }
+  .ncard::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg,
+      transparent 0%, var(--mohei) 15%, var(--mohei) 40%,
+      rgba(59,59,59,0.6) 60%, rgba(59,59,59,0.3) 80%, transparent 100%);
+  }
+
+  /* Swipe feedback overlays */
+  .ncard .swipe-overlay {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .ncard .swipe-overlay.left {
+    left: 0;
+    background: linear-gradient(90deg, rgba(255,70,31,0.12), transparent);
+  }
+  .ncard .swipe-overlay.right {
+    right: 0;
+    background: linear-gradient(270deg, rgba(120,146,98,0.12), transparent);
+  }
+  .ncard .swipe-overlay .swipe-icon {
+    font-size: 1.6rem;
+    color: var(--zhusha);
+  }
+  .ncard .swipe-overlay.right .swipe-icon {
+    color: var(--zhuqing);
+  }
+
+  .ncard-inner {
+    padding: 28px 24px 24px;
+    position: relative;
+  }
+
+  /* Name display */
+  .ncard-name-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .ncard-chars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .ncard-char {
+    font-family: var(--calligraphy);
+    font-size: 2.6rem;
+    color: var(--mohei-deep);
+    line-height: 1.1;
+    position: relative;
+  }
+  .ncard-char::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: rgba(255,70,31,0.2);
+  }
+  .ncard-pinyin-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 6px;
+  }
+  .ncard-py {
+    font-size: 0.72rem;
+    color: var(--yinhui);
+    font-family: var(--sans);
+    letter-spacing: 1px;
+    height: 2.6rem;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Pronunciation button */
+  .pinyin-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    color: var(--yinhui);
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .pinyin-btn:hover {
+    border-color: var(--dianqing);
+    color: var(--dianqing);
+    background: rgba(23,124,176,0.05);
+  }
+  .pinyin-btn:active {
+    transform: scale(0.92);
+  }
+  .pinyin-btn.speaking {
+    border-color: var(--dianqing);
+    color: var(--dianqing);
+    animation: speakPulse 0.6s ease-in-out infinite;
+  }
+  @keyframes speakPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(23,124,176,0.2); }
+    50% { box-shadow: 0 0 0 6px rgba(23,124,176,0); }
+  }
+
+  /* Pinyin popup */
+  .pinyin-popup {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    background: var(--mohei-deep);
+    color: var(--ebai);
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-family: var(--serif);
+    font-size: 0.85rem;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+    z-index: 10;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  }
+  .pinyin-popup::before {
+    content: '';
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-bottom-color: var(--mohei-deep);
+  }
+  .pinyin-popup.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* Fav button */
+  .ncard-fav {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    color: var(--yinhui);
+    z-index: 3;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ncard-fav:hover, .ncard-fav.on {
+    border-color: var(--zhusha);
+    color: var(--zhusha);
+    background: rgba(255,70,31,0.05);
+  }
+  .ncard-fav.on {
+    animation: heartBeat 0.4s ease;
+  }
+  @keyframes heartBeat {
+    0% { transform: scale(1); }
+    25% { transform: scale(1.25); }
+    50% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+
+  /* Poem block */
+  .ncard-poem {
+    background: linear-gradient(135deg, rgba(23,124,176,0.04) 0%, rgba(139,105,20,0.03) 100%);
+    border-left: 2px solid var(--dianqing);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    border-radius: 0 4px 4px 0;
+  }
+  .ncard-poem-text {
+    font-family: var(--serif);
+    font-size: 0.85rem;
+    color: var(--mohei);
+    line-height: 2;
+    letter-spacing: 1px;
+  }
+  .ncard-poem-text em {
+    color: var(--zhusha);
+    font-style: normal;
+    font-weight: 700;
+    position: relative;
+  }
+  .ncard-poem-text em::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(255,70,31,0.25);
+    border-radius: 1px;
+  }
+  .ncard-source {
+    font-size: 0.72rem;
+    color: var(--yinhui);
+    text-align: right;
+    margin-top: 6px;
+    font-family: var(--serif);
+  }
+
+  /* Meta tags */
+  .ncard-meta {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .ncard-tag {
+    padding: 3px 10px;
+    font-size: 0.68rem;
+    font-family: var(--serif);
+    letter-spacing: 1px;
+    border-radius: 2px;
+  }
+  .ncard-tag.t-book {
+    background: rgba(23,124,176,0.08);
+    color: var(--dianqing);
+    border: 1px solid rgba(23,124,176,0.15);
+  }
+  .ncard-tag.t-style {
+    background: rgba(120,146,98,0.08);
+    color: var(--zhuqing);
+    border: 1px solid rgba(120,146,98,0.15);
+  }
+  .ncard-tag.t-gender {
+    background: rgba(255,70,31,0.05);
+    color: var(--zhusha-dark);
+    border: 1px solid rgba(255,70,31,0.12);
+  }
+
+  /* Swipe hint */
+  .swipe-hint {
+    max-width: 1100px;
+    margin: 0 auto 16px;
+    padding: 0 24px;
+    text-align: center;
+  }
+  .swipe-hint-text {
+    font-family: var(--serif);
+    font-size: 0.72rem;
+    color: var(--yinhui);
+    letter-spacing: 1px;
+    opacity: 0.7;
+  }
+  .swipe-hint-text span {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    margin: 0 2px;
+    font-size: 0.68rem;
+  }
+
+  /* === Ink Splash Animation (generation) === */
+  .ink-splash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background: rgba(245,240,230,0.92);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .ink-splash-screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .ink-canvas-wrap {
+    position: relative;
+    width: 300px;
+    height: 200px;
+  }
+
+  /* Brush stroke SVG animation */
+  .brush-stroke {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .brush-stroke path {
+    stroke: var(--mohei-deep);
+    stroke-width: 3;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 600;
+    stroke-dashoffset: 600;
+  }
+  .ink-splash-screen.active .brush-stroke path {
+    animation: brushDraw 1.2s cubic-bezier(0.4,0,0.2,1) forwards;
+  }
+
+  @keyframes brushDraw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* Ink drops */
+  .ink-drop {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--mohei-deep);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0);
+  }
+  .ink-splash-screen.active .ink-drop {
+    animation: inkDrop 0.8s cubic-bezier(0.2,0.8,0.3,1) forwards;
+  }
+  .ink-drop:nth-child(2) { animation-delay: 0.3s !important; top: 30%; left: 20%; width: 5px; height: 5px; }
+  .ink-drop:nth-child(3) { animation-delay: 0.5s !important; top: 70%; left: 75%; width: 6px; height: 6px; }
+  .ink-drop:nth-child(4) { animation-delay: 0.4s !important; top: 25%; left: 65%; width: 4px; height: 4px; }
+  .ink-drop:nth-child(5) { animation-delay: 0.6s !important; top: 60%; left: 30%; width: 7px; height: 7px; }
+
+  @keyframes inkDrop {
+    0% { opacity: 0; transform: scale(0); }
+    40% { opacity: 0.6; transform: scale(1.5); }
+    100% { opacity: 0; transform: scale(2.5); }
+  }
+
+  /* Ink splatter circles */
+  .ink-splatter {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,59,59,0.08) 0%, transparent 70%);
+    opacity: 0;
+    transform: scale(0);
+  }
+  .ink-splash-screen.active .ink-splatter {
+    animation: splatter 1s cubic-bezier(0.2,0.8,0.3,1) forwards;
+  }
+  .ink-splatter:nth-child(6) { width: 120px; height: 120px; top: 20%; left: 10%; animation-delay: 0.2s !important; }
+  .ink-splatter:nth-child(7) { width: 80px; height: 80px; top: 50%; left: 60%; animation-delay: 0.4s !important; }
+  .ink-splatter:nth-child(8) { width: 150px; height: 150px; top: 10%; left: 40%; animation-delay: 0.1s !important; }
+
+  @keyframes splatter {
+    0% { opacity: 0; transform: scale(0); }
+    50% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1); }
+  }
+
+  .splash-text {
+    font-family: var(--calligraphy);
+    font-size: 1.4rem;
+    color: var(--mohei-deep);
+    letter-spacing: 6px;
+    margin-top: 24px;
+    opacity: 0;
+  }
+  .ink-splash-screen.active .splash-text {
+    animation: fadeInText 0.6s 0.8s forwards;
+  }
+  @keyframes fadeInText {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === Ink Ripple Effect === */
+  .ink-ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,59,59,0.12) 0%, rgba(59,59,59,0.04) 40%, transparent 70%);
+    transform: scale(0);
+    animation: rippleExpand 0.6s cubic-bezier(0.2,0.8,0.3,1) forwards;
+    pointer-events: none;
+    z-index: 10;
+  }
+  @keyframes rippleExpand {
+    to {
+      transform: scale(4);
+      opacity: 0;
+    }
+  }
+
+  /* === Loading Shimmer === */
+  .card-loading {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    height: 300px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-loading::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, transparent 0%, var(--mohei) 15%, var(--mohei) 40%, rgba(59,59,59,0.6) 60%, rgba(59,59,59,0.3) 80%, transparent 100%);
+  }
+  .card-loading::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* Card enter animation */
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(30px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .ncard.entering {
+    animation: cardIn 0.5s cubic-bezier(0.4,0,0.2,1) both;
+  }
+
+  /* Swipe remove animation */
+  @keyframes swipeOutLeft {
+    to { transform: translateX(-120%) rotate(-5deg); opacity: 0; }
+  }
+  @keyframes swipeOutRight {
+    to { transform: translateX(120%) rotate(5deg); opacity: 0; }
+  }
+
+  /* === Footer === */
+  .footer {
+    text-align: center;
+    padding: 32px 24px;
+    border-top: 1px solid var(--border);
+    background: rgba(255,253,247,0.5);
+  }
+  .footer-text {
+    font-family: var(--serif);
+    font-size: 0.72rem;
+    color: var(--yinhui);
+    letter-spacing: 2px;
+    line-height: 2;
+  }
+
+  /* === Favorites Drawer === */
+  .drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .drawer-overlay.open { opacity: 1; pointer-events: all; }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: -400px;
+    width: 380px;
+    max-width: 90vw;
+    height: 100vh;
+    background: var(--ebai);
+    z-index: 201;
+    transition: right 0.35s cubic-bezier(0.4,0,0.2,1);
+    display: flex;
+    flex-direction: column;
+    box-shadow: -4px 0 24px rgba(0,0,0,0.1);
+  }
+  .drawer.open { right: 0; }
+  .drawer-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-title {
+    font-family: var(--calligraphy);
+    font-size: 1.3rem;
+    color: var(--mohei-deep);
+    letter-spacing: 4px;
+  }
+  .drawer-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    color: var(--text-light);
+    position: relative;
+    overflow: hidden;
+  }
+  .drawer-close:hover { background: rgba(255,70,31,0.05); color: var(--zhusha); }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .fav-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--card);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s;
+  }
+  .fav-item:hover { transform: translateX(-2px); }
+  .fav-name {
+    font-family: var(--calligraphy);
+    font-size: 1.4rem;
+    color: var(--mohei-deep);
+    letter-spacing: 4px;
+    margin-right: 14px;
+    min-width: 72px;
+  }
+  .fav-info { flex: 1; min-width: 0; }
+  .fav-source {
+    font-size: 0.72rem;
+    color: var(--yinhui);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--serif);
+  }
+  .fav-remove {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: var(--yinhui);
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .fav-remove:hover { color: var(--zhusha); background: rgba(255,70,31,0.06); }
+  .drawer-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+  .drawer-footer button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    font-size: 0.78rem;
+    font-family: var(--serif);
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text-light);
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+  .drawer-footer button:hover { border-color: var(--mohei); color: var(--mohei); }
+  .drawer-footer .primary {
+    background: var(--mohei-deep);
+    color: var(--ebai);
+    border-color: var(--mohei-deep);
+  }
+  .drawer-footer .primary:hover { background: var(--zhusha-dark); border-color: var(--zhusha-dark); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--yinhui);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.3; }
+  .empty-text { font-family: var(--serif); font-size: 0.88rem; line-height: 1.8; }
+
+  /* === Side text decoration === */
+  .side-text {
+    position: fixed;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    font-family: var(--serif);
+    font-size: 0.68rem;
+    color: rgba(59,59,59,0.06);
+    letter-spacing: 8px;
+    pointer-events: none;
+    z-index: 0;
+    line-height: 2;
+  }
+
+  /* === Ink decoration spots === */
+  .ink-splash { position: fixed; pointer-events: none; z-index: 0; }
+  .ink-1 {
+    bottom: -60px; left: -80px; width: 300px; height: 300px;
+    background: radial-gradient(ellipse, rgba(59,59,59,0.025) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .ink-2 {
+    top: 40%; right: -100px; width: 250px; height: 250px;
+    background: radial-gradient(circle, rgba(23,124,176,0.02) 0%, transparent 65%);
+    border-radius: 50%;
+  }
+
+  /* === Responsive === */
+  @media (max-width: 768px) {
+    .hero-title { font-size: 2rem; letter-spacing: 4px; }
+    .hero { padding: 32px 24px 16px; }
+    .search-box { flex-direction: column; border-radius: 8px; }
+    .v-sep { width: 100%; height: 1px; }
+    .go-btn { padding: 14px; border-radius: 0 0 7px 7px; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .ncard-char { font-size: 2.2rem; }
+    .logo-text { font-size: 1.5rem; }
+    .side-text { display: none; }
+    .swipe-hint-text { font-size: 0.65rem; }
+    .filter-section { overflow-x: auto; }
+    .chip-row { flex-wrap: nowrap; padding-bottom: 4px; }
+    .chip { flex-shrink: 0; }
+  }
+
+  @media (max-width: 480px) {
+    .hero-title { font-size: 1.6rem; }
+    .ncard-inner { padding: 20px 16px 18px; }
+    .ncard-char { font-size: 1.8rem; }
+    .ncard-fav { width: 40px; height: 40px; top: 14px; right: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Ink Decorations -->
+  <div class="ink-splash ink-1"></div>
+  <div class="ink-splash ink-2"></div>
+  <div class="side-text">关关雎鸠在河之洲窈窕淑女君子好逑</div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo-group">
+        <div class="logo-text">古诗文起名</div>
+        <div class="logo-divider"></div>
+        <div class="logo-sub">翻阅经典 遇见好名</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-icon" id="btnGenerate" title="重新生成" onclick="triggerGenerate()">&#x21BB;</button>
+        <button class="btn-icon" id="btnFav" title="收藏夹" onclick="toggleDrawer()">
+          &#x2661;
+          <span class="badge" id="favCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1 class="hero-title">诗词取名</h1>
+    <p class="hero-verse">
+      <em>青青子衿</em>，悠悠我心<br>
+      从经典诗词中，为孩子觅一个诗意的名字
+    </p>
+  </section>
+
+  <!-- Search -->
+  <div class="search-area">
+    <div class="search-box">
+      <div class="input-group">
+        <span class="input-label">姓氏</span>
+        <input class="search-input" type="text" placeholder="请输入姓氏" id="surnameInput" value="林" maxlength="4">
+      </div>
+      <div class="v-sep"></div>
+      <button class="go-btn" id="goBtn" onclick="triggerGenerate()">取 名</button>
+    </div>
+  </div>
+
+  <!-- Filter Chips -->
+  <div class="filter-section">
+    <div class="filter-group">
+      <div class="filter-label">风格</div>
+      <div class="chip-row" id="styleChips">
+        <span class="chip on" data-style="all">全部</span>
+        <span class="chip" data-style="婉约">婉约</span>
+        <span class="chip" data-style="大气">大气</span>
+        <span class="chip" data-style="文雅">文雅</span>
+        <span class="chip" data-style="灵动">灵动</span>
+      </div>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">性别</div>
+      <div class="chip-row" id="genderChips">
+        <span class="chip on" data-gender="all">全部</span>
+        <span class="chip" data-gender="男孩">男孩</span>
+        <span class="chip" data-gender="女孩">女孩</span>
+        <span class="chip" data-gender="中性">中性</span>
+      </div>
+    </div>
+    <div class="filter-group">
+      <div class="filter-label">典籍</div>
+      <div class="chip-row" id="bookChips">
+        <span class="chip on" data-book="all">全部</span>
+        <span class="chip" data-book="诗经">诗经</span>
+        <span class="chip" data-book="楚辞">楚辞</span>
+        <span class="chip" data-book="唐诗">唐诗</span>
+        <span class="chip" data-book="宋词">宋词</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Divider -->
+  <div class="cloud-border">
+    <div class="cloud-border-inner">
+      <div class="cloud-line"></div>
+      <div class="cloud-dot"></div>
+      <div class="cloud-dot"></div>
+      <div class="cloud-dot"></div>
+      <div class="cloud-line"></div>
+    </div>
+  </div>
+
+  <!-- Swipe hint (mobile) -->
+  <div class="swipe-hint">
+    <div class="swipe-hint-text">
+      <span>&#x2190; 左滑收藏</span> <span>右滑取消 &#x2192;</span>
+    </div>
+  </div>
+
+  <!-- Section Header -->
+  <div class="section-header">
+    <div class="section-title">
+      <div class="line-deco"></div>
+      <h2>精选佳名</h2>
+      <div class="line-deco"></div>
+    </div>
+    <div class="result-count">共 <strong id="resultCount">0</strong> 个名字</div>
+  </div>
+
+  <!-- Name Cards -->
+  <div class="cards-wrap">
+    <div class="cards-grid" id="grid"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-text">
+      古诗文起名 &middot; 翻阅经典，遇见好名字
+    </div>
+  </footer>
+
+</div>
+
+<!-- Ink Splash Overlay -->
+<div class="ink-splash-screen" id="inkSplash">
+  <div class="ink-canvas-wrap">
+    <svg class="brush-stroke" width="240" height="120" viewBox="0 0 240 120">
+      <path d="M 20 80 C 40 20, 60 20, 80 60 C 100 100, 120 40, 140 50 C 160 60, 180 30, 200 50 C 210 60, 215 55, 220 50" />
+      <path d="M 60 90 C 80 70, 100 90, 120 80 C 140 70, 160 85, 180 75" style="stroke-width:2; opacity:0.5;" />
+    </svg>
+    <div class="ink-drop" style="top:40%; left:45%;"></div>
+    <div class="ink-drop"></div>
+    <div class="ink-drop"></div>
+    <div class="ink-drop"></div>
+    <div class="ink-drop"></div>
+    <div class="ink-splatter"></div>
+    <div class="ink-splatter"></div>
+    <div class="ink-splatter"></div>
+  </div>
+  <div class="splash-text">挥毫落纸 ...</div>
+</div>
+
+<!-- Favorites Drawer -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <span class="drawer-title">收藏夹</span>
+    <button class="drawer-close" onclick="toggleDrawer()">&times;</button>
+  </div>
+  <div class="drawer-body" id="favList"></div>
+  <div class="drawer-footer">
+    <button onclick="exportFav()">导出 JSON</button>
+    <button class="primary" onclick="clearFav()">清空收藏</button>
+  </div>
+</div>
+
+<script>
+// ============================================
+// DATA
+// ============================================
+const allNames = [
+  {
+    name: '林知许', pinyin: ['lín','zhī','xǔ'],
+    poem: '知否知否，应是<em>绿肥红瘦</em>',
+    source: '—— 李清照《如梦令》',
+    book: '宋词', style: '婉约', gender: '中性'
+  },
+  {
+    name: '林思远', pinyin: ['lín','sī','yuǎn'],
+    poem: '慨当以慷，忧思难忘。<em>青青子衿</em>，悠悠我心',
+    source: '—— 曹操《短歌行》',
+    book: '乐府', style: '大气', gender: '男孩'
+  },
+  {
+    name: '林清如', pinyin: ['lín','qīng','rú'],
+    poem: '<em>清</em>水出芙蓉，天然去雕饰',
+    source: '—— 李白《经乱离后天恩流夜郎忆旧游书怀》',
+    book: '唐诗', style: '文雅', gender: '女孩'
+  },
+  {
+    name: '林之恒', pinyin: ['lín','zhī','héng'],
+    poem: '如月<em>之恒</em>，如日之升。如南山之寿',
+    source: '—— 《诗经·天保》',
+    book: '诗经', style: '大气', gender: '男孩'
+  },
+  {
+    name: '林若颜', pinyin: ['lín','ruò','yán'],
+    poem: '浴兰汤兮沐芳，华采衣兮<em>若英</em>',
+    source: '—— 屈原《九歌·云中君》',
+    book: '楚辞', style: '灵动', gender: '女孩'
+  },
+  {
+    name: '林霁月', pinyin: ['lín','jì','yuè'],
+    poem: '光风<em>霁月</em>，足以见其胸怀',
+    source: '—— 黄庭坚《濂溪诗序》',
+    book: '辞赋', style: '文雅', gender: '中性'
+  },
+  {
+    name: '林锦书', pinyin: ['lín','jǐn','shū'],
+    poem: '云中谁寄<em>锦书</em>来，雁字回时，月满西楼',
+    source: '—— 李清照《一剪梅》',
+    book: '宋词', style: '婉约', gender: '女孩'
+  },
+  {
+    name: '林望舒', pinyin: ['lín','wàng','shū'],
+    poem: '前<em>望舒</em>使先驱兮，后飞廉使奔属',
+    source: '—— 屈原《离骚》',
+    book: '楚辞', style: '大气', gender: '男孩'
+  },
+  {
+    name: '林子衿', pinyin: ['lín','zǐ','jīn'],
+    poem: '青青<em>子衿</em>，悠悠我心',
+    source: '—— 《诗经·子衿》',
+    book: '诗经', style: '文雅', gender: '中性'
+  },
+  {
+    name: '林疏桐', pinyin: ['lín','shū','tóng'],
+    poem: '缺月挂<em>疏桐</em>，漏断人初静',
+    source: '—— 苏轼《卜算子》',
+    book: '宋词', style: '灵动', gender: '中性'
+  },
+  {
+    name: '林栖晚', pinyin: ['lín','qī','wǎn'],
+    poem: '渡头余落日，墟里上<em>孤烟</em>',
+    source: '—— 王维《辋川闲居》',
+    book: '唐诗', style: '婉约', gender: '女孩'
+  },
+  {
+    name: '林亦安', pinyin: ['lín','yì','ān'],
+    poem: '风雨如晦，鸡鸣不已。既见君子，<em>云胡不喜</em>',
+    source: '—— 《诗经·风雨》',
+    book: '诗经', style: '大气', gender: '男孩'
+  }
+];
+
+// ============================================
+// STATE
+// ============================================
+let favorites = new Set();
+let currentStyle = 'all';
+let currentGender = 'all';
+let currentBook = 'all';
+let displayedNames = [];
+
+// ============================================
+// FILTER
+// ============================================
+function getFilteredNames() {
+  return allNames.filter(n => {
+    if (currentStyle !== 'all' && n.style !== currentStyle) return false;
+    if (currentGender !== 'all' && n.gender !== currentGender) return false;
+    if (currentBook !== 'all' && n.book !== currentBook) return false;
+    return true;
+  });
+}
+
+// ============================================
+// RENDER
+// ============================================
+function renderCards(animate) {
+  displayedNames = getFilteredNames();
+  const grid = document.getElementById('grid');
+  document.getElementById('resultCount').textContent = displayedNames.length;
+
+  if (displayedNames.length === 0) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">&#x2619;</div><div class="empty-text">暂无符合条件的名字<br>请尝试调整筛选条件</div></div>';
+    return;
+  }
+
+  grid.innerHTML = displayedNames.map((n, i) => {
+    const chars = n.name.slice(1);
+    const faved = favorites.has(n.name);
+    const animClass = animate ? 'entering' : '';
+    const animDelay = animate ? `animation-delay: ${i * 0.08}s;` : '';
+    return `
+    <div class="ncard ${animClass}" style="${animDelay}" data-name="${n.name}"
+         ontouchstart="handleTouchStart(event, this)"
+         ontouchmove="handleTouchMove(event, this)"
+         ontouchend="handleTouchEnd(event, this)">
+      <div class="swipe-overlay left"><span class="swipe-icon">&#x2665;</span></div>
+      <div class="swipe-overlay right"><span class="swipe-icon">&#x2661;</span></div>
+      <div class="ncard-inner">
+        <div class="ncard-name-wrap">
+          <div class="ncard-chars">
+            ${chars.split('').map(c => `<div class="ncard-char">${c}</div>`).join('')}
+          </div>
+          <div class="ncard-pinyin-col">
+            ${n.pinyin.slice(1).map((p, pi) => `<div class="ncard-py">
+              ${p}
+              <button class="pinyin-btn" onclick="speakName(event, '${n.name}', ${pi + 1})" title="朗读拼音">&#x1F50A;</button>
+            </div>`).join('')}
+          </div>
+        </div>
+        <button class="ncard-fav ${faved ? 'on' : ''}" onclick="toggleFav(event, '${n.name}')" title="${faved ? '取消收藏' : '收藏'}">
+          ${faved ? '&#x2665;' : '&#x2661;'}
+        </button>
+        <div class="ncard-poem">
+          <div class="ncard-poem-text">${n.poem}</div>
+          <div class="ncard-source">${n.source}</div>
+        </div>
+        <div class="ncard-meta">
+          <span class="ncard-tag t-book">${n.book}</span>
+          <span class="ncard-tag t-style">${n.style}</span>
+          <span class="ncard-tag t-gender">${n.gender}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================
+// INK SPLASH GENERATION ANIMATION
+// ============================================
+function triggerGenerate() {
+  const splash = document.getElementById('inkSplash');
+
+  // Reset animation by removing and re-adding the active class
+  splash.classList.remove('active');
+  // Force reflow
+  void splash.offsetWidth;
+  splash.classList.add('active');
+
+  // After animation, show cards
+  setTimeout(() => {
+    splash.classList.remove('active');
+
+    // Show loading shimmer
+    const grid = document.getElementById('grid');
+    grid.innerHTML = Array(6).fill('<div class="card-loading"></div>').join('');
+
+    // Then render actual cards
+    setTimeout(() => {
+      renderCards(true);
+    }, 600);
+  }, 1800);
+}
+
+// ============================================
+// INK RIPPLE EFFECT
+// ============================================
+function createInkRipple(e, element) {
+  const ripple = document.createElement('span');
+  ripple.className = 'ink-ripple';
+
+  const rect = element.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 2;
+  ripple.style.width = ripple.style.height = size + 'px';
+
+  let x, y;
+  if (e.touches) {
+    x = e.touches[0].clientX - rect.left - size / 2;
+    y = e.touches[0].clientY - rect.top - size / 2;
+  } else {
+    x = e.clientX - rect.left - size / 2;
+    y = e.clientY - rect.top - size / 2;
+  }
+
+  ripple.style.left = x + 'px';
+  ripple.style.top = y + 'px';
+
+  element.style.position = element.style.position || 'relative';
+  element.appendChild(ripple);
+
+  ripple.addEventListener('animationend', () => ripple.remove());
+}
+
+// Attach ripple to all interactive elements
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.go-btn, .btn-icon, .chip, .ncard-fav, .pinyin-btn, .drawer-close, .drawer-footer button');
+  if (btn) {
+    createInkRipple(e, btn);
+  }
+});
+
+// ============================================
+// PRONUNCIATION (Web Speech API)
+// ============================================
+function speakName(e, fullName, charIndex) {
+  e.stopPropagation();
+  const btn = e.currentTarget;
+  const chars = fullName.slice(1);
+  const char = chars[charIndex - 1];
+
+  // Show pinyin popup
+  const popup = document.createElement('div');
+  popup.className = 'pinyin-popup';
+  const nameData = allNames.find(n => n.name === fullName);
+  if (nameData) {
+    popup.textContent = nameData.pinyin.join(' ');
+  }
+  btn.style.position = 'relative';
+  btn.appendChild(popup);
+
+  requestAnimationFrame(() => popup.classList.add('show'));
+
+  // Speak
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(char);
+    utter.lang = 'zh-CN';
+    utter.rate = 0.7;
+    btn.classList.add('speaking');
+    utter.onend = () => {
+      btn.classList.remove('speaking');
+      setTimeout(() => {
+        popup.classList.remove('show');
+        setTimeout(() => popup.remove(), 300);
+      }, 1500);
+    };
+    utter.onerror = () => {
+      btn.classList.remove('speaking');
+      setTimeout(() => {
+        popup.classList.remove('show');
+        setTimeout(() => popup.remove(), 300);
+      }, 1500);
+    };
+    window.speechSynthesis.speak(utter);
+  } else {
+    // Fallback: just show popup longer
+    setTimeout(() => {
+      popup.classList.remove('show');
+      setTimeout(() => popup.remove(), 300);
+    }, 2500);
+  }
+}
+
+// ============================================
+// FAVORITES
+// ============================================
+function toggleFav(e, name) {
+  e.stopPropagation();
+  createInkRipple(e, e.currentTarget);
+
+  if (favorites.has(name)) {
+    favorites.delete(name);
+  } else {
+    favorites.add(name);
+    // Heart beat animation
+    e.currentTarget.classList.remove('on');
+    void e.currentTarget.offsetWidth;
+  }
+  renderCards(false);
+  renderFavorites();
+  updateBadge();
+}
+
+function isFaved(name) {
+  return favorites.has(name);
+}
+
+function renderFavorites() {
+  const list = document.getElementById('favList');
+  if (favorites.size === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">&#x2661;</div><div class="empty-text">还没有收藏的名字<br>左滑卡片或点击爱心即可收藏</div></div>';
+    return;
+  }
+  list.innerHTML = Array.from(favorites).map(name => {
+    const n = allNames.find(x => x.name === name);
+    const source = n ? n.source.replace(/——\s*/, '') : '';
+    return `
+    <div class="fav-item">
+      <div class="fav-name">${name.slice(1)}</div>
+      <div class="fav-info">
+        <div class="fav-source">${source}</div>
+      </div>
+      <button class="fav-remove" onclick="removeFav('${name}')">&times;</button>
+    </div>`;
+  }).join('');
+}
+
+function removeFav(name) {
+  favorites.delete(name);
+  renderCards(false);
+  renderFavorites();
+  updateBadge();
+}
+
+function updateBadge() {
+  document.getElementById('favCount').textContent = favorites.size;
+}
+
+function toggleDrawer() {
+  document.getElementById('drawer').classList.toggle('open');
+  document.getElementById('drawerOverlay').classList.toggle('open');
+}
+
+function exportFav() {
+  const data = Array.from(favorites).map(name => {
+    const n = allNames.find(x => x.name === name);
+    return n ? { name: n.name, pinyin: n.pinyin.join(' '), source: n.source, book: n.book } : { name };
+  });
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'gushi_favorites.json';
+  a.click();
+}
+
+function clearFav() {
+  if (confirm('确定清空所有收藏？')) {
+    favorites.clear();
+    renderCards(false);
+    renderFavorites();
+    updateBadge();
+  }
+}
+
+// ============================================
+// SWIPE GESTURE HANDLING
+// ============================================
+let touchStartX = 0;
+let touchStartY = 0;
+let touchCurrentX = 0;
+let swipingCard = null;
+let isSwiping = false;
+
+function handleTouchStart(e, card) {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  touchCurrentX = touchStartX;
+  swipingCard = card;
+  isSwiping = false;
+}
+
+function handleTouchMove(e, card) {
+  if (!swipingCard) return;
+
+  const currentX = e.touches[0].clientX;
+  const currentY = e.touches[0].clientY;
+  const deltaX = currentX - touchStartX;
+  const deltaY = currentY - touchStartY;
+
+  // Only swipe if horizontal movement is dominant
+  if (!isSwiping && Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 15) {
+    isSwiping = true;
+  }
+
+  if (!isSwiping) return;
+
+  e.preventDefault();
+  touchCurrentX = currentX;
+
+  const inner = card.querySelector('.ncard-inner');
+  const leftOverlay = card.querySelector('.swipe-overlay.left');
+  const rightOverlay = card.querySelector('.swipe-overlay.right');
+  const clampedDelta = Math.max(-120, Math.min(120, deltaX));
+
+  inner.style.transition = 'none';
+  inner.style.transform = `translateX(${clampedDelta}px)`;
+
+  // Show appropriate overlay
+  if (clampedDelta < -30) {
+    leftOverlay.style.opacity = Math.min(1, (Math.abs(clampedDelta) - 30) / 60);
+    rightOverlay.style.opacity = 0;
+  } else if (clampedDelta > 30) {
+    rightOverlay.style.opacity = Math.min(1, (clampedDelta - 30) / 60);
+    leftOverlay.style.opacity = 0;
+  } else {
+    leftOverlay.style.opacity = 0;
+    rightOverlay.style.opacity = 0;
+  }
+}
+
+function handleTouchEnd(e, card) {
+  if (!swipingCard || !isSwiping) {
+    swipingCard = null;
+    return;
+  }
+
+  const deltaX = touchCurrentX - touchStartX;
+  const inner = card.querySelector('.ncard-inner');
+  const leftOverlay = card.querySelector('.swipe-overlay.left');
+  const rightOverlay = card.querySelector('.swipe-overlay.right');
+  const name = card.dataset.name;
+
+  inner.style.transition = 'transform 0.3s cubic-bezier(0.4,0,0.2,1)';
+  leftOverlay.style.transition = 'opacity 0.3s';
+  rightOverlay.style.transition = 'opacity 0.3s';
+
+  if (deltaX < -80) {
+    // Swipe left -> add to favorites
+    if (!favorites.has(name)) {
+      favorites.add(name);
+      updateBadge();
+      renderFavorites();
+    }
+    // Animate card
+    inner.style.transform = 'translateX(0)';
+    leftOverlay.style.opacity = 0;
+    // Flash the fav button
+    const favBtn = card.querySelector('.ncard-fav');
+    favBtn.classList.add('on');
+    favBtn.innerHTML = '&#x2665;';
+  } else if (deltaX > 80) {
+    // Swipe right -> remove from favorites
+    if (favorites.has(name)) {
+      favorites.delete(name);
+      updateBadge();
+      renderFavorites();
+    }
+    inner.style.transform = 'translateX(0)';
+    rightOverlay.style.opacity = 0;
+    const favBtn = card.querySelector('.ncard-fav');
+    favBtn.classList.remove('on');
+    favBtn.innerHTML = '&#x2661;';
+  } else {
+    // Snap back
+    inner.style.transform = 'translateX(0)';
+    leftOverlay.style.opacity = 0;
+    rightOverlay.style.opacity = 0;
+  }
+
+  swipingCard = null;
+  isSwiping = false;
+}
+
+// ============================================
+// FILTER CHIP HANDLING
+// ============================================
+function setupChipGroup(containerId, stateKey) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', function() {
+      container.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+      this.classList.add('on');
+      const value = this.dataset.style || this.dataset.gender || this.dataset.book || 'all';
+      if (stateKey === 'style') currentStyle = value;
+      if (stateKey === 'gender') currentGender = value;
+      if (stateKey === 'book') currentBook = value;
+      renderCards(true);
+    });
+  });
+}
+
+setupChipGroup('styleChips', 'style');
+setupChipGroup('genderChips', 'gender');
+setupChipGroup('bookChips', 'book');
+
+// ============================================
+// INIT
+// ============================================
+renderCards(true);
+renderFavorites();
+updateBadge();
+</script>
+</body>
+</html>

@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 3 - Interaction: Drag, Edit, Batch Generate, Gallery, Export</title>
+<style>
+  :root {
+    --bg-primary: #0a0b10;
+    --bg-secondary: #12131a;
+    --bg-tertiary: #1a1c26;
+    --bg-card: #161822;
+    --bg-card-hover: #1c1f2e;
+    --glass-bg: rgba(22, 24, 34, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.06);
+    --text-primary: #e8eaf0;
+    --text-secondary: #9ca3af;
+    --text-muted: #5c6370;
+    --accent-blue: #3b82f6;
+    --accent-purple: #8b5cf6;
+    --accent-green: #10b981;
+    --accent-red: #ef4444;
+    --accent-yellow: #f59e0b;
+    --accent-cyan: #06b6d4;
+    --border-color: rgba(255, 255, 255, 0.06);
+    --border-subtle: rgba(255, 255, 255, 0.03);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+    --sidebar-width: 400px;
+    --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+    --glow-blue: 0 0 20px rgba(59, 130, 246, 0.15);
+    --glow-purple: 0 0 20px rgba(139, 92, 246, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    right: -20%;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    left: -10%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .sidebar {
+    width: var(--sidebar-width);
+    max-width: 100vw;
+    height: 100vh;
+    background: var(--glass-bg);
+    backdrop-filter: blur(24px) saturate(1.2);
+    -webkit-backdrop-filter: blur(24px) saturate(1.2);
+    border-left: 1px solid var(--glass-border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .sidebar-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    background: rgba(10, 11, 16, 0.4);
+  }
+
+  .sidebar-header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: white;
+    font-weight: 700;
+    box-shadow: var(--glow-blue);
+  }
+
+  .header-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .badge-count {
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--accent-blue);
+    border: 1px solid rgba(59, 130, 246, 0.15);
+  }
+
+  /* Tabs */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+    background: rgba(10, 11, 16, 0.3);
+    padding: 0 4px;
+  }
+
+  .tab-bar button {
+    flex: 1;
+    padding: 11px 0;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s;
+  }
+
+  .tab-bar button.active { color: var(--accent-blue); }
+
+  .tab-bar button.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 12px;
+    right: 12px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+    border-radius: 1px 1px 0 0;
+  }
+
+  .tab-bar button:hover { color: var(--text-secondary); }
+
+  /* Config */
+  .config-section {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .config-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+
+  .config-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .config-input {
+    flex: 1;
+    padding: 8px 12px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xs);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: var(--font-mono);
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .config-input:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.08);
+  }
+
+  .config-input::placeholder { color: var(--text-muted); }
+
+  /* Search + filter bar */
+  .toolbar {
+    display: flex;
+    gap: 6px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .search-box {
+    flex: 1;
+    padding: 7px 10px 7px 30px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xs);
+    color: var(--text-primary);
+    font-size: 12px;
+    outline: none;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .search-box:focus {
+    border-color: var(--accent-blue);
+  }
+
+  .search-wrapper {
+    flex: 1;
+    position: relative;
+  }
+
+  .search-wrapper::before {
+    content: '\1F50D';
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .filter-btn {
+    padding: 6px 10px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xs);
+    color: var(--text-muted);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .filter-btn:hover, .filter-btn.active {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+    background: rgba(59, 130, 246, 0.06);
+  }
+
+  /* Section headers */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px 6px;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .section-actions {
+    display: flex;
+    gap: 4px;
+  }
+
+  .btn-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .btn-icon:hover {
+    border-color: rgba(59, 130, 246, 0.3);
+    color: var(--accent-blue);
+    background: rgba(59, 130, 246, 0.06);
+  }
+
+  /* Batch action bar */
+  .batch-bar {
+    display: none;
+    padding: 8px 20px;
+    background: rgba(59, 130, 246, 0.06);
+    border-bottom: 1px solid rgba(59, 130, 246, 0.15);
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    animation: slideDown 0.2s ease;
+  }
+
+  .batch-bar.visible { display: flex; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .batch-count {
+    font-size: 12px;
+    color: var(--accent-blue);
+    font-weight: 600;
+    margin-right: auto;
+  }
+
+  .batch-btn {
+    padding: 5px 12px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .batch-btn:hover {
+    border-color: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+  }
+
+  .batch-btn.danger:hover {
+    border-color: rgba(239, 68, 68, 0.3);
+    color: var(--accent-red);
+    background: rgba(239, 68, 68, 0.06);
+  }
+
+  /* Queue list */
+  .queue-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .queue-list::-webkit-scrollbar { width: 3px; }
+  .queue-list::-webkit-scrollbar-track { background: transparent; }
+  .queue-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+  }
+
+  /* Prompt card */
+  .prompt-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .prompt-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+    border-radius: 3px 0 0 3px;
+    transition: background 0.3s;
+  }
+
+  .prompt-card:hover {
+    border-color: rgba(255, 255, 255, 0.08);
+    background: var(--bg-card-hover);
+  }
+
+  .prompt-card[data-status="pending"]::before { background: var(--text-muted); }
+  .prompt-card[data-status="generating"]::before { background: var(--accent-blue); }
+  .prompt-card[data-status="done"]::before { background: var(--accent-green); }
+  .prompt-card[data-status="fail"]::before { background: var(--accent-red); }
+
+  .prompt-card[data-status="generating"] {
+    border-color: rgba(59, 130, 246, 0.2);
+    box-shadow: var(--glow-blue);
+  }
+
+  .prompt-card.selected {
+    border-color: var(--accent-blue);
+    background: rgba(59, 130, 246, 0.06);
+  }
+
+  .prompt-card.dragging {
+    opacity: 0.4;
+    border-style: dashed;
+    border-color: var(--accent-purple);
+  }
+
+  .prompt-card.drag-over {
+    border-top: 2px solid var(--accent-blue);
+    margin-top: -1px;
+  }
+
+  .prompt-card.hidden {
+    display: none;
+  }
+
+  /* Drag handle */
+  .drag-handle {
+    width: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    opacity: 0.25;
+    cursor: grab;
+    flex-shrink: 0;
+    padding-top: 6px;
+    transition: opacity 0.15s;
+  }
+
+  .drag-handle span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+
+  .prompt-card:hover .drag-handle { opacity: 0.7; }
+  .prompt-card.dragging .drag-handle { cursor: grabbing; }
+
+  /* Checkbox */
+  .card-checkbox {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 4px;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    margin-top: 5px;
+  }
+
+  .card-checkbox:hover {
+    border-color: var(--accent-blue);
+  }
+
+  .card-checkbox.checked {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+  }
+
+  .card-checkbox.checked::after {
+    content: '\2713';
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  .card-index {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-xs);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    transition: all 0.3s;
+  }
+
+  .prompt-card[data-status="pending"] .card-index {
+    background: rgba(92, 99, 112, 0.15);
+    color: var(--text-muted);
+  }
+
+  .prompt-card[data-status="generating"] .card-index {
+    background: rgba(59, 130, 246, 0.15);
+    color: var(--accent-blue);
+    animation: pulse-index 1.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse-index {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.2); }
+    50% { box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
+  }
+
+  .prompt-card[data-status="done"] .card-index {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--accent-green);
+  }
+
+  .prompt-card[data-status="fail"] .card-index {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--accent-red);
+  }
+
+  .card-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-text {
+    font-size: 13px;
+    color: var(--text-primary);
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .status-dot.pending { background: var(--text-muted); }
+  .status-dot.generating {
+    background: var(--accent-blue);
+    box-shadow: 0 0 6px var(--accent-blue);
+    animation: pulse-dot 1.2s ease-in-out infinite;
+  }
+  .status-dot.done { background: var(--accent-green); }
+  .status-dot.fail { background: var(--accent-red); }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+
+  .card-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Card actions (visible on hover) */
+  .card-actions {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+
+  .prompt-card:hover .card-actions { opacity: 1; }
+
+  .card-action-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .card-action-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+  }
+
+  .card-action-btn.delete:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--accent-red);
+  }
+
+  /* Inline edit mode */
+  .prompt-card.editing .card-text {
+    display: none;
+  }
+
+  .edit-input {
+    display: none;
+    width: 100%;
+    padding: 4px 8px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--accent-blue);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .prompt-card.editing .edit-input { display: block; }
+
+  /* Drop zone indicator */
+  .drop-zone {
+    height: 3px;
+    border-radius: 2px;
+    margin: -1px 0;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .drop-zone.active {
+    height: 3px;
+    background: var(--accent-blue);
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.3);
+    margin: 2px 0;
+  }
+
+  /* Add prompt input */
+  .add-prompt-area {
+    padding: 0 20px 12px;
+    flex-shrink: 0;
+    display: none;
+  }
+
+  .add-prompt-area.visible { display: block; }
+
+  .add-prompt-input {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg-tertiary);
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    resize: vertical;
+    min-height: 60px;
+    transition: border-color 0.2s;
+  }
+
+  .add-prompt-input:focus {
+    border-color: var(--accent-blue);
+    border-style: solid;
+  }
+
+  .add-prompt-input::placeholder { color: var(--text-muted); }
+
+  .add-prompt-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    justify-content: flex-end;
+  }
+
+  .add-btn {
+    padding: 6px 14px;
+    border-radius: var(--radius-xs);
+    border: none;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .add-btn.confirm {
+    background: var(--accent-blue);
+    color: white;
+  }
+
+  .add-btn.confirm:hover { filter: brightness(1.1); }
+
+  .add-btn.cancel {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+  }
+
+  /* Progress bar section */
+  .progress-section {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border-color);
+    flex-shrink: 0;
+    background: rgba(10, 11, 16, 0.4);
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .progress-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .progress-pct {
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 6px;
+    background: var(--bg-tertiary);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%);
+    animation: progress-glow 2s linear infinite;
+    background-size: 200% 100%;
+  }
+
+  @keyframes progress-glow {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .progress-stats {
+    display: flex;
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  .progress-stat {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .progress-stat strong {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+
+  /* Actions bar */
+  .actions-bar {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    background: rgba(10, 11, 16, 0.5);
+  }
+
+  .btn {
+    flex: 1;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+    color: white;
+    box-shadow: 0 2px 12px rgba(59, 130, 246, 0.2);
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+  }
+
+  .btn-secondary {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+  }
+
+  .btn-secondary:hover {
+    border-color: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+  }
+
+  .btn-success {
+    background: linear-gradient(135deg, var(--accent-green), #059669);
+    color: white;
+    box-shadow: 0 2px 12px rgba(16, 185, 129, 0.2);
+  }
+
+  .btn-success:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+  }
+
+  /* Gallery overlay */
+  .gallery-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    backdrop-filter: blur(16px);
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gallery-overlay.active {
+    display: flex;
+  }
+
+  .gallery-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 101;
+  }
+
+  .gallery-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .gallery-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .gallery-btn {
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .gallery-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .gallery-btn.close-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .gallery-main {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    max-width: 90vw;
+    max-height: 80vh;
+  }
+
+  .gallery-nav {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .gallery-nav:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .gallery-image-container {
+    position: relative;
+    max-width: 70vw;
+    max-height: 70vh;
+    cursor: zoom-in;
+    transition: transform 0.3s ease;
+  }
+
+  .gallery-image-container.zoomed {
+    cursor: zoom-out;
+    transform: scale(1.8);
+  }
+
+  .gallery-image-container img {
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: var(--radius);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+    display: block;
+  }
+
+  .gallery-caption {
+    position: absolute;
+    bottom: -36px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding: 0 20px;
+  }
+
+  .gallery-thumbnails {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    background: rgba(0, 0, 0, 0.5);
+    border-radius: var(--radius-sm);
+    max-width: 90vw;
+    overflow-x: auto;
+  }
+
+  .gallery-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    opacity: 0.5;
+  }
+
+  .gallery-thumb.active {
+    border-color: var(--accent-blue);
+    opacity: 1;
+  }
+
+  .gallery-thumb:hover {
+    opacity: 0.8;
+  }
+
+  .gallery-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Toast notification */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    padding: 10px 20px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    z-index: 200;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .toast.visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  .toast-icon {
+    font-size: 14px;
+  }
+
+  /* Responsive */
+  @media (max-width: 500px) {
+    .sidebar {
+      width: 100%;
+      height: 100vh;
+      border-left: none;
+    }
+    .config-row { flex-direction: column; }
+    .toolbar { flex-wrap: wrap; }
+    .gallery-main { flex-direction: column; gap: 12px; }
+    .gallery-nav { display: none; }
+    .gallery-thumbnails { bottom: 10px; }
+    .progress-stats { flex-wrap: wrap; gap: 8px; }
+  }
+
+  @media (min-width: 501px) and (max-width: 900px) {
+    .sidebar { width: 360px; }
+  }
+
+  /* Undo toast */
+  .undo-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    padding: 10px 16px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    z-index: 200;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  .undo-toast.visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  .undo-btn {
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--accent-blue);
+    background: transparent;
+    color: var(--accent-blue);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .undo-btn:hover {
+    background: rgba(59, 130, 246, 0.1);
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <!-- Header -->
+  <div class="sidebar-header">
+    <h1>
+      <span class="logo-icon">G</span>
+      Gemini Batch
+    </h1>
+    <div class="header-meta">
+      <span class="badge badge-count" id="promptCount">8 prompts</span>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="active">Text to Image</button>
+    <button>Image Convert</button>
+    <button>Settings</button>
+  </div>
+
+  <!-- Config -->
+  <div class="config-section">
+    <div class="config-label">Prefix / Suffix</div>
+    <div class="config-row">
+      <input class="config-input" placeholder="Prefix" value="A photo of">
+      <input class="config-input" placeholder="Suffix" value=", 4k, HDR, studio lighting">
+    </div>
+  </div>
+
+  <!-- Search + Filter -->
+  <div class="toolbar">
+    <div class="search-wrapper">
+      <input class="search-box" id="searchBox" placeholder="Search prompts...">
+    </div>
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="pending">Pending</button>
+    <button class="filter-btn" data-filter="done">Done</button>
+  </div>
+
+  <!-- Batch action bar -->
+  <div class="batch-bar" id="batchBar">
+    <span class="batch-count" id="batchCount">0 selected</span>
+    <button class="batch-btn" onclick="batchMoveUp()">Move Up</button>
+    <button class="batch-btn" onclick="batchMoveDown()">Move Down</button>
+    <button class="batch-btn danger" onclick="batchDelete()">Delete</button>
+  </div>
+
+  <!-- Queue Header -->
+  <div class="section-header">
+    <span class="section-title">Prompt Queue</span>
+    <div class="section-actions">
+      <button class="btn-icon" id="addBtn" title="Add prompt" onclick="toggleAddArea()">+</button>
+      <button class="btn-icon" title="Select all" onclick="toggleSelectAll()">&#9745;</button>
+    </div>
+  </div>
+
+  <!-- Add prompt area -->
+  <div class="add-prompt-area" id="addArea">
+    <textarea class="add-prompt-input" id="addInput" placeholder="Enter prompt text... (Ctrl+Enter to add)"></textarea>
+    <div class="add-prompt-actions">
+      <button class="add-btn cancel" onclick="toggleAddArea()">Cancel</button>
+      <button class="add-btn confirm" onclick="addPrompt()">Add Prompt</button>
+    </div>
+  </div>
+
+  <!-- Queue list -->
+  <div class="queue-list" id="queueList"></div>
+
+  <!-- Progress -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <span class="progress-label">Batch Progress</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+    <div class="progress-stats">
+      <span class="progress-stat">Done: <strong id="statDone">0</strong></span>
+      <span class="progress-stat">Running: <strong id="statRunning">0</strong></span>
+      <span class="progress-stat">Pending: <strong id="statPending">0</strong></span>
+      <span class="progress-stat">Failed: <strong id="statFailed">0</strong></span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions-bar">
+    <button class="btn btn-primary" id="startBtn" onclick="startBatch()">&#9654; Batch Generate</button>
+    <button class="btn btn-success" id="exportBtn" onclick="openGallery()" style="display:none;">&#128190; Gallery & Export</button>
+  </div>
+</div>
+
+<!-- Gallery overlay -->
+<div class="gallery-overlay" id="galleryOverlay">
+  <div class="gallery-header">
+    <span class="gallery-title">Generated Gallery</span>
+    <div class="gallery-actions">
+      <button class="gallery-btn" onclick="exportAll()">&#128190; Export All</button>
+      <button class="gallery-btn close-btn" onclick="closeGallery()">&times;</button>
+    </div>
+  </div>
+  <div class="gallery-main">
+    <button class="gallery-nav" onclick="galleryPrev()">&#8249;</button>
+    <div class="gallery-image-container" id="galleryImageContainer" onclick="toggleZoom()">
+      <img id="galleryImage" src="" alt="Gallery image">
+      <div class="gallery-caption" id="galleryCaption"></div>
+    </div>
+    <button class="gallery-nav" onclick="galleryNext()">&#8250;</button>
+  </div>
+  <div class="gallery-thumbnails" id="galleryThumbs"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon"></span>
+  <span id="toastMsg"></span>
+</div>
+
+<!-- Undo toast -->
+<div class="undo-toast" id="undoToast">
+  <span id="undoMsg"></span>
+  <button class="undo-btn" onclick="performUndo()">Undo</button>
+</div>
+
+<script>
+  // ============================================================
+  // State
+  // ============================================================
+  const initialPrompts = [
+    { id: 1, text: 'a cat sitting on a windowsill at sunset', status: 'done', time: '12.4s' },
+    { id: 2, text: 'a futuristic city skyline with flying cars', status: 'done', time: '15.1s' },
+    { id: 3, text: 'an oil painting of a medieval castle on a cliff', status: 'pending', time: '' },
+    { id: 4, text: 'a neon-lit cyberpunk street market at night', status: 'pending', time: '' },
+    { id: 5, text: 'a serene Japanese garden in autumn', status: 'pending', time: '' },
+    { id: 6, text: 'an astronaut floating in deep space', status: 'pending', time: '' },
+    { id: 7, text: 'a vintage coffee shop with warm lighting', status: 'pending', time: '' },
+    { id: 8, text: 'a dragon flying over a volcano', status: 'pending', time: '' },
+  ];
+
+  let prompts = JSON.parse(JSON.stringify(initialPrompts));
+  let nextId = 9;
+  let selectedIds = new Set();
+  let undoStack = [];
+  let undoTimer = null;
+  let isGenerating = false;
+  let currentGalleryIndex = 0;
+  let generatedImages = {};
+
+  // SVG image generators for demo
+  const imageThemes = [
+    { bg1: '#ff6b35', bg2: '#f7c948', label: 'sunset' },
+    { bg1: '#1e3a5f', bg2: '#3b82f6', label: 'city' },
+    { bg1: '#5c3d2e', bg2: '#a0522d', label: 'castle' },
+    { bg1: '#1a1a2e', bg2: '#e94560', label: 'neon' },
+    { bg1: '#d4a574', bg2: '#c0392b', label: 'autumn' },
+    { bg1: '#0c0c1d', bg2: '#4a00e0', label: 'space' },
+    { bg1: '#3e2723', bg2: '#ff8f00', label: 'coffee' },
+    { bg1: '#b71c1c', bg2: '#ff6f00', label: 'dragon' },
+    { bg1: '#1b5e20', bg2: '#00bcd4', label: 'ocean' },
+    { bg1: '#4a148c', bg2: '#e040fb', label: 'fantasy' },
+  ];
+
+  function generateSvgImage(index, prompt) {
+    const theme = imageThemes[index % imageThemes.length];
+    const label = prompt.substring(0, 16);
+    return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${theme.bg1}"/><stop offset="100%" stop-color="${theme.bg2}"/></linearGradient></defs><rect fill="url(#g)" width="200" height="200"/><circle cx="${60+index*15%80}" cy="${40+index*20%60}" r="${20+index*5%20}" fill="white" opacity="0.15"/><rect x="30" y="${80+index*10%40}" width="140" height="${40+index*8%30}" rx="6" fill="white" opacity="0.1"/><text x="100" y="180" text-anchor="middle" fill="white" font-size="9" opacity="0.6" font-family="sans-serif">${label}...</text></svg>`)}`;
+  }
+
+  // ============================================================
+  // Render
+  // ============================================================
+  function render() {
+    const list = document.getElementById('queueList');
+    const filter = document.querySelector('.filter-btn.active')?.dataset.filter || 'all';
+    const search = document.getElementById('searchBox').value.toLowerCase();
+
+    list.innerHTML = '';
+    prompts.forEach((p, i) => {
+      // Filter
+      if (filter !== 'all' && p.status !== filter) return;
+      if (search && !p.text.toLowerCase().includes(search)) return;
+
+      const card = document.createElement('div');
+      card.className = 'prompt-card' + (selectedIds.has(p.id) ? ' selected' : '');
+      card.setAttribute('data-status', p.status);
+      card.setAttribute('data-id', p.id);
+      card.draggable = true;
+
+      const isChecked = selectedIds.has(p.id);
+
+      card.innerHTML = `
+        <div class="drag-handle"><span></span><span></span><span></span></div>
+        <div class="card-checkbox ${isChecked ? 'checked' : ''}" onclick="event.stopPropagation(); toggleSelect(${p.id})"></div>
+        <div class="card-index">${String(i + 1).padStart(2, '0')}</div>
+        <div class="card-body">
+          <div class="card-text" ondblclick="event.stopPropagation(); startEdit(${p.id})">${escapeHtml(p.text)}</div>
+          <input class="edit-input" value="${escapeHtml(p.text)}" onkeydown="handleEditKey(event, ${p.id})" onblur="finishEdit(${p.id})">
+          <div class="card-meta">
+            <span class="status-indicator"><span class="status-dot ${p.status}"></span> ${statusLabel(p.status)}</span>
+            ${p.time ? `<span class="card-time">${p.time}</span>` : ''}
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="card-action-btn" title="Edit" onclick="event.stopPropagation(); startEdit(${p.id})">&#9998;</button>
+          <button class="card-action-btn delete" title="Delete" onclick="event.stopPropagation(); deletePrompt(${p.id})">&#10005;</button>
+        </div>
+      `;
+
+      // Drag events
+      card.addEventListener('dragstart', handleDragStart);
+      card.addEventListener('dragend', handleDragEnd);
+      card.addEventListener('dragover', handleDragOver);
+      card.addEventListener('dragenter', handleDragEnter);
+      card.addEventListener('dragleave', handleDragLeave);
+      card.addEventListener('drop', handleDrop);
+
+      list.appendChild(card);
+    });
+
+    updateStats();
+    updateBatchBar();
+  }
+
+  function statusLabel(s) {
+    switch(s) {
+      case 'pending': return 'Pending';
+      case 'generating': return '<span style="color:var(--accent-blue)">Generating...</span>';
+      case 'done': return 'Done';
+      case 'fail': return '<span style="color:var(--accent-red)">Failed</span>';
+      default: return s;
+    }
+  }
+
+  function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+  }
+
+  function updateStats() {
+    const total = prompts.length;
+    const done = prompts.filter(p => p.status === 'done').length;
+    const running = prompts.filter(p => p.status === 'generating').length;
+    const pending = prompts.filter(p => p.status === 'pending').length;
+    const failed = prompts.filter(p => p.status === 'fail').length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('promptCount').textContent = total + ' prompts';
+    document.getElementById('statDone').textContent = done;
+    document.getElementById('statRunning').textContent = running;
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statFailed').textContent = failed;
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressFill').style.width = pct + '%';
+
+    // Show export button when there are done images
+    document.getElementById('exportBtn').style.display = done > 0 ? '' : 'none';
+  }
+
+  function updateBatchBar() {
+    const bar = document.getElementById('batchBar');
+    const count = selectedIds.size;
+    if (count > 0) {
+      bar.classList.add('visible');
+      document.getElementById('batchCount').textContent = count + ' selected';
+    } else {
+      bar.classList.remove('visible');
+    }
+  }
+
+  // ============================================================
+  // Selection
+  // ============================================================
+  function toggleSelect(id) {
+    if (selectedIds.has(id)) {
+      selectedIds.delete(id);
+    } else {
+      selectedIds.add(id);
+    }
+    render();
+  }
+
+  function toggleSelectAll() {
+    if (selectedIds.size === prompts.length) {
+      selectedIds.clear();
+    } else {
+      prompts.forEach(p => selectedIds.add(p.id));
+    }
+    render();
+  }
+
+  // ============================================================
+  // Inline editing
+  // ============================================================
+  function startEdit(id) {
+    const card = document.querySelector(`.prompt-card[data-id="${id}"]`);
+    if (!card) return;
+    card.classList.add('editing');
+    const input = card.querySelector('.edit-input');
+    input.focus();
+    input.select();
+  }
+
+  function finishEdit(id) {
+    const card = document.querySelector(`.prompt-card[data-id="${id}"]`);
+    if (!card) return;
+    const input = card.querySelector('.edit-input');
+    const newText = input.value.trim();
+    if (newText) {
+      const p = prompts.find(p => p.id === id);
+      if (p) p.text = newText;
+    }
+    card.classList.remove('editing');
+    render();
+  }
+
+  function handleEditKey(e, id) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      finishEdit(id);
+    }
+    if (e.key === 'Escape') {
+      const card = document.querySelector(`.prompt-card[data-id="${id}"]`);
+      card.classList.remove('editing');
+      render();
+    }
+  }
+
+  // ============================================================
+  // Add / Delete
+  // ============================================================
+  function toggleAddArea() {
+    const area = document.getElementById('addArea');
+    area.classList.toggle('visible');
+    if (area.classList.contains('visible')) {
+      document.getElementById('addInput').focus();
+    }
+  }
+
+  function addPrompt() {
+    const input = document.getElementById('addInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    // Support multiline: split by newline
+    const lines = text.split('\n').filter(l => l.trim());
+    lines.forEach(line => {
+      prompts.push({ id: nextId++, text: line.trim(), status: 'pending', time: '' });
+    });
+
+    input.value = '';
+    toggleAddArea();
+    render();
+    showToast('&#10003;', `${lines.length} prompt(s) added`);
+  }
+
+  function deletePrompt(id) {
+    const idx = prompts.findIndex(p => p.id === id);
+    if (idx === -1) return;
+    const removed = prompts.splice(idx, 1)[0];
+    selectedIds.delete(id);
+
+    // Save for undo
+    undoStack = [{ type: 'delete', items: [removed], index: idx }];
+    showUndoToast(`Deleted: "${removed.text.substring(0, 30)}..."`);
+    render();
+  }
+
+  function batchDelete() {
+    if (selectedIds.size === 0) return;
+    const removed = [];
+    const toDelete = [...selectedIds];
+    toDelete.sort((a, b) => {
+      const ia = prompts.findIndex(p => p.id === a);
+      const ib = prompts.findIndex(p => p.id === b);
+      return ia - ib;
+    });
+
+    toDelete.forEach(id => {
+      const idx = prompts.findIndex(p => p.id === id);
+      if (idx !== -1) {
+        removed.push(prompts.splice(idx, 1)[0]);
+      }
+    });
+
+    undoStack = [{ type: 'batch-delete', items: removed }];
+    selectedIds.clear();
+    showUndoToast(`Deleted ${removed.length} prompt(s)`);
+    render();
+  }
+
+  function batchMoveUp() {
+    const indices = [...selectedIds].map(id => prompts.findIndex(p => p.id === id)).sort();
+    indices.forEach(i => {
+      if (i > 0 && !selectedIds.has(prompts[i - 1].id)) {
+        [prompts[i - 1], prompts[i]] = [prompts[i], prompts[i - 1]];
+      }
+    });
+    render();
+  }
+
+  function batchMoveDown() {
+    const indices = [...selectedIds].map(id => prompts.findIndex(p => p.id === id)).sort((a, b) => b - a);
+    indices.forEach(i => {
+      if (i < prompts.length - 1 && !selectedIds.has(prompts[i + 1].id)) {
+        [prompts[i], prompts[i + 1]] = [prompts[i + 1], prompts[i]];
+      }
+    });
+    render();
+  }
+
+  // ============================================================
+  // Drag and drop reorder
+  // ============================================================
+  let draggedId = null;
+
+  function handleDragStart(e) {
+    draggedId = parseInt(this.getAttribute('data-id'));
+    this.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', draggedId);
+  }
+
+  function handleDragEnd(e) {
+    this.classList.remove('dragging');
+    document.querySelectorAll('.prompt-card').forEach(c => c.classList.remove('drag-over'));
+    draggedId = null;
+  }
+
+  function handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  }
+
+  function handleDragEnter(e) {
+    e.preventDefault();
+    const targetId = parseInt(this.getAttribute('data-id'));
+    if (targetId !== draggedId) {
+      this.classList.add('drag-over');
+    }
+  }
+
+  function handleDragLeave(e) {
+    this.classList.remove('drag-over');
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    this.classList.remove('drag-over');
+    const targetId = parseInt(this.getAttribute('data-id'));
+    if (targetId === draggedId) return;
+
+    const fromIdx = prompts.findIndex(p => p.id === draggedId);
+    const toIdx = prompts.findIndex(p => p.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const [moved] = prompts.splice(fromIdx, 1);
+    prompts.splice(toIdx, 0, moved);
+    render();
+    showToast('&#8693;', 'Prompt reordered');
+  }
+
+  // Touch drag support for mobile
+  let touchDragId = null;
+  let touchStartY = 0;
+  let touchCard = null;
+
+  document.addEventListener('touchstart', function(e) {
+    const handle = e.target.closest('.drag-handle');
+    if (!handle) return;
+    const card = handle.closest('.prompt-card');
+    if (!card) return;
+    touchDragId = parseInt(card.getAttribute('data-id'));
+    touchCard = card;
+    touchStartY = e.touches[0].clientY;
+    card.classList.add('dragging');
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function(e) {
+    if (!touchDragId) return;
+    const touch = e.touches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    document.querySelectorAll('.prompt-card').forEach(c => c.classList.remove('drag-over'));
+    if (el) {
+      const card = el.closest('.prompt-card');
+      if (card && parseInt(card.getAttribute('data-id')) !== touchDragId) {
+        card.classList.add('drag-over');
+      }
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', function(e) {
+    if (!touchDragId) return;
+    const card = touchCard;
+    if (card) card.classList.remove('dragging');
+
+    const touch = e.changedTouches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (el) {
+      const targetCard = el.closest('.prompt-card');
+      if (targetCard) {
+        const targetId = parseInt(targetCard.getAttribute('data-id'));
+        if (targetId !== touchDragId) {
+          const fromIdx = prompts.findIndex(p => p.id === touchDragId);
+          const toIdx = prompts.findIndex(p => p.id === targetId);
+          if (fromIdx !== -1 && toIdx !== -1) {
+            const [moved] = prompts.splice(fromIdx, 1);
+            prompts.splice(toIdx, 0, moved);
+            render();
+            showToast('&#8693;', 'Prompt reordered');
+          }
+        }
+      }
+    }
+
+    document.querySelectorAll('.prompt-card').forEach(c => c.classList.remove('drag-over'));
+    touchDragId = null;
+    touchCard = null;
+  });
+
+  // ============================================================
+  // Batch generate (simulated)
+  // ============================================================
+  function startBatch() {
+    if (isGenerating) return;
+    isGenerating = true;
+
+    const btn = document.getElementById('startBtn');
+    btn.textContent = 'Generating...';
+    btn.style.pointerEvents = 'none';
+    btn.style.opacity = '0.7';
+
+    generatedImages = {};
+    let idx = 0;
+    const pending = prompts.filter(p => p.status === 'pending' || p.status === 'fail');
+
+    function generateNext() {
+      if (idx >= pending.length) {
+        isGenerating = false;
+        btn.innerHTML = '&#9654; Batch Generate';
+        btn.style.pointerEvents = '';
+        btn.style.opacity = '';
+        showToast('&#10003;', `Batch complete! ${pending.length} images generated.`);
+        return;
+      }
+
+      const p = pending[idx];
+      p.status = 'generating';
+      render();
+
+      // Scroll to the generating card
+      const card = document.querySelector(`.prompt-card[data-id="${p.id}"]`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      // Simulate generation time (1-3s)
+      const delay = 1000 + Math.random() * 2000;
+      setTimeout(() => {
+        // 90% chance success
+        if (Math.random() > 0.1) {
+          p.status = 'done';
+          p.time = (delay / 1000).toFixed(1) + 's';
+          const promptIdx = prompts.indexOf(p);
+          generatedImages[p.id] = generateSvgImage(promptIdx, p.text);
+        } else {
+          p.status = 'fail';
+        }
+        render();
+        idx++;
+        generateNext();
+      }, delay);
+    }
+
+    generateNext();
+  }
+
+  // ============================================================
+  // Gallery
+  // ============================================================
+  function openGallery() {
+    const overlay = document.getElementById('galleryOverlay');
+    overlay.classList.add('active');
+
+    const donePrompts = prompts.filter(p => p.status === 'done' && generatedImages[p.id]);
+    if (donePrompts.length === 0) return;
+
+    // Build thumbnails
+    const thumbs = document.getElementById('galleryThumbs');
+    thumbs.innerHTML = '';
+    donePrompts.forEach((p, i) => {
+      const thumb = document.createElement('div');
+      thumb.className = 'gallery-thumb' + (i === 0 ? ' active' : '');
+      thumb.innerHTML = `<img src="${generatedImages[p.id]}" alt="${escapeHtml(p.text)}">`;
+      thumb.onclick = () => showGalleryImage(i);
+      thumbs.appendChild(thumb);
+    });
+
+    currentGalleryIndex = 0;
+    showGalleryImage(0);
+  }
+
+  function showGalleryImage(index) {
+    const donePrompts = prompts.filter(p => p.status === 'done' && generatedImages[p.id]);
+    if (index < 0 || index >= donePrompts.length) return;
+    currentGalleryIndex = index;
+
+    const p = donePrompts[index];
+    const img = document.getElementById('galleryImage');
+    const caption = document.getElementById('galleryCaption');
+    const container = document.getElementById('galleryImageContainer');
+
+    img.src = generatedImages[p.id];
+    caption.textContent = `#${prompts.indexOf(p) + 1} — ${p.text}`;
+    container.classList.remove('zoomed');
+
+    // Update thumbnail active state
+    document.querySelectorAll('.gallery-thumb').forEach((t, i) => {
+      t.classList.toggle('active', i === index);
+    });
+  }
+
+  function galleryPrev() {
+    const donePrompts = prompts.filter(p => p.status === 'done' && generatedImages[p.id]);
+    showGalleryImage((currentGalleryIndex - 1 + donePrompts.length) % donePrompts.length);
+  }
+
+  function galleryNext() {
+    const donePrompts = prompts.filter(p => p.status === 'done' && generatedImages[p.id]);
+    showGalleryImage((currentGalleryIndex + 1) % donePrompts.length);
+  }
+
+  function toggleZoom() {
+    document.getElementById('galleryImageContainer').classList.toggle('zoomed');
+  }
+
+  function closeGallery() {
+    document.getElementById('galleryOverlay').classList.remove('active');
+  }
+
+  function exportAll() {
+    const donePrompts = prompts.filter(p => p.status === 'done' && generatedImages[p.id]);
+    if (donePrompts.length === 0) {
+      showToast('&#9888;', 'No images to export');
+      return;
+    }
+
+    // Simulate download by creating a zip-like toast
+    showToast('&#128190;', `Exporting ${donePrompts.length} images...`);
+
+    // In a real app, this would use JSZip or similar
+    // For demo, we download each image individually with a delay
+    donePrompts.forEach((p, i) => {
+      setTimeout(() => {
+        const a = document.createElement('a');
+        a.href = generatedImages[p.id];
+        a.download = `gemini-batch-${String(i + 1).padStart(2, '0')}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }, i * 300);
+    });
+
+    setTimeout(() => {
+      showToast('&#10003;', `${donePrompts.length} images exported successfully`);
+    }, donePrompts.length * 300 + 500);
+  }
+
+  // ============================================================
+  // Search & Filter
+  // ============================================================
+  document.getElementById('searchBox').addEventListener('input', render);
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      render();
+    });
+  });
+
+  // ============================================================
+  // Toast
+  // ============================================================
+  function showToast(icon, msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastIcon').innerHTML = icon;
+    document.getElementById('toastMsg').textContent = msg;
+    toast.classList.add('visible');
+    setTimeout(() => toast.classList.remove('visible'), 2500);
+  }
+
+  function showUndoToast(msg) {
+    const toast = document.getElementById('undoToast');
+    document.getElementById('undoMsg').textContent = msg;
+    toast.classList.add('visible');
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => toast.classList.remove('visible'), 5000);
+  }
+
+  function performUndo() {
+    if (undoStack.length === 0) return;
+    const action = undoStack.pop();
+
+    if (action.type === 'delete' || action.type === 'batch-delete') {
+      action.items.forEach(item => {
+        // Re-insert at roughly the right position
+        prompts.push(item);
+      });
+    }
+
+    document.getElementById('undoToast').classList.remove('visible');
+    render();
+    showToast('&#8634;', 'Undo successful');
+  }
+
+  // ============================================================
+  // Keyboard shortcuts
+  // ============================================================
+  document.addEventListener('keydown', function(e) {
+    // Ctrl+Enter: add prompt or start batch
+    if (e.ctrlKey && e.key === 'Enter') {
+      const addArea = document.getElementById('addArea');
+      if (addArea.classList.contains('visible')) {
+        addPrompt();
+      } else {
+        startBatch();
+      }
+    }
+
+    // Escape: close overlays
+    if (e.key === 'Escape') {
+      if (document.getElementById('galleryOverlay').classList.contains('active')) {
+        closeGallery();
+      }
+      const editing = document.querySelector('.prompt-card.editing');
+      if (editing) {
+        const id = parseInt(editing.getAttribute('data-id'));
+        editing.classList.remove('editing');
+        render();
+      }
+    }
+
+    // Ctrl+Z: undo
+    if (e.ctrlKey && e.key === 'z') {
+      e.preventDefault();
+      performUndo();
+    }
+
+    // Delete selected
+    if (e.key === 'Delete' && selectedIds.size > 0) {
+      batchDelete();
+    }
+  });
+
+  // Tab switching
+  document.querySelectorAll('.tab-bar button').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // Add prompt on Ctrl+Enter in textarea
+  document.getElementById('addInput').addEventListener('keydown', function(e) {
+    if (e.ctrlKey && e.key === 'Enter') {
+      e.preventDefault();
+      addPrompt();
+    }
+  });
+
+  // Gallery keyboard nav
+  document.addEventListener('keydown', function(e) {
+    if (!document.getElementById('galleryOverlay').classList.contains('active')) return;
+    if (e.key === 'ArrowLeft') galleryPrev();
+    if (e.key === 'ArrowRight') galleryNext();
+  });
+
+  // ============================================================
+  // Init
+  // ============================================================
+  render();
+</script>
+
+</body>
+</html>

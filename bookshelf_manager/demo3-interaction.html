@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>书架管理工具 - 交互增强演示</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #faf7f2;
+  --bg-card: #fff;
+  --primary: #8b5e3c;
+  --accent: #c0392b;
+  --text: #2c1810;
+  --text-muted: #7a6b5d;
+  --border: #e8dfd6;
+  --success: #27ae60;
+  --warning: #f39c12;
+  --shadow: 0 2px 12px rgba(44,24,16,0.08);
+  --shadow-lg: 0 8px 32px rgba(44,24,16,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Noto Serif SC', serif;
+  font-weight: 600;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+/* ==================== HEADER ==================== */
+.page-header {
+  text-align: center;
+  padding: 40px 0 32px;
+}
+.page-header h1 {
+  font-size: 2rem;
+  color: var(--primary);
+  margin-bottom: 8px;
+  letter-spacing: 2px;
+}
+.page-header p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+/* ==================== STATS DASHBOARD ==================== */
+.stats-section {
+  margin-bottom: 36px;
+}
+.stats-section h2 {
+  font-size: 1.3rem;
+  color: var(--primary);
+  margin-bottom: 20px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+.stat-card .stat-icon {
+  font-size: 1.8rem;
+  margin-bottom: 8px;
+}
+.stat-card .stat-number {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-family: 'Noto Serif SC', serif;
+  display: inline-block;
+}
+.stat-card .stat-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.stat-card:nth-child(2) .stat-number { color: var(--warning); }
+.stat-card:nth-child(3) .stat-number { color: var(--success); }
+.stat-card:nth-child(4) .stat-number { color: #2980b9; }
+.stat-card:nth-child(5) .stat-number { color: var(--accent); }
+
+/* Chart area */
+.chart-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+
+.chart-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+.chart-card h3 {
+  font-size: 1rem;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+
+/* Monthly reading bar chart */
+.monthly-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: 160px;
+  padding: 0 10px;
+  border-bottom: 2px solid var(--border);
+  position: relative;
+}
+.monthly-chart::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 40px;
+  border-top: 1px dashed var(--border);
+}
+.chart-bar-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  max-width: 80px;
+}
+.chart-bar {
+  width: 40px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, var(--primary), #c0906e);
+  transition: height 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  height: 0;
+  position: relative;
+}
+.chart-bar .bar-val {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+.chart-bar-group:nth-child(4) .chart-bar {
+  background: linear-gradient(180deg, var(--accent), #e07060);
+}
+.chart-label {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Category distribution */
+.category-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.category-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.category-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.category-name {
+  font-size: 0.85rem;
+  color: var(--text);
+  min-width: 60px;
+}
+.category-bar-track {
+  flex: 1;
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.category-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  width: 0;
+  transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.category-count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  min-width: 20px;
+  text-align: right;
+}
+
+/* ==================== SHELF ORGANIZER ==================== */
+.shelf-section {
+  margin-bottom: 36px;
+}
+.shelf-section h2 {
+  font-size: 1.3rem;
+  color: var(--primary);
+  margin-bottom: 6px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+.shelf-section .hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  padding-left: 16px;
+}
+
+.shelf {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.shelf.drag-over {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(139,94,60,0.15), var(--shadow-lg);
+}
+.shelf-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.shelf-header .shelf-icon { font-size: 1.2rem; }
+.shelf-header h3 {
+  font-size: 1rem;
+  color: var(--primary);
+}
+.shelf-header .shelf-count {
+  font-size: 0.75rem;
+  background: var(--border);
+  color: var(--text-muted);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.shelf-books {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 90px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  transition: background 0.2s;
+}
+.shelf.drag-over .shelf-books {
+  background: rgba(139,94,60,0.04);
+}
+
+.book-card {
+  width: 110px;
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.2s, opacity 0.2s, box-shadow 0.2s;
+  position: relative;
+}
+.book-card:active { cursor: grabbing; }
+.book-card.dragging {
+  opacity: 0.4;
+  transform: scale(0.95);
+}
+.book-card.drag-ghost {
+  opacity: 0.85;
+  transform: rotate(2deg) scale(1.05);
+  box-shadow: var(--shadow-lg);
+  z-index: 1000;
+}
+.book-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+}
+.book-card.drag-placeholder {
+  opacity: 0.3;
+  border: 2px dashed var(--primary);
+  border-radius: var(--radius-sm);
+}
+
+.book-cover {
+  width: 100%;
+  height: 72px;
+  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.book-cover::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px;
+  height: 100%;
+  background: rgba(0,0,0,0.15);
+}
+
+.book-info {
+  padding: 8px 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+}
+.book-info .book-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'Noto Serif SC', serif;
+}
+.book-info .book-author {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+/* ==================== DETAIL PANEL (OVERLAY) ==================== */
+.detail-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(44,24,16,0.5);
+  z-index: 2000;
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.2s;
+}
+.detail-overlay.active {
+  display: flex;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.detail-panel {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  width: 560px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 28px 28px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.detail-cover {
+  width: 90px;
+  height: 120px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  flex-shrink: 0;
+  box-shadow: var(--shadow);
+}
+.detail-meta h2 {
+  font-size: 1.3rem;
+  margin-bottom: 4px;
+}
+.detail-meta .author {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+}
+
+/* Status toggle */
+.status-toggle {
+  display: flex;
+  gap: 8px;
+}
+.status-btn {
+  padding: 5px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: transparent;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: 'Noto Serif SC', serif;
+  transition: all 0.2s;
+}
+.status-btn:hover { border-color: var(--primary); color: var(--primary); }
+.status-btn.active-want { background: #eaf2fb; border-color: #2980b9; color: #2980b9; }
+.status-btn.active-reading { background: #fef7e6; border-color: var(--warning); color: var(--warning); }
+.status-btn.active-done { background: #eafaf1; border-color: var(--success); color: var(--success); }
+
+/* Detail body sections */
+.detail-body { padding: 24px 28px 28px; }
+
+.detail-section {
+  margin-bottom: 24px;
+}
+.detail-section:last-child { margin-bottom: 0; }
+.detail-section h4 {
+  font-size: 0.95rem;
+  color: var(--primary);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Star rating */
+.ratings-row {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+}
+.rating-block { flex: 1; }
+.rating-block .rating-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.star-rating {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.star-rating .star {
+  font-size: 1.5rem;
+  color: var(--border);
+  cursor: pointer;
+  transition: color 0.15s, transform 0.15s;
+  position: relative;
+  line-height: 1;
+}
+.star-rating .star:hover { transform: scale(1.2); }
+.star-rating .star.full { color: var(--warning); }
+.star-rating .star.half {
+  color: var(--warning);
+  position: relative;
+}
+.star-rating .star.half::before {
+  content: '\2605';
+  position: absolute;
+  left: 0;
+  width: 50%;
+  overflow: hidden;
+  color: var(--warning);
+}
+.rating-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin-left: 8px;
+}
+.douban-stars .star { cursor: default; }
+
+/* Progress slider */
+.progress-section { margin-top: 4px; }
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.progress-info .page-info {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+.progress-info .page-info span {
+  font-weight: 600;
+  color: var(--primary);
+}
+.progress-info .pct {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.progress-slider-wrap {
+  position: relative;
+  padding: 4px 0;
+}
+.progress-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+  outline: none;
+  background: var(--border);
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+.progress-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--bg-card);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.progress-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+.progress-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--bg-card);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  cursor: pointer;
+}
+.progress-track-fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 1;
+  transition: width 0.15s;
+}
+
+/* Notes textarea */
+.notes-area {
+  width: 100%;
+  min-height: 100px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+  background: var(--bg);
+}
+.notes-area:focus { border-color: var(--primary); }
+.notes-area::placeholder { color: var(--text-muted); }
+
+.notes-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+.char-count {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.save-note-btn {
+  padding: 8px 24px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  font-family: 'Noto Serif SC', serif;
+}
+.save-note-btn:hover { background: #7a5230; }
+.save-note-btn:active { transform: scale(0.97); }
+
+/* Existing notes inside detail */
+.existing-notes {
+  margin-top: 14px;
+}
+.existing-note {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-left: 3px solid var(--primary);
+}
+.existing-note .note-text {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.5;
+}
+.existing-note .note-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+  display: flex;
+  gap: 12px;
+}
+
+/* ==================== NOTES HISTORY ==================== */
+.history-section {
+  margin-bottom: 40px;
+}
+.history-section h2 {
+  font-size: 1.3rem;
+  color: var(--primary);
+  margin-bottom: 20px;
+  padding-left: 12px;
+  border-left: 4px solid var(--accent);
+}
+
+.history-list {
+  display: grid;
+  gap: 14px;
+}
+
+.history-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.history-card:hover {
+  transform: translateX(4px);
+  box-shadow: var(--shadow-lg);
+}
+
+.history-book-icon {
+  width: 40px;
+  height: 52px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.history-content { flex: 1; min-width: 0; }
+.history-content .h-book-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.history-content .h-note-text {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.history-content .h-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: flex;
+  gap: 14px;
+}
+.history-content .h-meta span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 900px) {
+  .stats-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .chart-row {
+    grid-template-columns: 1fr;
+  }
+  .ratings-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .container { padding: 16px 12px; }
+
+  .page-header h1 { font-size: 1.5rem; }
+
+  .stats-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .stat-card { padding: 14px 10px; }
+  .stat-card .stat-number { font-size: 1.6rem; }
+
+  .shelf-books {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .book-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .book-cover {
+    width: 56px;
+    height: 56px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .book-cover::after { display: none; }
+  .book-info {
+    border: none;
+    border-top: none;
+    padding: 0;
+    background: transparent;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .detail-header { padding: 20px; gap: 14px; }
+  .detail-body { padding: 20px; }
+  .detail-panel { width: 100%; max-height: 100vh; border-radius: 16px 16px 0 0; align-self: flex-end; }
+
+  .history-card { flex-direction: column; gap: 10px; }
+  .history-book-icon { width: 100%; height: 36px; border-radius: 6px; }
+
+  .shelf { padding: 14px; }
+}
+
+/* ==================== ANIMATIONS ==================== */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-number {
+  animation: countUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  opacity: 0;
+}
+
+@keyframes barGrow {
+  from { height: 0; }
+}
+.bar-animate {
+  animation: barGrow 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="container">
+  <div class="page-header">
+    <h1>&#x1f4da; 书架管理工具</h1>
+    <p>拖拽整理书架 &middot; 记录阅读进度 &middot; 管理读书笔记</p>
+  </div>
+
+  <!-- ==================== STATS DASHBOARD ==================== -->
+  <section class="stats-section">
+    <h2>&#x1f4ca; 阅读统计</h2>
+
+    <div class="stats-cards">
+      <div class="stat-card">
+        <div class="stat-icon">&#x1f4da;</div>
+        <div class="stat-number" data-target="12">0</div>
+        <div class="stat-label">全部书籍</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#x1f4d6;</div>
+        <div class="stat-number" data-target="4">0</div>
+        <div class="stat-label">正在阅读</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#x2705;</div>
+        <div class="stat-number" data-target="5">0</div>
+        <div class="stat-label">已读完</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#x1f44d;</div>
+        <div class="stat-number" data-target="3">0</div>
+        <div class="stat-label">想读</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">&#x2b50;</div>
+        <div class="stat-number" data-target="8.8" data-decimal="true">0</div>
+        <div class="stat-label">平均评分</div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3>&#x1f4c5; 月度阅读量（近6个月）</h3>
+        <div class="monthly-chart" id="monthlyChart">
+          <div class="chart-bar-group">
+            <div class="chart-bar" data-height="40" style="height:0;"><span class="bar-val">2</span></div>
+            <div class="chart-label">1月</div>
+          </div>
+          <div class="chart-bar-group">
+            <div class="chart-bar" data-height="60" style="height:0;"><span class="bar-val">3</span></div>
+            <div class="chart-label">2月</div>
+          </div>
+          <div class="chart-bar-group">
+            <div class="chart-bar" data-height="20" style="height:0;"><span class="bar-val">1</span></div>
+            <div class="chart-label">3月</div>
+          </div>
+          <div class="chart-bar-group">
+            <div class="chart-bar" data-height="80" style="height:0;"><span class="bar-val">4</span></div>
+            <div class="chart-label">4月</div>
+          </div>
+          <div class="chart-bar-group">
+            <div class="chart-bar" data-height="40" style="height:0;"><span class="bar-val">2</span></div>
+            <div class="chart-label">5月</div>
+          </div>
+          <div class="chart-bar-group">
+            <div class="chart-bar" data-height="60" style="height:0;"><span class="bar-val">3</span></div>
+            <div class="chart-label">6月</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <h3>&#x1f3af; 分类分布</h3>
+        <div class="category-chart" id="categoryChart">
+          <div class="category-item">
+            <div class="category-dot" style="background:#8b5e3c;"></div>
+            <div class="category-name">科幻</div>
+            <div class="category-bar-track"><div class="category-bar-fill" data-width="50" style="background:#8b5e3c;"></div></div>
+            <div class="category-count">2</div>
+          </div>
+          <div class="category-item">
+            <div class="category-dot" style="background:#c0392b;"></div>
+            <div class="category-name">历史</div>
+            <div class="category-bar-track"><div class="category-bar-fill" data-width="25" style="background:#c0392b;"></div></div>
+            <div class="category-count">1</div>
+          </div>
+          <div class="category-item">
+            <div class="category-dot" style="background:#2980b9;"></div>
+            <div class="category-name">技术</div>
+            <div class="category-bar-track"><div class="category-bar-fill" data-width="50" style="background:#2980b9;"></div></div>
+            <div class="category-count">2</div>
+          </div>
+          <div class="category-item">
+            <div class="category-dot" style="background:#27ae60;"></div>
+            <div class="category-name">心理</div>
+            <div class="category-bar-track"><div class="category-bar-fill" data-width="50" style="background:#27ae60;"></div></div>
+            <div class="category-count">2</div>
+          </div>
+          <div class="category-item">
+            <div class="category-dot" style="background:#f39c12;"></div>
+            <div class="category-name">文学</div>
+            <div class="category-bar-track"><div class="category-bar-fill" data-width="75" style="background:#f39c12;"></div></div>
+            <div class="category-count">3</div>
+          </div>
+          <div class="category-item">
+            <div class="category-dot" style="background:#8e44ad;"></div>
+            <div class="category-name">自我</div>
+            <div class="category-bar-track"><div class="category-bar-fill" data-width="50" style="background:#8e44ad;"></div></div>
+            <div class="category-count">2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SHELF ORGANIZER ==================== -->
+  <section class="shelf-section">
+    <h2>&#x1f6cd;&#xfe0f; 书架整理</h2>
+    <p class="hint">拖拽书籍到不同书架进行整理，也可以在同一书架内调整顺序</p>
+
+    <div class="shelf" id="shelf1" data-shelf="1">
+      <div class="shelf-header">
+        <span class="shelf-icon">&#x1f3e0;</span>
+        <h3>床头书架</h3>
+        <span class="shelf-count">4 本</span>
+      </div>
+      <div class="shelf-books" id="shelf-books-1"></div>
+    </div>
+
+    <div class="shelf" id="shelf2" data-shelf="2">
+      <div class="shelf-header">
+        <span class="shelf-icon">&#x1f4bc;</span>
+        <h3>办公桌书架</h3>
+        <span class="shelf-count">4 本</span>
+      </div>
+      <div class="shelf-books" id="shelf-books-2"></div>
+    </div>
+
+    <div class="shelf" id="shelf3" data-shelf="3">
+      <div class="shelf-header">
+        <span class="shelf-icon">&#x1f333;</span>
+        <h3>客厅书架</h3>
+        <span class="shelf-count">4 本</span>
+      </div>
+      <div class="shelf-books" id="shelf-books-3"></div>
+    </div>
+  </section>
+
+  <!-- ==================== NOTES HISTORY ==================== -->
+  <section class="history-section">
+    <h2>&#x1f4dd; 笔记记录</h2>
+    <div class="history-list" id="historyList"></div>
+  </section>
+</div>
+
+<!-- ==================== DETAIL OVERLAY ==================== -->
+<div class="detail-overlay" id="detailOverlay">
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header">
+      <div class="detail-cover" id="detailCover"></div>
+      <div class="detail-meta">
+        <h2 id="detailTitle"></h2>
+        <div class="author" id="detailAuthor"></div>
+        <div class="status-toggle" id="statusToggle">
+          <button class="status-btn" data-status="want">想读</button>
+          <button class="status-btn" data-status="reading">在读</button>
+          <button class="status-btn" data-status="done">已读</button>
+        </div>
+      </div>
+    </div>
+    <div class="detail-body">
+      <!-- Star ratings -->
+      <div class="detail-section">
+        <h4>&#x2b50; 评分</h4>
+        <div class="ratings-row">
+          <div class="rating-block">
+            <div class="rating-label">我的评分</div>
+            <div class="star-rating" id="userStars"></div>
+          </div>
+          <div class="rating-block">
+            <div class="rating-label">豆瓣评分</div>
+            <div class="star-rating douban-stars" id="doubanStars"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress slider -->
+      <div class="detail-section">
+        <h4>&#x1f4d6; 阅读进度</h4>
+        <div class="progress-section">
+          <div class="progress-info">
+            <div class="page-info">第 <span id="currentPage">0</span> / <span id="totalPages">0</span> 页</div>
+            <div class="pct" id="progressPct">0%</div>
+          </div>
+          <div class="progress-slider-wrap">
+            <div class="progress-track-fill" id="progressFill"></div>
+            <input type="range" class="progress-slider" id="progressSlider" min="0" max="100" value="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="detail-section">
+        <h4>&#x1f4dd; 读书笔记</h4>
+        <textarea class="notes-area" id="notesArea" placeholder="在这里写下你的阅读感想..." maxlength="500"></textarea>
+        <div class="notes-footer">
+          <span class="char-count"><span id="charCount">0</span> / 500</span>
+          <button class="save-note-btn" id="saveNoteBtn">保存笔记</button>
+        </div>
+        <div class="existing-notes" id="existingNotes"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== BOOK DATA ====================
+const books = [
+  { id: 1,  title: '三体',        author: '刘慈欣',   color: '#1a1a2e', emoji: '&#x1f30a;', category: '科幻', pages: 302, currentPage: 180, status: 'reading', userRating: 4.5, doubanRating: 8.8, notes: [
+    { text: '黑暗森林法则的设定太震撼了，宇宙社会学的公理推导逻辑严密', date: '2026-05-10', page: 120 },
+    { text: '面壁者计划是整本书最精彩的设计之一', date: '2026-06-01', page: 175 }
+  ]},
+  { id: 2,  title: '人类简史',     author: '尤瓦尔·赫拉利', color: '#8b4513', emoji: '&#x1f30d;', category: '历史', pages: 440, currentPage: 440, status: 'done', userRating: 4, doubanRating: 9.1, notes: [
+    { text: '认知革命、农业革命、科学革命三大框架非常清晰', date: '2026-03-20', page: 440 }
+  ]},
+  { id: 3,  title: '黑客与画家',   author: '保罗·格雷厄姆', color: '#2c3e50', emoji: '&#x1f4bb;', category: '技术', pages: 264, currentPage: 264, status: 'done', userRating: 4, doubanRating: 8.7, notes: [
+    { text: '关于编程语言和创业的思考非常有启发性', date: '2026-02-15', page: 264 }
+  ]},
+  { id: 4,  title: '设计心理学',   author: '唐纳德·诺曼', color: '#e74c3c', emoji: '&#x1f3a8;', category: '心理', pages: 272, currentPage: 95, status: 'reading', userRating: 3.5, doubanRating: 8.2, notes: [
+    { text: '示能、意符、映射、反馈四个概念是设计的核心', date: '2026-06-10', page: 50 }
+  ]},
+  { id: 5,  title: '心理学与生活', author: '理查德·格里格', color: '#9b59b6', emoji: '&#x1f9e0;', category: '心理', pages: 592, currentPage: 200, status: 'reading', userRating: 4, doubanRating: 8.6, notes: []},
+  { id: 6,  title: '金字塔原理',   author: '芭芭拉·明托', color: '#f39c12', emoji: '&#x1f4d0;', category: '技术', pages: 304, currentPage: 304, status: 'done', userRating: 3.5, doubanRating: 8.1, notes: [
+    { text: 'MECE原则和SCQA框架在工作中很实用', date: '2026-04-05', page: 304 }
+  ]},
+  { id: 7,  title: '瓦尔登湖',     author: '梭罗',       color: '#27ae60', emoji: '&#x1f33f;', category: '文学', pages: 320, currentPage: 0, status: 'want', userRating: 0, doubanRating: 8.4, notes: []},
+  { id: 8,  title: '百年孤独',     author: '加西亚·马尔克斯', color: '#f1c40f', emoji: '&#x1f319;', category: '文学', pages: 360, currentPage: 360, status: 'done', userRating: 5, doubanRating: 9.3, notes: [
+    { text: '魔幻现实主义的巅峰之作，每一代的故事都让人唏嘘', date: '2026-01-28', page: 360 }
+  ]},
+  { id: 9,  title: '活着',         author: '余华',       color: '#c0392b', emoji: '&#x1f331;', category: '文学', pages: 191, currentPage: 191, status: 'done', userRating: 5, doubanRating: 9.4, notes: [
+    { text: '读完久久不能平静，生命的韧性让人心疼又敬畏', date: '2026-05-22', page: 191 }
+  ]},
+  { id: 10, title: '断舍离',       author: '山下英子',   color: '#1abc9c', emoji: '&#x2702;', category: '自我', pages: 200, currentPage: 0, status: 'want', userRating: 0, doubanRating: 7.4, notes: []},
+  { id: 11, title: '非暴力沟通',   author: '马歇尔·卢森堡', color: '#3498db', emoji: '&#x1f91d;', category: '自我', pages: 208, currentPage: 140, status: 'reading', userRating: 4, doubanRating: 8.5, notes: [
+    { text: '观察-感受-需要-请求的四步法非常实用', date: '2026-06-15', page: 100 }
+  ]},
+  { id: 12, title: '小王子',       author: '圣埃克苏佩里', color: '#e67e22', emoji: '&#x2b50;', category: '科幻', pages: 97, currentPage: 0, status: 'want', userRating: 0, doubanRating: 9.0, notes: []}
+];
+
+// Shelf assignments
+const shelves = {
+  1: [1, 4, 5, 11],
+  2: [2, 3, 6, 8],
+  3: [7, 9, 10, 12]
+};
+
+// ==================== RENDER BOOK CARDS ON SHELVES ====================
+function getBookById(id) { return books.find(b => b.id === id); }
+
+function renderShelves() {
+  [1, 2, 3].forEach(shelfNum => {
+    const container = document.getElementById('shelf-books-' + shelfNum);
+    container.innerHTML = '';
+    shelves[shelfNum].forEach(bookId => {
+      const book = getBookById(bookId);
+      const card = document.createElement('div');
+      card.className = 'book-card';
+      card.draggable = true;
+      card.dataset.bookId = book.id;
+      card.innerHTML = `
+        <div class="book-cover" style="background:${book.color};color:rgba(255,255,255,0.9);">
+          ${book.emoji}
+        </div>
+        <div class="book-info">
+          <div class="book-title">${book.title}</div>
+          <div class="book-author">${book.author}</div>
+        </div>
+      `;
+      // Click to open detail
+      card.addEventListener('click', () => openDetail(book.id));
+      container.appendChild(card);
+    });
+    // Update count
+    const shelfEl = document.getElementById('shelf' + shelfNum);
+    shelfEl.querySelector('.shelf-count').textContent = shelves[shelfNum].length + ' 本';
+  });
+  setupDragAndDrop();
+}
+
+// ==================== DRAG AND DROP ====================
+let draggedBookId = null;
+let draggedFromShelf = null;
+
+function setupDragAndDrop() {
+  document.querySelectorAll('.book-card').forEach(card => {
+    card.addEventListener('dragstart', onDragStart);
+    card.addEventListener('dragend', onDragEnd);
+  });
+
+  document.querySelectorAll('.shelf-books').forEach(zone => {
+    zone.addEventListener('dragover', onDragOver);
+    zone.addEventListener('dragenter', onDragEnter);
+    zone.addEventListener('dragleave', onDragLeave);
+    zone.addEventListener('drop', onDrop);
+  });
+}
+
+function onDragStart(e) {
+  draggedBookId = parseInt(e.currentTarget.dataset.bookId);
+  draggedFromShelf = parseInt(e.currentTarget.closest('.shelf').dataset.shelf);
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', draggedBookId);
+  // Slight delay for visual effect
+  setTimeout(() => {
+    e.currentTarget.style.opacity = '0.4';
+  }, 0);
+}
+
+function onDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  e.currentTarget.style.opacity = '';
+  document.querySelectorAll('.shelf').forEach(s => s.classList.remove('drag-over'));
+  draggedBookId = null;
+  draggedFromShelf = null;
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+
+  // Determine insertion point
+  const shelfBooks = e.currentTarget;
+  const afterElement = getDragAfterElement(shelfBooks, e.clientX, e.clientY);
+  const draggingCard = document.querySelector('.book-card.dragging');
+  if (!draggingCard) return;
+
+  if (afterElement == null) {
+    shelfBooks.appendChild(draggingCard);
+  } else {
+    shelfBooks.insertBefore(draggingCard, afterElement);
+  }
+}
+
+function onDragEnter(e) {
+  e.preventDefault();
+  e.currentTarget.closest('.shelf').classList.add('drag-over');
+}
+
+function onDragLeave(e) {
+  // Only remove if actually leaving the shelf
+  const shelf = e.currentTarget.closest('.shelf');
+  if (!shelf.contains(e.relatedTarget)) {
+    shelf.classList.remove('drag-over');
+  }
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  const targetShelf = parseInt(e.currentTarget.closest('.shelf').dataset.shelf);
+  e.currentTarget.closest('.shelf').classList.remove('drag-over');
+
+  if (draggedBookId === null) return;
+
+  // Remove from old shelf
+  if (draggedFromShelf !== null) {
+    shelves[draggedFromShelf] = shelves[draggedFromShelf].filter(id => id !== draggedBookId);
+  }
+
+  // Get new order from DOM
+  const shelfBooksEl = document.getElementById('shelf-books-' + targetShelf);
+  const cardElements = shelfBooksEl.querySelectorAll('.book-card');
+  const newOrder = Array.from(cardElements).map(c => parseInt(c.dataset.bookId));
+
+  // If the book isn't in the list (edge case), add it
+  if (!newOrder.includes(draggedBookId)) {
+    newOrder.push(draggedBookId);
+  }
+
+  shelves[targetShelf] = newOrder;
+  renderShelves();
+}
+
+function getDragAfterElement(container, x, y) {
+  const draggableElements = [...container.querySelectorAll('.book-card:not(.dragging)')];
+
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offsetX = x - box.left - box.width / 2;
+    const offsetY = y - box.top - box.height / 2;
+    // Use distance for both axes since we support vertical on mobile
+    const offset = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+    // Only consider items that are after the cursor position
+    if (offsetX < 0 && offset < closest.offset) {
+      return { offset: offset, element: child };
+    } else {
+      return closest;
+    }
+  }, { offset: Number.POSITIVE_INFINITY }).element;
+}
+
+// ==================== BOOK DETAIL PANEL ====================
+let currentDetailBookId = null;
+
+function openDetail(bookId) {
+  currentDetailBookId = bookId;
+  const book = getBookById(bookId);
+  const overlay = document.getElementById('detailOverlay');
+
+  // Header
+  document.getElementById('detailCover').style.background = book.color;
+  document.getElementById('detailCover').style.color = 'rgba(255,255,255,0.9)';
+  document.getElementById('detailCover').innerHTML = book.emoji;
+  document.getElementById('detailTitle').textContent = book.title;
+  document.getElementById('detailAuthor').textContent = book.author + ' / ' + book.category + ' / ' + book.pages + '页';
+
+  // Status toggle
+  renderStatusToggle(book);
+
+  // Star ratings
+  renderStars('userStars', book.userRating, true);
+  renderStars('doubanStars', book.doubanRating, false);
+
+  // Progress
+  const pct = book.pages > 0 ? Math.round((book.currentPage / book.pages) * 100) : 0;
+  document.getElementById('currentPage').textContent = book.currentPage;
+  document.getElementById('totalPages').textContent = book.pages;
+  document.getElementById('progressPct').textContent = pct + '%';
+  const slider = document.getElementById('progressSlider');
+  slider.value = pct;
+  updateProgressFill(pct);
+
+  // Notes textarea
+  document.getElementById('notesArea').value = '';
+  document.getElementById('charCount').textContent = '0';
+
+  // Existing notes
+  renderExistingNotes(book);
+
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('active');
+  document.body.style.overflow = '';
+  currentDetailBookId = null;
+}
+
+document.getElementById('detailOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeDetail();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDetail();
+});
+
+// Status toggle
+function renderStatusToggle(book) {
+  const buttons = document.querySelectorAll('#statusToggle .status-btn');
+  buttons.forEach(btn => {
+    btn.className = 'status-btn';
+    if (btn.dataset.status === book.status) {
+      if (book.status === 'want') btn.classList.add('active-want');
+      else if (book.status === 'reading') btn.classList.add('active-reading');
+      else if (book.status === 'done') btn.classList.add('active-done');
+    }
+  });
+}
+
+document.getElementById('statusToggle').addEventListener('click', (e) => {
+  const btn = e.target.closest('.status-btn');
+  if (!btn || !currentDetailBookId) return;
+  const book = getBookById(currentDetailBookId);
+  book.status = btn.dataset.status;
+  renderStatusToggle(book);
+});
+
+// ==================== STAR RATING ====================
+function renderStars(containerId, rating, interactive) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const ratingVal = document.createElement('span');
+  ratingVal.className = 'rating-value';
+  ratingVal.textContent = rating > 0 ? rating.toFixed(1) : '--';
+
+  for (let i = 1; i <= 5; i++) {
+    const star = document.createElement('span');
+    star.className = 'star';
+    star.dataset.value = i;
+
+    if (rating >= i) {
+      star.classList.add('full');
+      star.innerHTML = '&#x2605;';
+    } else if (rating >= i - 0.5) {
+      star.classList.add('half');
+      star.innerHTML = '&#x2605;';
+    } else {
+      star.innerHTML = '&#x2606;';
+    }
+
+    if (interactive) {
+      star.addEventListener('mouseenter', () => highlightStars(container, i));
+      star.addEventListener('mouseleave', () => renderStars(containerId, getBookById(currentDetailBookId).userRating, true));
+      star.addEventListener('click', (e) => {
+        const rect = star.getBoundingClientRect();
+        const isHalf = (e.clientX - rect.left) < rect.width / 2;
+        const value = isHalf ? i - 0.5 : i;
+        getBookById(currentDetailBookId).userRating = value;
+        renderStars(containerId, value, true);
+      });
+    }
+
+    container.appendChild(star);
+  }
+  container.appendChild(ratingVal);
+}
+
+function highlightStars(container, upTo) {
+  const stars = container.querySelectorAll('.star');
+  const val = container.querySelector('.rating-value');
+  stars.forEach((star, idx) => {
+    const i = idx + 1;
+    star.className = 'star';
+    if (i <= upTo) {
+      star.classList.add('full');
+    }
+    star.innerHTML = '&#x2605;';
+  });
+  if (val) val.textContent = upTo.toFixed(1);
+}
+
+// ==================== PROGRESS SLIDER ====================
+const progressSlider = document.getElementById('progressSlider');
+progressSlider.addEventListener('input', () => {
+  const pct = parseInt(progressSlider.value);
+  const book = getBookById(currentDetailBookId);
+  if (!book) return;
+  book.currentPage = Math.round((pct / 100) * book.pages);
+  document.getElementById('currentPage').textContent = book.currentPage;
+  document.getElementById('progressPct').textContent = pct + '%';
+  updateProgressFill(pct);
+});
+
+function updateProgressFill(pct) {
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+}
+
+// ==================== NOTES ====================
+const notesArea = document.getElementById('notesArea');
+const charCount = document.getElementById('charCount');
+
+notesArea.addEventListener('input', () => {
+  charCount.textContent = notesArea.value.length;
+});
+
+document.getElementById('saveNoteBtn').addEventListener('click', () => {
+  const text = notesArea.value.trim();
+  if (!text || !currentDetailBookId) return;
+  const book = getBookById(currentDetailBookId);
+  const now = new Date();
+  const dateStr = now.getFullYear() + '-' +
+    String(now.getMonth() + 1).padStart(2, '0') + '-' +
+    String(now.getDate()).padStart(2, '0');
+  book.notes.unshift({
+    text: text,
+    date: dateStr,
+    page: book.currentPage
+  });
+  notesArea.value = '';
+  charCount.textContent = '0';
+  renderExistingNotes(book);
+  renderHistory();
+});
+
+function renderExistingNotes(book) {
+  const container = document.getElementById('existingNotes');
+  if (book.notes.length === 0) {
+    container.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted);margin-top:8px;">暂无笔记</p>';
+    return;
+  }
+  container.innerHTML = book.notes.map(n => `
+    <div class="existing-note">
+      <div class="note-text">${n.text}</div>
+      <div class="note-meta">
+        <span>&#x1f4c5; ${n.date}</span>
+        <span>&#x1f4d6; 第${n.page}页</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==================== NOTES HISTORY ====================
+function renderHistory() {
+  const container = document.getElementById('historyList');
+  const allNotes = [];
+  books.forEach(book => {
+    book.notes.forEach(note => {
+      allNotes.push({ ...note, bookTitle: book.title, bookColor: book.color, bookEmoji: book.emoji });
+    });
+  });
+  // Sort by date descending
+  allNotes.sort((a, b) => b.date.localeCompare(a.date));
+
+  container.innerHTML = allNotes.slice(0, 10).map(n => `
+    <div class="history-card">
+      <div class="history-book-icon" style="background:${n.bookColor};color:rgba(255,255,255,0.9);border-radius:6px;">
+        ${n.bookEmoji}
+      </div>
+      <div class="history-content">
+        <div class="h-book-title">${n.bookTitle}</div>
+        <div class="h-note-text">${n.text}</div>
+        <div class="h-meta">
+          <span>&#x1f4c5; ${n.date}</span>
+          <span>&#x1f4d6; 第${n.page}页</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==================== COUNT-UP ANIMATION ====================
+function animateCountUp() {
+  const numbers = document.querySelectorAll('.stat-number[data-target]');
+  numbers.forEach((el, idx) => {
+    const target = parseFloat(el.dataset.target);
+    const isDecimal = el.dataset.decimal === 'true';
+    const duration = 1200;
+    const start = performance.now();
+
+    el.style.animationDelay = (idx * 100) + 'ms';
+    el.classList.add('animate-number');
+
+    function step(now) {
+      const elapsed = now - start - (idx * 100);
+      if (elapsed < 0) { requestAnimationFrame(step); return; }
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const current = target * ease;
+      el.textContent = isDecimal ? current.toFixed(1) : Math.round(current);
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ==================== CHART ANIMATION ====================
+function animateCharts() {
+  // Bar chart
+  setTimeout(() => {
+    document.querySelectorAll('.chart-bar').forEach(bar => {
+      const h = bar.dataset.height;
+      bar.style.height = h + 'px';
+    });
+  }, 300);
+
+  // Category bars
+  setTimeout(() => {
+    document.querySelectorAll('.category-bar-fill').forEach(bar => {
+      const w = bar.dataset.width;
+      bar.style.width = w + '%';
+    });
+  }, 500);
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  renderShelves();
+  renderHistory();
+  animateCountUp();
+  animateCharts();
+});
+</script>
+</body>
+</html>

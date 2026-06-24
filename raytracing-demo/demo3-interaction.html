@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raytracing Demo -- Interactive Prototype</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-deep: #060a12;
+    --bg-primary: #0a0e17;
+    --bg-surface: #111827;
+    --bg-card: #141926;
+    --bg-input: #1a2236;
+    --border: #1e2d45;
+    --text-primary: #e8ecf4;
+    --text-secondary: #8896b0;
+    --text-muted: #4a5568;
+    --cyan: #00e5ff;
+    --cyan-dim: #006d7a;
+    --pink: #ff3d71;
+    --purple: #a855f7;
+    --amber: #ffc107;
+    --green: #22c55e;
+    --radius: 8px;
+    --glow: 0 0 12px rgba(0,229,255,0.3), 0 0 4px rgba(0,229,255,0.15);
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Inter', 'Noto Sans SC', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  .header {
+    height: 44px;
+    background: rgba(10, 14, 23, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 14px;
+    z-index: 10;
+  }
+  .header .brand {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header .sep {
+    width: 1px; height: 20px;
+    background: var(--border);
+  }
+  .header .status {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .header .status .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px rgba(34,197,94,0.5);
+  }
+  .header .spacer { flex: 1; }
+  .header .hud-text {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+    color: var(--text-muted);
+  }
+  .header .hud-text span { color: var(--cyan); }
+
+  /* ── Main ── */
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── Left Panel ── */
+  .panel {
+    width: 290px;
+    min-width: 290px;
+    background: rgba(17, 24, 39, 0.88);
+    backdrop-filter: blur(12px);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px;
+  }
+  .panel::-webkit-scrollbar { width: 3px; }
+  .panel::-webkit-scrollbar-thumb { background: var(--cyan-dim); border-radius: 2px; }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .card.selected-card { border-color: rgba(0,229,255,0.3); box-shadow: 0 0 16px rgba(0,229,255,0.06); }
+  .card-header {
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+  .card-header .title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-secondary);
+  }
+  .card-header .arrow {
+    font-size: 9px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+  }
+  .card.collapsed .arrow { transform: rotate(-90deg); }
+  .card.collapsed .card-body { display: none; }
+  .card-body { padding: 4px 12px 12px; }
+
+  /* Sliders */
+  .sg { margin-bottom: 12px; }
+  .sg-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .sg-head .lbl { font-size: 12px; color: var(--text-secondary); }
+  .sg-head .val {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--cyan);
+    padding: 1px 6px;
+    background: rgba(0,229,255,0.06);
+    border: 1px solid rgba(0,229,255,0.1);
+    border-radius: 3px;
+    min-width: 44px;
+    text-align: center;
+  }
+  .sg input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg-input);
+    outline: none;
+  }
+  .sg input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--cyan);
+    cursor: pointer;
+    box-shadow: var(--glow);
+    border: 2px solid rgba(0,229,255,0.5);
+    transition: box-shadow 0.15s, transform 0.1s;
+  }
+  .sg input[type="range"]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 18px rgba(0,229,255,0.5);
+    transform: scale(1.15);
+  }
+  .sg input[type="range"].pink::-webkit-slider-thumb {
+    background: var(--pink);
+    border-color: rgba(255,61,113,0.5);
+    box-shadow: 0 0 12px rgba(255,61,113,0.3);
+  }
+
+  /* Select */
+  .nsel {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-size: 12px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    outline: none;
+    margin-bottom: 8px;
+    transition: border-color 0.2s;
+  }
+  .nsel:focus { border-color: var(--cyan); }
+
+  /* Preset buttons */
+  .presets {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .pbtn {
+    flex: 1;
+    min-width: calc(25% - 4px);
+    padding: 7px 0;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    border-radius: 5px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    transition: all 0.15s;
+  }
+  .pbtn:hover { border-color: var(--cyan); color: var(--text-primary); }
+  .pbtn.active {
+    background: rgba(0,229,255,0.08);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: var(--glow);
+  }
+
+  /* Material preview dots */
+  .mat-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mat-dot {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .mat-dot:hover { transform: scale(1.1); }
+  .mat-dot.active {
+    border-color: var(--cyan);
+    box-shadow: var(--glow);
+  }
+  .mat-dot.m-metal { background: linear-gradient(135deg, #666, #ccc, #666); }
+  .mat-dot.m-rough { background: linear-gradient(135deg, #8B4513, #A0522D); }
+  .mat-dot.m-glass { background: linear-gradient(135deg, rgba(100,200,255,0.4), rgba(200,230,255,0.15)); border: 1px solid rgba(100,200,255,0.3); }
+  .mat-dot.m-glow { background: linear-gradient(135deg, #00e5ff, #6366f1); box-shadow: inset 0 0 8px rgba(0,229,255,0.4); }
+  .mat-dot .tip {
+    position: absolute;
+    bottom: -18px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 8px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .mat-dot:hover .tip, .mat-dot.active .tip { opacity: 1; }
+
+  /* Color input */
+  .clr-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .clr-row label { font-size: 12px; color: var(--text-secondary); }
+  .clr-row input[type="color"] {
+    width: 28px; height: 22px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-input);
+    cursor: pointer;
+    padding: 1px;
+  }
+  .clr-row .clr-hex {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-muted);
+  }
+
+  /* ── Canvas ── */
+  .canvas-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .canvas-viewport {
+    flex: 1;
+    position: relative;
+    background: var(--bg-deep);
+    overflow: hidden;
+  }
+  .canvas-viewport canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* Selection highlight ring */
+  .sel-ring {
+    position: absolute;
+    pointer-events: none;
+    border: 2px solid var(--cyan);
+    border-radius: 50%;
+    box-shadow: var(--glow), inset 0 0 8px rgba(0,229,255,0.1);
+    display: none;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+  }
+
+  /* Object label on canvas */
+  .obj-label {
+    position: absolute;
+    pointer-events: none;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--cyan);
+    background: rgba(0,14,23,0.8);
+    padding: 2px 6px;
+    border-radius: 3px;
+    border: 1px solid rgba(0,229,255,0.2);
+    transform: translate(-50%, 0);
+    white-space: nowrap;
+    z-index: 6;
+    display: none;
+  }
+
+  /* Canvas HUD */
+  .c-hud {
+    position: absolute;
+    top: 10px; right: 12px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(0,229,255,0.35);
+    text-align: right;
+    pointer-events: none;
+    line-height: 1.7;
+  }
+
+  /* Hint overlay */
+  .hint-overlay {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    pointer-events: none;
+    text-align: center;
+    transition: opacity 0.5s;
+  }
+
+  /* ── Bottom Bar ── */
+  .bottom {
+    height: 32px;
+    background: rgba(10, 14, 23, 0.92);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 12px;
+  }
+  .bottom .chip {
+    font-size: 10px;
+    color: var(--text-muted);
+    padding: 2px 7px;
+    background: var(--bg-card);
+    border-radius: 3px;
+    border: 1px solid var(--border);
+  }
+  .bottom .chip em {
+    font-style: normal;
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .bottom .spacer { flex: 1; }
+  .bottom .rt {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--amber);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .main { flex-direction: column; }
+    .panel {
+      width: 100%; min-width: 100%;
+      max-height: 42vh;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .canvas-viewport { min-height: 280px; }
+  }
+  @media (max-width: 520px) {
+    .panel { max-height: 36vh; padding: 6px; }
+    .presets { gap: 4px; }
+    .pbtn { min-width: calc(50% - 2px); font-size: 9px; padding: 6px 0; }
+    .mat-dot { width: 30px; height: 30px; }
+    .bottom { flex-wrap: wrap; height: auto; padding: 4px 10px; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <span class="brand">RT Interactive</span>
+  <div class="sep"></div>
+  <div class="status"><div class="dot"></div> Live Preview</div>
+  <div class="spacer"></div>
+  <div class="hud-text">OBJ <span id="hObj">4</span> &middot; TRIS <span id="hTri">--</span> &middot; SPP <span id="hSpp">16</span></div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Panel -->
+  <div class="panel">
+
+    <!-- Quality Presets -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="title">Quality</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="card-body">
+        <div class="presets">
+          <div class="pbtn" data-spp="4" onclick="setPreset(this)">Draft</div>
+          <div class="pbtn active" data-spp="16" onclick="setPreset(this)">Fast</div>
+          <div class="pbtn" data-spp="64" onclick="setPreset(this)">Good</div>
+          <div class="pbtn" data-spp="256" onclick="setPreset(this)">Ultra</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Object Select -->
+    <div class="card" id="objectCard">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="title">Selected Object</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="card-body">
+        <select class="nsel" id="objSelect" onchange="selectObject(parseInt(this.value))">
+          <option value="0">Sphere A (Red)</option>
+          <option value="1">Sphere B (Blue)</option>
+          <option value="2">Sphere C (Gold)</option>
+          <option value="3">Ground Plane</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Transform -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="title">Transform</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="card-body">
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">X Position</span><span class="val" id="vx">-1.50</span></div>
+          <input type="range" id="sx" min="-400" max="400" value="-150" oninput="onSlider()">
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Y Position</span><span class="val" id="vy">0.00</span></div>
+          <input type="range" id="sy" min="-200" max="300" value="0" oninput="onSlider()">
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Z Position</span><span class="val" id="vz">0.00</span></div>
+          <input type="range" id="sz" min="-400" max="400" value="0" oninput="onSlider()">
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Radius</span><span class="val" id="vr">1.00</span></div>
+          <input type="range" id="sr" min="20" max="300" value="100" class="pink" oninput="onSlider()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Material -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="title">Material</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="card-body">
+        <div class="mat-row">
+          <div class="mat-dot m-metal active" data-mat="metal" onclick="setMaterial(this,'metal')"><span class="tip">Metal</span></div>
+          <div class="mat-dot m-rough" data-mat="rough" onclick="setMaterial(this,'rough')"><span class="tip">Rough</span></div>
+          <div class="mat-dot m-glass" data-mat="glass" onclick="setMaterial(this,'glass')"><span class="tip">Glass</span></div>
+          <div class="mat-dot m-glow" data-mat="emissive" onclick="setMaterial(this,'emissive')"><span class="tip">Glow</span></div>
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Metallic</span><span class="val" id="vMetal">0.90</span></div>
+          <input type="range" id="sMetal" min="0" max="100" value="90" oninput="onMatSlider()">
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Roughness</span><span class="val" id="vRough">0.15</span></div>
+          <input type="range" id="sRough" min="0" max="100" value="15" class="pink" oninput="onMatSlider()">
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Emission</span><span class="val" id="vEmit">0.00</span></div>
+          <input type="range" id="sEmit" min="0" max="100" value="0" oninput="onMatSlider()">
+        </div>
+        <div class="clr-row">
+          <label>Albedo</label>
+          <input type="color" id="albedoColor" value="#e53935" onchange="onAlbedoChange()">
+          <span class="clr-hex" id="albedoHex">#E53935</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lighting -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="title">Lighting</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="card-body">
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Intensity</span><span class="val" id="vLight">1.50</span></div>
+          <input type="range" id="sLight" min="0" max="400" value="150" oninput="onLightChange()">
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Ambient</span><span class="val" id="vAmb">0.08</span></div>
+          <input type="range" id="sAmb" min="0" max="50" value="8" oninput="onLightChange()">
+        </div>
+        <div class="clr-row">
+          <label>Light Color</label>
+          <input type="color" id="lightColor" value="#ffffff" onchange="onLightChange()">
+          <span class="clr-hex" id="lightHex">#FFFFFF</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Camera -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard(this)">
+        <span class="title">Camera</span>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="card-body">
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">FOV</span><span class="val" id="vFov">60</span></div>
+          <input type="range" id="sFov" min="20" max="120" value="60" oninput="onCamChange()">
+        </div>
+        <div class="sg">
+          <div class="sg-head"><span class="lbl">Exposure</span><span class="val" id="vExp">1.00</span></div>
+          <input type="range" id="sExp" min="10" max="300" value="100" oninput="onCamChange()">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Canvas -->
+  <div class="canvas-wrap">
+    <div class="canvas-viewport" id="viewport">
+      <canvas id="rtCanvas"></canvas>
+      <div class="sel-ring" id="selRing"></div>
+      <div class="obj-label" id="objLabel">Sphere A</div>
+      <div class="c-hud" id="cHud"></div>
+      <div class="hint-overlay" id="hint">Click a sphere to select it &middot; Drag sliders for real-time preview</div>
+    </div>
+    <div class="bottom">
+      <span class="chip">FPS <em id="bFps">60</em></span>
+      <span class="chip">SPP <em id="bSpp">16</em></span>
+      <span class="chip">Bounces <em>4</em></span>
+      <span class="chip">Objects <em>4</em></span>
+      <span class="spacer"></span>
+      <span class="rt" id="bTime">0.000s</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──
+const spheres = [
+  { x: -1.5, y: 0, z: 0, r: 1.0, color: [229,57,53],   metallic: 0.9, roughness: 0.15, emission: 0, name: 'Sphere A' },
+  { x: 1.2,  y: 0.3, z: 0.5, r: 0.7, color: [30,136,229],  metallic: 0.8, roughness: 0.2,  emission: 0, name: 'Sphere B' },
+  { x: 0.0,  y: -0.4, z: -0.8, r: 0.5, color: [249,168,37], metallic: 0.7, roughness: 0.3,  emission: 0, name: 'Sphere C' },
+];
+const ground = { y: -1.0, color: [40,40,55], metallic: 0.1, roughness: 0.8, name: 'Ground' };
+
+let selectedIdx = 0;
+let spp = 16;
+let lightPos = [3, 4, -2];
+let lightIntensity = 1.5;
+let lightColor = [255,255,255];
+let ambient = 0.08;
+let fov = 60;
+let exposure = 1.0;
+let debounceTimer = null;
+
+// ── UI Helpers ──
+function toggleCard(h) { h.parentElement.classList.toggle('collapsed'); }
+
+function setPreset(btn) {
+  btn.parentElement.querySelectorAll('.pbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  spp = parseInt(btn.dataset.spp);
+  document.getElementById('bSpp').textContent = spp;
+  document.getElementById('hSpp').textContent = spp;
+  scheduleRender();
+}
+
+function selectObject(idx) {
+  selectedIdx = idx;
+  document.getElementById('objSelect').value = idx;
+  updateSlidersFromState();
+  updateSelectionRing();
+  scheduleRender();
+}
+
+function updateSlidersFromState() {
+  if (selectedIdx >= spheres.length) {
+    // Ground selected - disable transform
+    document.getElementById('sx').disabled = true;
+    document.getElementById('sy').disabled = true;
+    document.getElementById('sz').disabled = true;
+    document.getElementById('sr').disabled = true;
+    return;
+  }
+  document.getElementById('sx').disabled = false;
+  document.getElementById('sy').disabled = false;
+  document.getElementById('sz').disabled = false;
+  document.getElementById('sr').disabled = false;
+
+  const s = spheres[selectedIdx];
+  document.getElementById('sx').value = s.x * 100;
+  document.getElementById('sy').value = s.y * 100;
+  document.getElementById('sz').value = s.z * 100;
+  document.getElementById('sr').value = s.r * 100;
+  document.getElementById('vx').textContent = s.x.toFixed(2);
+  document.getElementById('vy').textContent = s.y.toFixed(2);
+  document.getElementById('vz').textContent = s.z.toFixed(2);
+  document.getElementById('vr').textContent = s.r.toFixed(2);
+
+  document.getElementById('sMetal').value = s.metallic * 100;
+  document.getElementById('sRough').value = s.roughness * 100;
+  document.getElementById('sEmit').value = s.emission * 100;
+  document.getElementById('vMetal').textContent = s.metallic.toFixed(2);
+  document.getElementById('vRough').textContent = s.roughness.toFixed(2);
+  document.getElementById('vEmit').textContent = s.emission.toFixed(2);
+
+  const hex = '#' + s.color.map(c => c.toString(16).padStart(2,'0')).join('').toUpperCase();
+  document.getElementById('albedoColor').value = hex.toLowerCase();
+  document.getElementById('albedoHex').textContent = hex;
+
+  // Update mat dots
+  document.querySelectorAll('.mat-dot').forEach(d => d.classList.remove('active'));
+  if (s.metallic > 0.7) document.querySelector('[data-mat="metal"]').classList.add('active');
+  else if (s.roughness > 0.6) document.querySelector('[data-mat="rough"]').classList.add('active');
+  else if (s.emission > 0.3) document.querySelector('[data-mat="emissive"]').classList.add('active');
+  else document.querySelector('[data-mat="metal"]').classList.add('active');
+}
+
+function onSlider() {
+  if (selectedIdx >= spheres.length) return;
+  const s = spheres[selectedIdx];
+  s.x = parseFloat(document.getElementById('sx').value) / 100;
+  s.y = parseFloat(document.getElementById('sy').value) / 100;
+  s.z = parseFloat(document.getElementById('sz').value) / 100;
+  s.r = parseFloat(document.getElementById('sr').value) / 100;
+  document.getElementById('vx').textContent = s.x.toFixed(2);
+  document.getElementById('vy').textContent = s.y.toFixed(2);
+  document.getElementById('vz').textContent = s.z.toFixed(2);
+  document.getElementById('vr').textContent = s.r.toFixed(2);
+  updateSelectionRing();
+  scheduleRender();
+}
+
+function onMatSlider() {
+  if (selectedIdx >= spheres.length) return;
+  const s = spheres[selectedIdx];
+  s.metallic = parseFloat(document.getElementById('sMetal').value) / 100;
+  s.roughness = parseFloat(document.getElementById('sRough').value) / 100;
+  s.emission = parseFloat(document.getElementById('sEmit').value) / 100;
+  document.getElementById('vMetal').textContent = s.metallic.toFixed(2);
+  document.getElementById('vRough').textContent = s.roughness.toFixed(2);
+  document.getElementById('vEmit').textContent = s.emission.toFixed(2);
+  scheduleRender();
+}
+
+function onAlbedoChange() {
+  if (selectedIdx >= spheres.length) return;
+  const hex = document.getElementById('albedoColor').value;
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  spheres[selectedIdx].color = [r,g,b];
+  document.getElementById('albedoHex').textContent = hex.toUpperCase();
+  scheduleRender();
+}
+
+function setMaterial(el, type) {
+  document.querySelectorAll('.mat-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+  if (selectedIdx >= spheres.length) return;
+  const s = spheres[selectedIdx];
+  if (type === 'metal') { s.metallic = 0.9; s.roughness = 0.15; s.emission = 0; }
+  else if (type === 'rough') { s.metallic = 0.1; s.roughness = 0.85; s.emission = 0; }
+  else if (type === 'glass') { s.metallic = 0.0; s.roughness = 0.05; s.emission = 0; }
+  else if (type === 'emissive') { s.metallic = 0.3; s.roughness = 0.4; s.emission = 0.8; }
+  updateSlidersFromState();
+  scheduleRender();
+}
+
+function onLightChange() {
+  lightIntensity = parseFloat(document.getElementById('sLight').value) / 100;
+  ambient = parseFloat(document.getElementById('sAmb').value) / 100;
+  const hex = document.getElementById('lightColor').value;
+  lightColor = [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)];
+  document.getElementById('vLight').textContent = lightIntensity.toFixed(2);
+  document.getElementById('vAmb').textContent = ambient.toFixed(2);
+  document.getElementById('lightHex').textContent = hex.toUpperCase();
+  scheduleRender();
+}
+
+function onCamChange() {
+  fov = parseInt(document.getElementById('sFov').value);
+  exposure = parseFloat(document.getElementById('sExp').value) / 100;
+  document.getElementById('vFov').textContent = fov;
+  document.getElementById('vExp').textContent = exposure.toFixed(2);
+  scheduleRender();
+}
+
+// ── Raytracer ──
+const canvas = document.getElementById('rtCanvas');
+const ctx = canvas.getContext('2d');
+let renderQueued = false;
+
+function resizeCanvas() {
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  updateSelectionRing();
+  renderScene();
+}
+
+function scheduleRender() {
+  if (!renderQueued) {
+    renderQueued = true;
+    requestAnimationFrame(() => { renderQueued = false; renderScene(); });
+  }
+}
+
+function renderScene() {
+  const t0 = performance.now();
+  const w = canvas.width, h = canvas.height;
+  const imgData = ctx.createImageData(w, h);
+  const pixels = imgData.data;
+
+  const aspect = w / h;
+  const halfH = Math.tan((fov * Math.PI / 180) / 2);
+  const halfW = halfH * aspect;
+
+  const camPos = [0, 1.5, -4];
+  const camTarget = [0, 0, 0];
+  const fwd = normalize(sub(camTarget, camPos));
+  const right = normalize(cross(fwd, [0,1,0]));
+  const up = cross(right, fwd);
+
+  const sqrtSpp = Math.ceil(Math.sqrt(spp));
+
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      let rAcc = 0, gAcc = 0, bAcc = 0;
+
+      for (let sy = 0; sy < sqrtSpp; sy++) {
+        for (let sx = 0; sx < sqrtSpp; sx++) {
+          const u = ((px + (sx + 0.5) / sqrtSpp) / w - 0.5) * 2 * halfW;
+          const v = (0.5 - (py + (sy + 0.5) / sqrtSpp) / h) * 2 * halfH;
+
+          const dir = normalize(add(add(scale(right, u), scale(up, v)), fwd));
+          const [cr, cg, cb] = traceRay(camPos, dir, 4);
+          rAcc += cr; gAcc += cg; bAcc += cb;
+        }
+      }
+
+      const scale_ = 1 / (sqrtSpp * sqrtSpp);
+      const idx = (py * w + px) * 4;
+      pixels[idx]   = Math.min(255, Math.pow(rAcc * scale_ * exposure, 1/2.2) * 255);
+      pixels[idx+1] = Math.min(255, Math.pow(gAcc * scale_ * exposure, 1/2.2) * 255);
+      pixels[idx+2] = Math.min(255, Math.pow(bAcc * scale_ * exposure, 1/2.2) * 255);
+      pixels[idx+3] = 255;
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  const elapsed = ((performance.now() - t0) / 1000).toFixed(3);
+  document.getElementById('bTime').textContent = elapsed + 's';
+  document.getElementById('bFps').textContent = Math.min(99, Math.round(1 / Math.max(0.001, parseFloat(elapsed))));
+}
+
+function traceRay(origin, dir, depth) {
+  if (depth <= 0) return skyColor(dir);
+
+  let tMin = Infinity;
+  let hitObj = null;
+  let hitNormal = null;
+  let isGround = false;
+
+  // Test spheres
+  for (let i = 0; i < spheres.length; i++) {
+    const s = spheres[i];
+    const t = intersectSphere(origin, dir, [s.x, s.y, s.z], s.r);
+    if (t > 0.001 && t < tMin) {
+      tMin = t;
+      hitObj = s;
+      const p = add(origin, scale(dir, t));
+      hitNormal = normalize(sub(p, [s.x, s.y, s.z]));
+      isGround = false;
+    }
+  }
+
+  // Test ground
+  if (dir[1] < 0) {
+    const t = -(origin[1] - ground.y) / dir[1];
+    if (t > 0.001 && t < tMin) {
+      tMin = t;
+      hitObj = ground;
+      hitNormal = [0, 1, 0];
+      isGround = true;
+    }
+  }
+
+  if (!hitObj) return skyColor(dir);
+
+  const hitP = add(origin, scale(dir, tMin));
+  const col = hitObj.color.map(c => c / 255);
+
+  // Emission
+  if (hitObj.emission > 0) {
+    return col.map(c => c * hitObj.emission * 3);
+  }
+
+  // Lighting
+  const toLight = normalize(sub(lightPos, hitP));
+  const dist2 = Math.max(0.01, lengthSq(sub(lightPos, hitP)));
+  const ndotl = Math.max(0, dot(hitNormal, toLight));
+
+  // Shadow
+  let shadow = 1.0;
+  for (let i = 0; i < spheres.length; i++) {
+    const s = spheres[i];
+    if (s === hitObj) continue;
+    const st = intersectSphere(add(hitP, scale(hitNormal, 0.002)), toLight, [s.x, s.y, s.z], s.r);
+    if (st > 0.001 && st * st < dist2) { shadow = 0; break; }
+  }
+
+  const lcol = lightColor.map(c => c / 255);
+  const atten = lightIntensity / dist2;
+
+  // Diffuse
+  const diffuse = col.map((c, i) => c * ndotl * atten * lcol[i] * shadow);
+
+  // Specular (Blinn-Phong)
+  const viewDir = scale(dir, -1);
+  const halfV = normalize(add(toLight, viewDir));
+  const specPow = Math.pow(Math.max(0, dot(hitNormal, halfV)), 4 / Math.max(0.01, hitObj.roughness * hitObj.roughness));
+  const specStr = (1 - hitObj.roughness) * (1 - hitObj.roughness) * (0.5 + 0.5 * hitObj.metallic);
+  const specular = lcol.map(c => c * specPow * specStr * atten * shadow);
+
+  // Ambient
+  const amb = col.map(c => c * ambient);
+
+  // Reflection
+  let reflect = [0,0,0];
+  if (hitObj.metallic > 0.1) {
+    const reflDir = sub(dir, scale(hitNormal, 2 * dot(dir, hitNormal)));
+    const fuzz = hitObj.roughness;
+    const fuzzDir = add(reflDir, scale(randomUnitVec(), fuzz * 0.3));
+    reflect = traceRay(add(hitP, scale(hitNormal, 0.002)), normalize(fuzzDir), depth - 1);
+    const m = hitObj.metallic;
+    reflect = reflect.map((c, i) => c * m * col[i]);
+  }
+
+  // Glass / refraction hint
+  if (hitObj.roughness < 0.1 && hitObj.metallic < 0.1) {
+    const refrDir = refract(dir, hitNormal, 1.5);
+    if (refrDir) {
+      const refrCol = traceRay(add(hitP, scale(hitNormal, -0.002)), refrDir, depth - 1);
+      const glassMix = 0.6;
+      return [
+        (diffuse[0] + specular[0] + amb[0]) * (1 - glassMix) + refrCol[0] * glassMix,
+        (diffuse[1] + specular[1] + amb[1]) * (1 - glassMix) + refrCol[1] * glassMix,
+        (diffuse[2] + specular[2] + amb[2]) * (1 - glassMix) + refrCol[2] * glassMix,
+      ];
+    }
+  }
+
+  return [
+    Math.min(1, diffuse[0] + specular[0] + amb[0] + reflect[0]),
+    Math.min(1, diffuse[1] + specular[1] + amb[1] + reflect[1]),
+    Math.min(1, diffuse[2] + specular[2] + amb[2] + reflect[2]),
+  ];
+}
+
+function skyColor(dir) {
+  const t = 0.5 * (dir[1] + 1);
+  const r = 0.05 + 0.15 * t;
+  const g = 0.07 + 0.2 * t;
+  const b = 0.12 + 0.35 * t;
+  // Subtle horizon glow
+  const sunDir = normalize(lightPos);
+  const sunDot = Math.max(0, dot(dir, sunDir));
+  const sunGlow = Math.pow(sunDot, 64) * 0.5;
+  return [r + sunGlow * 0.8, g + sunGlow * 0.6, b + sunGlow * 0.3];
+}
+
+function intersectSphere(origin, dir, center, radius) {
+  const oc = sub(origin, center);
+  const a = dot(dir, dir);
+  const b = 2 * dot(oc, dir);
+  const c = dot(oc, oc) - radius * radius;
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return -1;
+  return (-b - Math.sqrt(disc)) / (2 * a);
+}
+
+function refract(inc, n, ior) {
+  const cosi = Math.min(1, Math.max(-1, dot(inc, n)));
+  const etai = 1, etat = ior;
+  const nn = cosi < 0 ? n : scale(n, -1);
+  const eta = cosi < 0 ? etai / etat : etat / etai;
+  const ci = Math.abs(cosi);
+  const k = 1 - eta * eta * (1 - ci * ci);
+  if (k < 0) return null;
+  return normalize(add(scale(inc, eta), scale(nn, eta * ci - Math.sqrt(k))));
+}
+
+function randomUnitVec() {
+  const a = Math.random() * Math.PI * 2;
+  const z = Math.random() * 2 - 1;
+  const r = Math.sqrt(1 - z * z);
+  return [Math.cos(a) * r, z, Math.sin(a) * r];
+}
+
+// ── Vec3 helpers ──
+function sub(a, b) { return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+function add(a, b) { return [a[0]+b[0], a[1]+b[1], a[2]+b[2]]; }
+function scale(a, s) { return [a[0]*s, a[1]*s, a[2]*s]; }
+function dot(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function lengthSq(a) { return a[0]*a[0] + a[1]*a[1] + a[2]*a[2]; }
+function normalize(a) { const l = Math.sqrt(lengthSq(a)); return l > 0 ? scale(a, 1/l) : [0,0,0]; }
+
+// ── Canvas click: ray-pick object ──
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) / rect.width;
+  const my = (e.clientY - rect.top) / rect.height;
+
+  const aspect = canvas.width / canvas.height;
+  const halfH = Math.tan((fov * Math.PI / 180) / 2);
+  const halfW = halfH * aspect;
+  const u = (mx - 0.5) * 2 * halfW;
+  const v = (0.5 - my) * 2 * halfH;
+
+  const camPos = [0, 1.5, -4];
+  const camTarget = [0, 0, 0];
+  const fwd = normalize(sub(camTarget, camPos));
+  const right = normalize(cross(fwd, [0,1,0]));
+  const up = cross(right, fwd);
+  const dir = normalize(add(add(scale(right, u), scale(up, v)), fwd));
+
+  let closest = -1;
+  let tMin = Infinity;
+  for (let i = 0; i < spheres.length; i++) {
+    const s = spheres[i];
+    const t = intersectSphere(camPos, dir, [s.x, s.y, s.z], s.r);
+    if (t > 0.001 && t < tMin) { tMin = t; closest = i; }
+  }
+
+  if (closest >= 0) {
+    selectObject(closest);
+    document.getElementById('hint').style.opacity = '0';
+  }
+});
+
+// ── Selection ring position ──
+function updateSelectionRing() {
+  const ring = document.getElementById('selRing');
+  const label = document.getElementById('objLabel');
+
+  if (selectedIdx >= spheres.length) {
+    ring.style.display = 'none';
+    label.style.display = 'none';
+    return;
+  }
+
+  const s = spheres[selectedIdx];
+  const w = canvas.width, h = canvas.height;
+  const aspect = w / h;
+  const halfH = Math.tan((fov * Math.PI / 180) / 2);
+  const halfW = halfH * aspect;
+
+  const camPos = [0, 1.5, -4];
+  const camTarget = [0, 0, 0];
+  const fwd = normalize(sub(camTarget, camPos));
+  const right = normalize(cross(fwd, [0,1,0]));
+  const up = cross(right, fwd);
+
+  const toSphere = sub([s.x, s.y, s.z], camPos);
+  const z = dot(toSphere, fwd);
+  if (z <= 0.1) { ring.style.display = 'none'; label.style.display = 'none'; return; }
+
+  const sx = dot(toSphere, right);
+  const sy = dot(toSphere, up);
+
+  const screenX = (sx / (z * halfW) * 0.5 + 0.5) * w;
+  const screenY = (0.5 - sy / (z * halfH) * 0.5) * h;
+
+  const rScreen = (s.r / (z * halfH)) * h * 0.5;
+
+  const rect = canvas.getBoundingClientRect();
+  const vpRect = canvas.parentElement.getBoundingClientRect();
+
+  ring.style.display = 'block';
+  ring.style.left = (rect.left - vpRect.left + screenX) + 'px';
+  ring.style.top = (rect.top - vpRect.top + screenY) + 'px';
+  ring.style.width = (rScreen * 2 + 8) + 'px';
+  ring.style.height = (rScreen * 2 + 8) + 'px';
+
+  label.style.display = 'block';
+  label.style.left = (rect.left - vpRect.left + screenX) + 'px';
+  label.style.top = (rect.top - vpRect.top + screenY + rScreen + 12) + 'px';
+  label.textContent = s.name + ' [' + s.metallic.toFixed(1) + 'M ' + s.roughness.toFixed(1) + 'R]';
+}
+
+// ── Init ──
+window.addEventListener('resize', resizeCanvas);
+updateSlidersFromState();
+resizeCanvas();
+
+// Auto-hide hint after 5s
+setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offer 比较器 — 交互向导</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* =============================================
+     CSS CUSTOM PROPERTIES (matching demo2 palette)
+     ============================================= */
+  :root {
+    --teal: #0d9488;
+    --teal-dark: #0a7a70;
+    --teal-light: rgba(13, 148, 136, 0.15);
+    --teal-bg: rgba(13, 148, 136, 0.06);
+    --rose: #e11d48;
+    --rose-light: rgba(225, 29, 72, 0.15);
+    --amber: #d97706;
+    --amber-light: rgba(217, 119, 6, 0.15);
+    --blue: #2563eb;
+    --blue-light: rgba(37, 99, 235, 0.15);
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --border: #e2e8f0;
+    --border-focus: #0d9488;
+    --error: #ef4444;
+    --error-bg: rgba(239, 68, 68, 0.08);
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  /* =============================================
+     RESET & BASE
+     ============================================= */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* =============================================
+     HEADER
+     ============================================= */
+  .header {
+    text-align: center;
+    padding: 36px 20px 24px;
+  }
+  .header h1 {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 6px;
+  }
+  .header p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+
+  /* =============================================
+     CONTAINER & LAYOUT
+     ============================================= */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+  .wizard-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* =============================================
+     CARD
+     ============================================= */
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: box-shadow 0.25s;
+  }
+  .card:hover { box-shadow: var(--shadow-lg); }
+
+  /* =============================================
+     PROGRESS BAR (circular steps)
+     ============================================= */
+  .progress-container {
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .progress-steps {
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+  .progress-line-track {
+    position: absolute;
+    top: 18px;
+    left: 10%;
+    right: 10%;
+    height: 2.5px;
+    background: var(--border);
+    z-index: 0;
+  }
+  .progress-line-fill {
+    position: absolute;
+    top: 18px;
+    left: 10%;
+    height: 2.5px;
+    background: var(--teal);
+    z-index: 1;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+  .progress-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    position: relative;
+    z-index: 2;
+    cursor: pointer;
+  }
+  .step-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border: 2.5px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text-muted);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    z-index: 2;
+  }
+  .step-label {
+    margin-top: 6px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: center;
+    white-space: nowrap;
+    transition: color 0.35s;
+  }
+  .progress-step.active .step-circle {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+    box-shadow: 0 0 0 4px var(--teal-light);
+  }
+  .progress-step.active .step-label { color: var(--teal); }
+  .progress-step.completed .step-circle {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+  .progress-step.completed .step-label { color: var(--text-secondary); }
+
+  /* =============================================
+     STEPS VIEWPORT (slide container)
+     ============================================= */
+  .steps-viewport {
+    position: relative;
+    overflow: hidden;
+    min-height: 380px;
+  }
+  .steps-track {
+    display: flex;
+    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+  }
+  .step-panel {
+    flex: 0 0 100%;
+    padding: 28px;
+    opacity: 0.35;
+    transition: opacity 0.35s;
+  }
+  .step-panel.active { opacity: 1; }
+  .step-panel h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-panel h3 .step-icon { font-size: 1.2rem; }
+  .step-desc {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+  }
+
+  /* =============================================
+     FORM FIELDS
+     ============================================= */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group.full-width { grid-column: 1 / -1; }
+  .form-group label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .form-group label .required { color: var(--rose); font-size: 0.85rem; }
+  .tooltip-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 700;
+    cursor: help;
+    margin-left: 4px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .tooltip-icon:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text-primary);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 400;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .form-group input,
+  .form-group select {
+    height: 40px;
+    padding: 0 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    background: var(--card-bg);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--teal-light);
+  }
+  .form-group input::placeholder { color: var(--text-muted); font-size: 0.82rem; }
+  .form-group input.invalid,
+  .form-group select.invalid {
+    border-color: var(--error);
+    box-shadow: 0 0 0 3px var(--error-bg);
+  }
+  .error-msg {
+    font-size: 0.72rem;
+    color: var(--error);
+    margin-top: 3px;
+    min-height: 1.1em;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .error-msg.visible { opacity: 1; }
+  .hint {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  /* =============================================
+     WIZARD NAVIGATION BUTTONS
+     ============================================= */
+  .wizard-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 28px 24px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--text-secondary);
+    border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { background: #eef2f7; }
+  .btn-primary {
+    background: var(--teal);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: var(--teal-dark);
+    box-shadow: 0 2px 8px rgba(13,148,136,0.3);
+  }
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    background: var(--border);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+    border-color: var(--border);
+  }
+  .btn-success {
+    background: var(--teal);
+    color: #fff;
+  }
+  .btn-success:hover {
+    background: var(--teal-dark);
+    box-shadow: 0 2px 8px rgba(13,148,136,0.3);
+  }
+  .step-counter {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* =============================================
+     CALCULATION PANEL (right sidebar)
+     ============================================= */
+  .calc-panel { position: sticky; top: 24px; }
+  .calc-panel .card-body { padding: 24px; }
+  .calc-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .calc-title::before {
+    content: '';
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--teal);
+    flex-shrink: 0;
+  }
+  .calc-metric {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .calc-metric:last-child { border-bottom: none; }
+  .metric-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .metric-value {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--text-primary);
+    transition: color 0.3s;
+  }
+  .metric-value.highlight { color: var(--teal); }
+  .metric-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .metric-value.flash { animation: valueFlash 0.5s ease; }
+  @keyframes valueFlash {
+    0% { color: var(--teal); transform: scale(1); }
+    30% { transform: scale(1.06); }
+    100% { color: var(--text-primary); transform: scale(1); }
+  }
+
+  /* Risk meter */
+  .risk-meter { margin-top: 4px; }
+  .risk-bar-bg {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .risk-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1), background 0.3s;
+    width: 0%;
+    background: var(--amber);
+  }
+  .risk-bar-fill.low  { background: var(--teal); }
+  .risk-bar-fill.mid  { background: var(--amber); }
+  .risk-bar-fill.high { background: var(--rose); }
+
+  .calc-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+  .calc-tag.good { background: var(--teal-light); color: var(--teal); }
+  .calc-tag.warn { background: var(--amber-light); color: var(--amber); }
+  .calc-tag.bad  { background: var(--rose-light); color: var(--rose); }
+
+  /* =============================================
+     FINAL SCORE STEP
+     ============================================= */
+  .final-result { text-align: center; padding: 20px 0 12px; }
+  .final-score-ring {
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 16px;
+    position: relative;
+  }
+  .final-score-ring svg { transform: rotate(-90deg); }
+  .final-score-ring .score-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--teal);
+  }
+  .final-score-ring .score-label {
+    position: absolute;
+    top: calc(50% + 18px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .score-breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+    text-align: left;
+  }
+  .score-item {
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .si-label { font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); }
+  .si-value { font-size: 0.85rem; font-weight: 700; color: var(--text-primary); }
+
+  /* 3-Year Projection */
+  .projection-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .projection-section h4 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .projection-section h4::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--teal), var(--blue));
+    flex-shrink: 0;
+  }
+  .chart-wrapper {
+    position: relative;
+    width: 100%;
+    max-height: 260px;
+  }
+
+  /* =============================================
+     RESPONSIVE
+     ============================================= */
+  @media (max-width: 860px) {
+    .wizard-layout { grid-template-columns: 1fr; }
+    .calc-panel { position: static; order: -1; }
+    .progress-step .step-label { font-size: 0.6rem; }
+    .step-circle { width: 30px; height: 30px; font-size: 0.72rem; }
+    .progress-line-track,
+    .progress-line-fill { top: 15px; }
+  }
+  @media (max-width: 520px) {
+    .container { padding: 0 12px 40px; }
+    .step-panel { padding: 20px 16px; }
+    .wizard-nav { padding: 12px 16px 18px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .progress-container { padding: 16px 12px 14px; }
+    .score-breakdown { grid-template-columns: 1fr; }
+    .steps-viewport { min-height: 420px; }
+  }
+
+  /* Fade-in utility */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(14px);
+    animation: fadeInUp 0.5s ease forwards;
+  }
+  @keyframes fadeInUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================= HEADER ============================================= -->
+<div class="header fade-in">
+  <h1>Offer 比较器 — 交互向导</h1>
+  <p>逐步填写信息，实时计算薪酬全景，帮你做出最佳决策</p>
+</div>
+
+<div class="container">
+  <div class="wizard-layout fade-in" style="animation-delay: 0.1s;">
+
+    <!-- ========================================= LEFT: WIZARD ========================================= -->
+    <div class="wizard-main">
+      <div class="card">
+
+        <!-- Progress bar -->
+        <div class="progress-container">
+          <div class="progress-steps" id="progressSteps">
+            <div class="progress-line-track"></div>
+            <div class="progress-line-fill" id="progressFill"></div>
+            <div class="progress-step active" data-step="0">
+              <div class="step-circle">1</div>
+              <div class="step-label">基本信息</div>
+            </div>
+            <div class="progress-step" data-step="1">
+              <div class="step-circle">2</div>
+              <div class="step-label">现金薪酬</div>
+            </div>
+            <div class="progress-step" data-step="2">
+              <div class="step-circle">3</div>
+              <div class="step-label">股权期权</div>
+            </div>
+            <div class="progress-step" data-step="3">
+              <div class="step-circle">4</div>
+              <div class="step-label">工作条件</div>
+            </div>
+            <div class="progress-step" data-step="4">
+              <div class="step-circle">5</div>
+              <div class="step-label">综合评分</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Steps viewport -->
+        <div class="steps-viewport">
+          <div class="steps-track" id="stepsTrack">
+
+            <!-- STEP 1: 基本信息 -->
+            <div class="step-panel active" data-step="0">
+              <h3><span class="step-icon">&#128203;</span> 基本信息</h3>
+              <p class="step-desc">填写公司和职位基本情况</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>公司名称 <span class="required">*</span></label>
+                  <input type="text" id="companyName" placeholder="例如：字节跳动" data-validate="required">
+                  <div class="error-msg">请输入公司名称</div>
+                </div>
+                <div class="form-group">
+                  <label>职位名称 <span class="required">*</span></label>
+                  <input type="text" id="jobTitle" placeholder="例如：高级前端工程师" data-validate="required">
+                  <div class="error-msg">请输入职位名称</div>
+                </div>
+                <div class="form-group">
+                  <label>工作城市 <span class="required">*</span></label>
+                  <select id="city" data-validate="required">
+                    <option value="">请选择城市</option>
+                    <option value="beijing">北京</option>
+                    <option value="shanghai">上海</option>
+                    <option value="shenzhen">深圳</option>
+                    <option value="hangzhou">杭州</option>
+                    <option value="guangzhou">广州</option>
+                    <option value="chengdu">成都</option>
+                    <option value="other">其他</option>
+                  </select>
+                  <div class="error-msg">请选择工作城市</div>
+                </div>
+                <div class="form-group">
+                  <label>工作年限 <span class="tooltip-icon" data-tip="用于评估资历和薪资预期">?</span></label>
+                  <input type="number" id="experience" placeholder="例如：5" min="0" max="50">
+                  <div class="hint">影响薪资预期和年假天数</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 2: 现金薪酬 -->
+            <div class="step-panel" data-step="1">
+              <h3><span class="step-icon">&#128176;</span> 现金薪酬</h3>
+              <p class="step-desc">填写月薪、奖金等现金收入</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>月薪（税前）<span class="required">*</span> <span class="tooltip-icon" data-tip="不含绩效和补贴的基本月薪">?</span></label>
+                  <input type="number" id="monthlySalary" placeholder="例如：35000" min="0" step="500" data-validate="positive">
+                  <div class="error-msg">请输入有效的月薪金额</div>
+                </div>
+                <div class="form-group">
+                  <label>绩效/补贴（月） <span class="tooltip-icon" data-tip="每月固定发放的绩效工资或岗位补贴">?</span></label>
+                  <input type="number" id="monthlyBonus" placeholder="例如：5000" min="0" step="500">
+                  <div class="hint">餐补、交通补贴等</div>
+                </div>
+                <div class="form-group">
+                  <label>年终奖月数 <span class="required">*</span> <span class="tooltip-icon" data-tip="年终奖相当于几个月工资">?</span></label>
+                  <input type="number" id="bonusMonths" placeholder="例如：3" min="0" max="12" step="0.5" data-validate="positive">
+                  <div class="error-msg">请输入有效的年终奖月数</div>
+                </div>
+                <div class="form-group">
+                  <label>签约奖金 <span class="tooltip-icon" data-tip="一次性入职签约奖金">?</span></label>
+                  <input type="number" id="signingBonus" placeholder="例如：50000" min="0" step="10000">
+                  <div class="hint">一次性发放（可选）</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 3: 股权期权 -->
+            <div class="step-panel" data-step="2">
+              <h3><span class="step-icon">&#128200;</span> 股权期权</h3>
+              <p class="step-desc">填写 RSU、期权等长期激励</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>股权类型</label>
+                  <select id="equityType">
+                    <option value="none">无股权</option>
+                    <option value="rsu">RSU（限制性股票）</option>
+                    <option value="option">期权</option>
+                    <option value="espp">ESPP（员工持股计划）</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>股权总价值（4年） <span class="tooltip-icon" data-tip="授予的股权按当前估值的总价值">?</span></label>
+                  <input type="number" id="equityTotal" placeholder="例如：400000" min="0" step="10000">
+                  <div class="hint">按当前股价估算</div>
+                </div>
+                <div class="form-group">
+                  <label>兑现周期（月） <span class="tooltip-icon" data-tip="分多少个月兑现完毕">?</span></label>
+                  <input type="number" id="vestPeriod" placeholder="默认 48 个月" min="1" max="120" value="48">
+                </div>
+                <div class="form-group">
+                  <label>预估增长系数 <span class="tooltip-icon" data-tip="对未来股价增长的预期倍数，1.0 = 不增长">?</span></label>
+                  <input type="number" id="equityGrowth" placeholder="例如：1.5" min="0" max="10" step="0.1" value="1.0">
+                  <div class="hint">1.0 = 不增长, 2.0 = 翻倍</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 4: 工作条件 -->
+            <div class="step-panel" data-step="3">
+              <h3><span class="step-icon">&#128188;</span> 工作条件</h3>
+              <p class="step-desc">工作强度和福利相关信息</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>每周工作天数 <span class="required">*</span></label>
+                  <select id="workDays" data-validate="required">
+                    <option value="">请选择</option>
+                    <option value="5">5 天（双休）</option>
+                    <option value="5.5">5.5 天（大小周）</option>
+                    <option value="6">6 天（单休）</option>
+                  </select>
+                  <div class="error-msg">请选择每周工作天数</div>
+                </div>
+                <div class="form-group">
+                  <label>日均工时（小时）<span class="required">*</span> <span class="tooltip-icon" data-tip="包含加班的平均每日工作时长">?</span></label>
+                  <input type="number" id="dailyHours" placeholder="例如：9" min="4" max="18" step="0.5" data-validate="positive">
+                  <div class="error-msg">请输入合理的日均工时</div>
+                </div>
+                <div class="form-group">
+                  <label>年假天数</label>
+                  <input type="number" id="annualLeave" placeholder="例如：10" min="0" max="30" value="10">
+                </div>
+                <div class="form-group">
+                  <label>福利折算（年） <span class="tooltip-icon" data-tip="三餐、租房补贴、健身等折合年价值">?</span></label>
+                  <input type="number" id="welfareValue" placeholder="例如：60000" min="0" step="5000">
+                  <div class="hint">餐饮、住房、体检等</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 5: 综合评分 -->
+            <div class="step-panel" data-step="4">
+              <h3><span class="step-icon">&#127942;</span> 综合评分</h3>
+              <p class="step-desc">查看你的 Offer 综合分析结果</p>
+
+              <div class="final-result">
+                <div class="final-score-ring">
+                  <svg width="120" height="120" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="52" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                    <circle id="scoreRing" cx="60" cy="60" r="52" fill="none" stroke="var(--teal)"
+                      stroke-width="8" stroke-linecap="round"
+                      stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+                  </svg>
+                  <span class="score-text" id="finalScoreText">--</span>
+                  <span class="score-label">综合评分</span>
+                </div>
+              </div>
+
+              <div class="score-breakdown" id="scoreBreakdown">
+                <div class="score-item">
+                  <span class="si-label">薪酬竞争力</span>
+                  <span class="si-value" id="scoreSalary">--</span>
+                </div>
+                <div class="score-item">
+                  <span class="si-label">工作生活平衡</span>
+                  <span class="si-value" id="scoreWLB">--</span>
+                </div>
+                <div class="score-item">
+                  <span class="si-label">股权价值</span>
+                  <span class="si-value" id="scoreEquity">--</span>
+                </div>
+                <div class="score-item">
+                  <span class="si-label">福利保障</span>
+                  <span class="si-value" id="scoreBenefits">--</span>
+                </div>
+              </div>
+
+              <!-- 3-Year Projection Chart -->
+              <div class="projection-section">
+                <h4>3 年总薪酬预测</h4>
+                <div class="chart-wrapper">
+                  <canvas id="projectionChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /steps-track -->
+        </div><!-- /steps-viewport -->
+
+        <!-- Navigation -->
+        <div class="wizard-nav">
+          <button class="btn btn-secondary" id="btnPrev" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            上一步
+          </button>
+          <span class="step-counter" id="stepCounter">第 1 步 / 共 5 步</span>
+          <button class="btn btn-primary" id="btnNext">
+            下一步
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+      </div><!-- /card -->
+    </div><!-- /wizard-main -->
+
+    <!-- ========================================= RIGHT: CALC PANEL ========================================= -->
+    <div class="calc-panel">
+      <div class="card">
+        <div class="card-body">
+          <div class="calc-title">实时计算面板</div>
+
+          <div class="calc-metric">
+            <div class="metric-label">年度总包</div>
+            <div class="metric-value highlight" id="calcTotal">¥0</div>
+            <div class="metric-sub" id="calcTotalSub">税前年度总薪酬</div>
+          </div>
+
+          <div class="calc-metric">
+            <div class="metric-label">月均到手</div>
+            <div class="metric-value" id="calcMonthly">¥0</div>
+            <div class="metric-sub" id="calcMonthlySub">扣税后估算</div>
+          </div>
+
+          <div class="calc-metric">
+            <div class="metric-label">折算时薪</div>
+            <div class="metric-value" id="calcHourly">¥0</div>
+            <div class="metric-sub" id="calcHourlySub">总包 / 实际工时</div>
+          </div>
+
+          <div class="calc-metric">
+            <div class="metric-label">股权年化价值</div>
+            <div class="metric-value" id="calcEquity">¥0</div>
+            <div class="metric-sub" id="calcEquitySub">含增长预期</div>
+          </div>
+
+          <div class="calc-metric">
+            <div class="metric-label">风险调整系数</div>
+            <div class="risk-meter">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span id="riskLevel" style="font-size:0.78rem;font-weight:600;color:var(--text-secondary);">未评估</span>
+                <span id="riskScore" style="font-size:0.78rem;font-weight:700;color:var(--text-primary);">--</span>
+              </div>
+              <div class="risk-bar-bg">
+                <div class="risk-bar-fill" id="riskBarFill"></div>
+              </div>
+            </div>
+            <div class="calc-tag" id="riskTag" style="display:none;"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /wizard-layout -->
+</div><!-- /container -->
+
+<script>
+(function() {
+  'use strict';
+
+  /* =============================================
+     STATE
+     ============================================= */
+  var currentStep = 0;
+  var TOTAL_STEPS = 5;
+  var projectionChart = null;
+
+  /* =============================================
+     DOM REFERENCES
+     ============================================= */
+  var stepsTrack    = document.getElementById('stepsTrack');
+  var progressFill  = document.getElementById('progressFill');
+  var progressSteps = document.querySelectorAll('.progress-step');
+  var stepPanels    = document.querySelectorAll('.step-panel');
+  var btnPrev       = document.getElementById('btnPrev');
+  var btnNext       = document.getElementById('btnNext');
+  var stepCounter   = document.getElementById('stepCounter');
+
+  /* =============================================
+     ANIMATED COUNTERS
+     ============================================= */
+  var counterState = {
+    calcTotal:   { current: 0, target: 0 },
+    calcMonthly: { current: 0, target: 0 },
+    calcHourly:  { current: 0, target: 0 },
+    calcEquity:  { current: 0, target: 0 }
+  };
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function formatCurrency(n) {
+    if (n >= 10000) {
+      var wan = n / 10000;
+      return '¥' + (wan >= 100 ? wan.toFixed(0) : wan.toFixed(1)) + '万';
+    }
+    return '¥' + Math.round(n).toLocaleString('zh-CN');
+  }
+
+  function formatCurrencyRaw(n) {
+    return '¥' + Math.round(n).toLocaleString('zh-CN');
+  }
+
+  function animateCounter(elementId, target) {
+    var state = counterState[elementId];
+    if (!state) return;
+    var el = document.getElementById(elementId);
+    if (!el) return;
+
+    var start = state.current;
+    var diff = target - start;
+    if (Math.abs(diff) < 1) {
+      state.current = target;
+      el.textContent = target >= 10000 ? formatCurrency(target) : formatCurrencyRaw(target);
+      return;
+    }
+
+    var duration = 600;
+    var startTime = performance.now();
+
+    function tick(now) {
+      var elapsed = now - startTime;
+      var progress = Math.min(elapsed / duration, 1);
+      var eased = easeOutCubic(progress);
+      var val = Math.round(start + diff * eased);
+      state.current = val;
+      el.textContent = val >= 10000 ? formatCurrency(val) : formatCurrencyRaw(val);
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        el.classList.add('flash');
+        setTimeout(function() { el.classList.remove('flash'); }, 500);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* =============================================
+     FORM VALIDATION
+     ============================================= */
+  function validateStep(stepIndex) {
+    var panel = stepPanels[stepIndex];
+    var fields = panel.querySelectorAll('[data-validate]');
+    var valid = true;
+
+    fields.forEach(function(field) {
+      var rule = field.getAttribute('data-validate');
+      var group = field.closest('.form-group');
+      var errorMsg = group ? group.querySelector('.error-msg') : null;
+      var fieldValid = true;
+
+      if (rule === 'required') {
+        fieldValid = field.value.trim() !== '';
+      } else if (rule === 'positive') {
+        var val = parseFloat(field.value);
+        fieldValid = !isNaN(val) && val > 0;
+      }
+
+      if (!fieldValid) {
+        field.classList.add('invalid');
+        if (errorMsg) errorMsg.classList.add('visible');
+        valid = false;
+      } else {
+        field.classList.remove('invalid');
+        if (errorMsg) errorMsg.classList.remove('visible');
+      }
+    });
+
+    return valid;
+  }
+
+  /* Clear validation on user input */
+  document.querySelectorAll('input, select').forEach(function(el) {
+    el.addEventListener('input', function() {
+      this.classList.remove('invalid');
+      var group = this.closest('.form-group');
+      if (group) {
+        var msg = group.querySelector('.error-msg');
+        if (msg) msg.classList.remove('visible');
+      }
+      recalculate();
+    });
+    el.addEventListener('change', function() {
+      this.classList.remove('invalid');
+      var group = this.closest('.form-group');
+      if (group) {
+        var msg = group.querySelector('.error-msg');
+        if (msg) msg.classList.remove('visible');
+      }
+      recalculate();
+    });
+  });
+
+  /* =============================================
+     STEP NAVIGATION
+     ============================================= */
+  function goToStep(step) {
+    if (step < 0 || step >= TOTAL_STEPS) return;
+    currentStep = step;
+
+    /* Slide track */
+    stepsTrack.style.transform = 'translateX(-' + (step * 100) + '%)';
+
+    /* Active panel */
+    stepPanels.forEach(function(p, i) {
+      p.classList.toggle('active', i === step);
+    });
+
+    /* Progress steps */
+    progressSteps.forEach(function(ps, i) {
+      ps.classList.remove('active', 'completed');
+      if (i < step) ps.classList.add('completed');
+      else if (i === step) ps.classList.add('active');
+    });
+
+    /* Progress fill line */
+    var fillPct = (step / (TOTAL_STEPS - 1)) * 80;
+    progressFill.style.width = fillPct + '%';
+
+    /* Buttons */
+    btnPrev.disabled = (step === 0);
+
+    if (step === TOTAL_STEPS - 1) {
+      btnNext.innerHTML = '完成 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      btnNext.classList.remove('btn-primary');
+      btnNext.classList.add('btn-success');
+    } else {
+      btnNext.innerHTML = '下一步 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+      btnNext.classList.remove('btn-success');
+      btnNext.classList.add('btn-primary');
+    }
+
+    stepCounter.textContent = '第 ' + (step + 1) + ' 步 / 共 ' + TOTAL_STEPS + ' 步';
+
+    /* Trigger final step calculations */
+    if (step === TOTAL_STEPS - 1) {
+      updateFinalStep();
+    }
+  }
+
+  btnNext.addEventListener('click', function() {
+    if (currentStep < TOTAL_STEPS - 1) {
+      if (!validateStep(currentStep)) return;
+      goToStep(currentStep + 1);
+    } else {
+      /* "完成" button click -- brief confirmation feedback */
+      var origHTML = btnNext.innerHTML;
+      btnNext.innerHTML = '已保存 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      btnNext.disabled = true;
+      setTimeout(function() {
+        btnNext.innerHTML = origHTML;
+        btnNext.disabled = false;
+      }, 1500);
+    }
+  });
+
+  btnPrev.addEventListener('click', function() {
+    if (currentStep > 0) goToStep(currentStep - 1);
+  });
+
+  /* Click progress steps to navigate backward or to the next step */
+  progressSteps.forEach(function(ps) {
+    ps.addEventListener('click', function() {
+      var target = parseInt(this.getAttribute('data-step'), 10);
+      if (target < currentStep) {
+        goToStep(target);
+      } else if (target === currentStep + 1) {
+        if (validateStep(currentStep)) goToStep(target);
+      }
+    });
+  });
+
+  /* =============================================
+     CALCULATION HELPERS
+     ============================================= */
+  function getVal(id, fallback) {
+    var el = document.getElementById(id);
+    if (!el) return (fallback !== undefined) ? fallback : 0;
+    var v = el.value.trim();
+    if (v === '') return (fallback !== undefined) ? fallback : 0;
+    var n = parseFloat(v);
+    return isNaN(n) ? ((fallback !== undefined) ? fallback : 0) : n;
+  }
+
+  function getValStr(id) {
+    var el = document.getElementById(id);
+    return el ? el.value.trim() : '';
+  }
+
+  function calcAfterTax(annualGross) {
+    /* Simplified China progressive tax */
+    var deductible = 60000;
+    var taxable = Math.max(0, annualGross - deductible);
+    var tax = 0;
+    var brackets = [
+      [36000,  0.03],
+      [144000, 0.10],
+      [300000, 0.20],
+      [420000, 0.25],
+      [660000, 0.30],
+      [960000, 0.35],
+      [Infinity, 0.45]
+    ];
+    var remaining = taxable;
+    var prev = 0;
+    for (var b = 0; b < brackets.length; b++) {
+      var limit = brackets[b][0];
+      var rate  = brackets[b][1];
+      var bracketSize = limit - prev;
+      var amount = Math.min(remaining, bracketSize);
+      tax += amount * rate;
+      remaining -= amount;
+      prev = limit;
+      if (remaining <= 0) break;
+    }
+    return annualGross - tax;
+  }
+
+  /* =============================================
+     MAIN RECALCULATION
+     ============================================= */
+  function recalculate() {
+    var monthly      = getVal('monthlySalary');
+    var monthlyBon   = getVal('monthlyBonus');
+    var bonusMo      = getVal('bonusMonths');
+    var signing      = getVal('signingBonus');
+    var equityTotal  = getVal('equityTotal');
+    var vestPeriod   = getVal('vestPeriod', 48);
+    var equityGrowth = getVal('equityGrowth', 1.0);
+    var workDays     = parseFloat(getValStr('workDays')) || 0;
+    var dailyHours   = getVal('dailyHours');
+    var welfare      = getVal('welfareValue');
+
+    /* Cash components */
+    var baseAnnual   = monthly * 12;
+    var bonusAnnual  = monthlyBon * 12;
+    var yearEndBonus = monthly * bonusMo;
+    var signingYear1 = signing > 0 ? signing : 0;
+    var cashTotal    = baseAnnual + bonusAnnual + yearEndBonus + signingYear1;
+
+    /* Equity annual */
+    var equityAnnualRaw = vestPeriod > 0 ? (equityTotal / vestPeriod) * 12 : 0;
+    var equityAnnual = equityAnnualRaw * Math.max(equityGrowth, 0);
+
+    /* Total */
+    var totalAnnual = cashTotal + equityAnnual + welfare;
+
+    /* Hourly rate */
+    var weeksPerYear = 52;
+    var workDaysPerWeek = workDays || 5;
+    var hoursPerDay = dailyHours || 8;
+    var totalHoursPerYear = weeksPerYear * workDaysPerWeek * hoursPerDay;
+    var hourlyRate = totalHoursPerYear > 0 ? totalAnnual / totalHoursPerYear : 0;
+
+    /* After-tax monthly */
+    var afterTaxAnnual = calcAfterTax(totalAnnual);
+    var afterTaxMonthly = afterTaxAnnual / 12;
+
+    /* Risk score (0-100) */
+    var riskFactors = 0;
+    var riskCount = 0;
+    if (equityTotal > 0) {
+      var equityRatio = equityAnnual / (totalAnnual || 1);
+      riskFactors += Math.min(equityRatio * 200, 100);
+      riskCount++;
+    }
+    if (equityGrowth > 1.2) {
+      riskFactors += Math.min((equityGrowth - 1) * 40, 100);
+      riskCount++;
+    }
+    if (dailyHours > 10) {
+      riskFactors += Math.min((dailyHours - 10) * 25, 100);
+      riskCount++;
+    }
+    var riskScoreVal = riskCount > 0 ? Math.round(riskFactors / riskCount) : 0;
+
+    /* Update animated counters */
+    animateCounter('calcTotal', Math.round(totalAnnual));
+    animateCounter('calcMonthly', Math.round(afterTaxMonthly));
+    animateCounter('calcHourly', Math.round(hourlyRate));
+    animateCounter('calcEquity', Math.round(equityAnnual));
+
+    /* Risk meter */
+    var riskBarFill = document.getElementById('riskBarFill');
+    var riskLevelEl = document.getElementById('riskLevel');
+    var riskScoreEl = document.getElementById('riskScore');
+    var riskTag     = document.getElementById('riskTag');
+
+    riskBarFill.style.width = riskScoreVal + '%';
+    riskBarFill.className = 'risk-bar-fill ' + (riskScoreVal < 30 ? 'low' : riskScoreVal < 60 ? 'mid' : 'high');
+
+    if (totalAnnual > 0) {
+      if (riskScoreVal < 30) {
+        riskLevelEl.textContent = '低风险';
+        riskScoreEl.textContent = riskScoreVal + '/100';
+        riskTag.style.display = 'inline-block';
+        riskTag.className = 'calc-tag good';
+        riskTag.textContent = '稳健型 Offer';
+      } else if (riskScoreVal < 60) {
+        riskLevelEl.textContent = '中等风险';
+        riskScoreEl.textContent = riskScoreVal + '/100';
+        riskTag.style.display = 'inline-block';
+        riskTag.className = 'calc-tag warn';
+        riskTag.textContent = '平衡型 Offer';
+      } else {
+        riskLevelEl.textContent = '较高风险';
+        riskScoreEl.textContent = riskScoreVal + '/100';
+        riskTag.style.display = 'inline-block';
+        riskTag.className = 'calc-tag bad';
+        riskTag.textContent = '激进型 Offer';
+      }
+    } else {
+      riskLevelEl.textContent = '未评估';
+      riskScoreEl.textContent = '--';
+      riskBarFill.style.width = '0%';
+      riskTag.style.display = 'none';
+    }
+
+    /* Cache for final step */
+    window._offerData = {
+      totalAnnual: totalAnnual,
+      cashTotal: cashTotal,
+      equityAnnual: equityAnnual,
+      welfare: welfare,
+      hourlyRate: hourlyRate,
+      afterTaxMonthly: afterTaxMonthly,
+      riskScore: riskScoreVal,
+      monthly: monthly,
+      monthlyBon: monthlyBon,
+      bonusMo: bonusMo,
+      signing: signing,
+      equityTotal: equityTotal,
+      vestPeriod: vestPeriod,
+      equityGrowth: equityGrowth,
+      workDays: workDaysPerWeek,
+      dailyHours: hoursPerDay
+    };
+  }
+
+  /* =============================================
+     FINAL STEP: SCORES + PROJECTION CHART
+     ============================================= */
+  function updateFinalStep() {
+    var d = window._offerData || {};
+    recalculate(); // ensure latest
+
+    /* Score calculations (0-100) */
+    var scoreSalary = 0;
+    if (d.monthly > 0) {
+      scoreSalary = Math.min(Math.round((d.monthly / 50000) * 90), 100);
+    }
+
+    var scoreWLB = 100;
+    var hrs = d.dailyHours || 8;
+    var days = d.workDays || 5;
+    var weeklyHours = hrs * days;
+    if (weeklyHours > 40) {
+      scoreWLB = Math.max(0, Math.round(100 - (weeklyHours - 40) * 3));
+    }
+
+    var scoreEquityVal = 50;
+    if (d.equityTotal > 0 && d.totalAnnual > 0) {
+      var ratio = d.equityAnnual / d.totalAnnual;
+      scoreEquityVal = Math.min(Math.round(ratio * 300 + 30), 100);
+    }
+
+    var scoreBenefits = 50;
+    if (d.welfare > 0) {
+      scoreBenefits = Math.min(Math.round(50 + (d.welfare / 100000) * 50), 100);
+    }
+
+    /* Overall weighted score */
+    var overall = Math.round(
+      scoreSalary * 0.35 +
+      scoreWLB * 0.25 +
+      scoreEquityVal * 0.20 +
+      scoreBenefits * 0.20
+    );
+
+    /* Animate score ring */
+    var ring = document.getElementById('scoreRing');
+    var circumference = 2 * Math.PI * 52;
+    var offset = circumference - (circumference * overall / 100);
+    ring.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1)';
+    ring.style.strokeDashoffset = offset;
+
+    /* Animate score number */
+    var scoreTextEl = document.getElementById('finalScoreText');
+    var scoreDuration = 1200;
+    var scoreStartTime = performance.now();
+    function tickScore(now) {
+      var elapsed = now - scoreStartTime;
+      var progress = Math.min(elapsed / scoreDuration, 1);
+      var eased = easeOutCubic(progress);
+      scoreTextEl.textContent = Math.round(eased * overall);
+      if (progress < 1) requestAnimationFrame(tickScore);
+    }
+    requestAnimationFrame(tickScore);
+
+    /* Score breakdown labels */
+    document.getElementById('scoreSalary').textContent   = scoreSalary + '分';
+    document.getElementById('scoreWLB').textContent      = scoreWLB + '分';
+    document.getElementById('scoreEquity').textContent   = scoreEquityVal + '分';
+    document.getElementById('scoreBenefits').textContent = scoreBenefits + '分';
+
+    /* 3-Year projection chart */
+    renderProjectionChart(d);
+  }
+
+  /* =============================================
+     3-YEAR PROJECTION BAR CHART (Chart.js)
+     ============================================= */
+  function renderProjectionChart(d) {
+    var ctx = document.getElementById('projectionChart');
+    if (!ctx) return;
+
+    var growthRate = 1.08;
+    var equityGrowthRate = d.equityGrowth > 1 ? 1 + (d.equityGrowth - 1) * 0.5 : 1.03;
+
+    var year1Cash = d.cashTotal || 0;
+    var year1Equity = d.equityAnnual || 0;
+    var year1Welfare = d.welfare || 0;
+
+    var cashData = [
+      year1Cash,
+      Math.round(year1Cash * growthRate),
+      Math.round(year1Cash * growthRate * growthRate)
+    ];
+    var equityData = [
+      year1Equity,
+      Math.round(year1Equity * equityGrowthRate),
+      Math.round(year1Equity * equityGrowthRate * equityGrowthRate)
+    ];
+    var welfareData = [
+      year1Welfare,
+      Math.round(year1Welfare * 1.05),
+      Math.round(year1Welfare * 1.05 * 1.05)
+    ];
+
+    var totals = cashData.map(function(c, i) {
+      return c + equityData[i] + welfareData[i];
+    });
+
+    /* If chart already exists, just update data */
+    if (projectionChart) {
+      projectionChart.data.datasets[0].data = cashData;
+      projectionChart.data.datasets[1].data = equityData;
+      projectionChart.data.datasets[2].data = welfareData;
+      projectionChart.update('active');
+      return;
+    }
+
+    /* Plugin: draw total on top of stacked bars */
+    var totalLabelPlugin = {
+      id: 'projTotalLabel',
+      afterDatasetsDraw: function(chart) {
+        var c = chart.ctx;
+        var meta0 = chart.getDatasetMeta(0);
+        meta0.data.forEach(function(bar, i) {
+          var topDs = chart.data.datasets.length - 1;
+          var topBar = chart.getDatasetMeta(topDs).data[i];
+          var y = topBar.y - 8;
+          c.save();
+          c.font = "700 11px 'Inter', sans-serif";
+          c.fillStyle = '#0f172a';
+          c.textAlign = 'center';
+          c.fillText(formatCurrency(totals[i]), bar.x, y);
+          c.restore();
+        });
+      }
+    };
+
+    /* Set Chart.js defaults to match demo2 */
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = '#475569';
+    Chart.defaults.plugins.tooltip.backgroundColor = '#0f172a';
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
+    Chart.defaults.plugins.tooltip.padding = 10;
+
+    projectionChart = new Chart(ctx, {
+      type: 'bar',
+      plugins: [totalLabelPlugin],
+      data: {
+        labels: ['第 1 年', '第 2 年', '第 3 年'],
+        datasets: [
+          {
+            label: '现金薪酬',
+            data: cashData,
+            backgroundColor: '#0d9488',
+            borderRadius: { topLeft: 0, topRight: 0, bottomLeft: 4, bottomRight: 4 },
+            borderSkipped: false
+          },
+          {
+            label: '股权期权',
+            data: equityData,
+            backgroundColor: '#d97706',
+            borderRadius: 0,
+            borderSkipped: false
+          },
+          {
+            label: '福利折算',
+            data: welfareData,
+            backgroundColor: '#2563eb',
+            borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
+            borderSkipped: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        aspectRatio: 2,
+        animation: {
+          duration: 1000,
+          easing: 'easeOutCubic'
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              usePointStyle: true,
+              pointStyle: 'rectRounded',
+              padding: 14,
+              font: { size: 11, weight: '500' }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ' ' + context.dataset.label + '：' + formatCurrency(context.raw);
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            stacked: true,
+            grid: { display: false },
+            ticks: { font: { size: 12, weight: '600' } }
+          },
+          y: {
+            stacked: true,
+            grid: { color: '#f1f5f9', drawBorder: false },
+            ticks: {
+              callback: function(v) {
+                if (v >= 10000) return (v / 10000).toFixed(0) + '万';
+                return v;
+              },
+              font: { size: 11 }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  /* =============================================
+     INIT
+     ============================================= */
+  function init() {
+    goToStep(0);
+    recalculate();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

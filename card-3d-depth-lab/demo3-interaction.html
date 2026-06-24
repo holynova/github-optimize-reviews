@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Card Interaction Lab</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0a0f;--surface:#16161e;--text:#e8e8f0;--muted:#888;
+    --accent:#6366f1;--accent2:#a855f7;--accent3:#22d3ee;
+    --glass-bg:rgba(255,255,255,.06);--glass-border:rgba(255,255,255,.12);
+    --card-w:320px;--card-h:420px;
+  }
+  html{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem;overflow-x:hidden}
+
+  h1{font-size:clamp(1.5rem,4vw,2.4rem);font-weight:700;text-align:center;margin-bottom:.25rem;
+    background:linear-gradient(135deg,var(--accent),var(--accent2),var(--accent3));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{color:var(--muted);text-align:center;margin-bottom:2rem;font-size:.95rem}
+
+  /* Controls */
+  .controls{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-bottom:2.5rem}
+  .controls button{
+    padding:.55rem 1.2rem;border-radius:999px;border:1.5px solid var(--glass-border);
+    background:var(--glass-bg);color:var(--text);font-size:.85rem;cursor:pointer;
+    transition:all .25s;backdrop-filter:blur(8px);font-family:inherit}
+  .controls button:hover{border-color:var(--accent);color:#fff}
+  .controls button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+
+  /* Info bar */
+  .info-bar{
+    display:flex;gap:1.5rem;flex-wrap:wrap;justify-content:center;margin-bottom:2rem;
+    font-size:.82rem;color:var(--muted)}
+  .info-bar span{background:var(--glass-bg);padding:.35rem .8rem;border-radius:8px;border:1px solid var(--glass-border)}
+  .info-bar .val{color:var(--accent3);font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* Scene */
+  .scene{perspective:1200px;display:flex;flex-wrap:wrap;gap:2.5rem;justify-content:center;align-items:center;width:100%;max-width:1100px}
+
+  /* Card wrapper */
+  .card-wrap{width:var(--card-w);height:var(--card-h);perspective:1200px;cursor:pointer}
+  .card{
+    width:100%;height:100%;position:relative;
+    transform-style:preserve-3d;transition:transform .1s linear;
+    border-radius:20px;will-change:transform}
+  .card.flipping{transition:transform .6s cubic-bezier(.34,1.56,.64,1)}
+  .card.flipped{transform:rotateY(180deg)!important}
+
+  .card-face{
+    position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:2rem;text-align:center;overflow:hidden}
+  .card-front{z-index:2}
+  .card-back{transform:rotateY(180deg);z-index:1}
+
+  /* Shimmer overlay */
+  .card-face::before{
+    content:'';position:absolute;inset:0;border-radius:20px;pointer-events:none;
+    background:radial-gradient(circle at var(--mx,50%) var(--my,50%),
+      rgba(255,255,255,.18) 0%,transparent 60%);opacity:0;transition:opacity .3s}
+  .card:hover .card-face::before{opacity:1}
+
+  /* Depth layers */
+  .depth-layer{
+    position:absolute;border-radius:50%;pointer-events:none;
+    transition:transform .1s linear,opacity .3s;opacity:.5}
+  .depth-layer.l1{width:120px;height:120px;top:10%;left:15%;background:radial-gradient(circle,var(--accent) 0%,transparent 70%);opacity:.2}
+  .depth-layer.l2{width:80px;height:80px;bottom:15%;right:10%;background:radial-gradient(circle,var(--accent2) 0%,transparent 70%);opacity:.15}
+  .depth-layer.l3{width:60px;height:60px;top:50%;left:60%;background:radial-gradient(circle,var(--accent3) 0%,transparent 70%);opacity:.12}
+
+  .card-icon{font-size:3.5rem;margin-bottom:1rem;transition:transform .1s linear}
+  .card-title{font-size:1.25rem;font-weight:700;margin-bottom:.4rem}
+  .card-desc{font-size:.85rem;color:var(--muted);line-height:1.5;max-width:240px}
+  .card-back .card-desc{margin-top:.5rem}
+  .flip-hint{font-size:.75rem;color:var(--muted);margin-top:auto;opacity:.6}
+
+  /* ── Theme: Glass ── */
+  .theme-glass .card-face{
+    background:var(--glass-bg);border:1.5px solid var(--glass-border);
+    backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+    box-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+  .theme-glass .card-front{box-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+
+  /* ── Theme: Gradient ── */
+  .theme-gradient .card-front{
+    background:linear-gradient(135deg,#6366f1,#a855f7,#ec4899);
+    border:1.5px solid rgba(255,255,255,.15);
+    box-shadow:0 12px 40px rgba(99,102,241,.3)}
+  .theme-gradient .card-back{
+    background:linear-gradient(135deg,#ec4899,#f97316,#eab308);
+    border:1.5px solid rgba(255,255,255,.15);
+    box-shadow:0 12px 40px rgba(236,72,153,.3)}
+  .theme-gradient .card-title{color:#fff}
+  .theme-gradient .card-desc{color:rgba(255,255,255,.85)}
+
+  /* ── Theme: Neon ── */
+  .theme-neon .card-front{
+    background:#0d0d1a;border:2px solid var(--accent3);
+    box-shadow:0 0 15px rgba(34,211,238,.25),0 0 60px rgba(34,211,238,.08),inset 0 0 30px rgba(34,211,238,.04)}
+  .theme-neon .card-back{
+    background:#0d0d1a;border:2px solid var(--accent2);
+    box-shadow:0 0 15px rgba(168,85,247,.25),0 0 60px rgba(168,85,247,.08),inset 0 0 30px rgba(168,85,247,.04)}
+  .theme-neon .card-title{text-shadow:0 0 12px var(--accent3)}
+  .theme-neon .card-back .card-title{text-shadow:0 0 12px var(--accent2)}
+
+  /* Spring indicator */
+  .spring-indicator{
+    position:fixed;bottom:1.5rem;right:1.5rem;background:var(--surface);
+    border:1px solid var(--glass-border);border-radius:12px;padding:.6rem 1rem;
+    font-size:.78rem;color:var(--muted);backdrop-filter:blur(8px);
+    display:flex;align-items:center;gap:.5rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+  .spring-indicator.visible{opacity:1}
+  .spring-dot{width:8px;height:8px;border-radius:50%;background:var(--accent3);transition:transform .15s}
+
+  /* Responsive */
+  @media(max-width:600px){
+    :root{--card-w:280px;--card-h:380px}
+    .scene{gap:1.5rem}
+    .card-icon{font-size:2.8rem}
+  }
+</style>
+</head>
+<body>
+
+<h1>3D Card Interaction Lab</h1>
+<p class="subtitle">Mouse parallax tilt, drag-to-rotate, click to flip, spring physics</p>
+
+<div class="controls">
+  <button class="active" data-theme="glass">Glass</button>
+  <button data-theme="gradient">Gradient</button>
+  <button data-theme="neon">Neon</button>
+</div>
+
+<div class="info-bar">
+  <span>Tilt X: <span class="val" id="tiltX">0.0</span>&deg;</span>
+  <span>Tilt Y: <span class="val" id="tiltY">0.0</span>&deg;</span>
+  <span>Mode: <span class="val" id="modeLabel">Parallax</span></span>
+  <span>Spring: <span class="val" id="springLabel">idle</span></span>
+</div>
+
+<div class="scene" id="scene"></div>
+
+<div class="spring-indicator" id="springInd">
+  <div class="spring-dot" id="springDot"></div>
+  <span>Spring velocity: <span class="val" id="springVel">0</span></span>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ── Data ── */
+  const cards = [
+    {icon:'🧊',title:'Frosted Glass',desc:'Translucent depth with blur and light refraction.',back:'Glassmorphism creates layers of visual hierarchy through transparency and blur effects.'},
+    {icon:'🔮',title:'Gradient Shift',desc:'Rich color transitions that follow your cursor.',back:'Dynamic gradients respond to interaction, creating an organic, living feel.'},
+    {icon:'⚡',title:'Neon Glow',desc:'Electric edges with pulsing light emissions.',back:'Neon aesthetics combine dark backgrounds with vivid, luminous accents.'},
+  ];
+
+  const scene = document.getElementById('scene');
+  const currentTheme = {value:'glass'};
+  let isDragging = false;
+  let dragCard = null;
+  let dragStart = {x:0,y:0};
+  let dragRot = {x:0,y:0};
+
+  /* ── Build cards ── */
+  function buildCards(){
+    scene.innerHTML='';
+    cards.forEach((c,i)=>{
+      const wrap = document.createElement('div');
+      wrap.className = 'card-wrap';
+      wrap.innerHTML = `
+        <div class="card theme-${currentTheme.value}" data-idx="${i}">
+          <div class="card-face card-front">
+            <div class="depth-layer l1"></div>
+            <div class="depth-layer l2"></div>
+            <div class="depth-layer l3"></div>
+            <div class="card-icon">${c.icon}</div>
+            <div class="card-title">${c.title}</div>
+            <div class="card-desc">${c.desc}</div>
+            <div class="flip-hint">Click to flip</div>
+          </div>
+          <div class="card-face card-back">
+            <div class="depth-layer l1"></div>
+            <div class="depth-layer l2"></div>
+            <div class="card-icon">${c.icon}</div>
+            <div class="card-title">${c.title}</div>
+            <div class="card-desc">${c.back}</div>
+            <div class="flip-hint">Click to flip back</div>
+          </div>
+        </div>`;
+      scene.appendChild(wrap);
+      setupCard(wrap);
+    });
+  }
+
+  /* ── Spring physics state per card ── */
+  const springState = new Map();
+
+  function getSpring(wrap){
+    if(!springState.has(wrap)){
+      springState.set(wrap,{vx:0,vy:0,rx:0,ry:0,animating:false});
+    }
+    return springState.get(wrap);
+  }
+
+  /* ── Card interaction ── */
+  function setupCard(wrap){
+    const card = wrap.querySelector('.card');
+    const sp = getSpring(wrap);
+
+    /* Parallax tilt on hover */
+    wrap.addEventListener('mousemove',e=>{
+      if(isDragging && dragCard===wrap) return;
+      const r = wrap.getBoundingClientRect();
+      const cx = r.left+r.width/2, cy = r.top+r.height/2;
+      const dx = (e.clientX-cx)/(r.width/2);
+      const dy = (e.clientY-cy)/(r.height/2);
+      const tiltX = -dy * 20;
+      const tiltY = dx * 20;
+
+      card.style.transform = `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
+      sp.rx = tiltX; sp.ry = tiltY;
+
+      /* Shimmer position */
+      const mx = ((e.clientX-r.left)/r.width*100);
+      const my = ((e.clientY-r.top)/r.height*100);
+      card.querySelectorAll('.card-face').forEach(f=>{
+        f.style.setProperty('--mx',mx+'%');
+        f.style.setProperty('--my',my+'%');
+      });
+
+      /* Depth layers parallax */
+      card.querySelectorAll('.depth-layer').forEach((l,i)=>{
+        const depth = (i+1)*6;
+        l.style.transform = `translate(${dx*depth}px,${dy*depth}px)`;
+      });
+
+      /* Icon parallax */
+      const icon = card.querySelector('.card-icon');
+      if(icon) icon.style.transform = `translate(${dx*10}px,${dy*10}px) scale(1.05)`;
+
+      updateInfo(tiltX,tiltY);
+    });
+
+    wrap.addEventListener('mouseleave',()=>{
+      if(isDragging && dragCard===wrap) return;
+      springAnimate(wrap,card,sp);
+    });
+
+    /* Drag to rotate */
+    wrap.addEventListener('mousedown',e=>{
+      if(e.button!==0) return;
+      isDragging = true;
+      dragCard = wrap;
+      dragStart = {x:e.clientX,y:e.clientY};
+      dragRot = {x:sp.rx,y:sp.ry};
+      card.classList.remove('flipping','flipped');
+      document.getElementById('modeLabel').textContent='Drag';
+      e.preventDefault();
+    });
+
+    /* Click to flip (only if not dragged significantly) */
+    wrap.addEventListener('click',e=>{
+      if(Math.abs(sp.vx)>2||Math.abs(sp.vy)>2) return;
+      card.classList.add('flipping');
+      card.classList.toggle('flipped');
+      setTimeout(()=>card.classList.remove('flipping'),650);
+    });
+  }
+
+  /* ── Global mouse events ── */
+  document.addEventListener('mousemove',e=>{
+    if(!isDragging||!dragCard) return;
+    const card = dragCard.querySelector('.card');
+    const sp = getSpring(dragCard);
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    const rx = dragRot.x + dy * 0.4;
+    const ry = dragRot.y + dx * 0.4;
+    const clampRx = Math.max(-60,Math.min(60,rx));
+    const clampRy = Math.max(-60,Math.min(60,ry));
+    card.style.transform = `rotateX(${clampRx}deg) rotateY(${clampRy}deg)`;
+    sp.rx = clampRx; sp.ry = clampRy;
+    sp.vx = dy*0.4; sp.vy = dx*0.4;
+    updateInfo(clampRx,clampRy);
+  });
+
+  document.addEventListener('mouseup',()=>{
+    if(!isDragging||!dragCard) return;
+    const wrap = dragCard;
+    const card = wrap.querySelector('.card');
+    const sp = getSpring(wrap);
+    isDragging = false;
+    dragCard = null;
+    document.getElementById('modeLabel').textContent='Parallax';
+    springAnimate(wrap,card,sp);
+  });
+
+  /* ── Touch support ── */
+  document.addEventListener('touchmove',e=>{
+    if(!isDragging||!dragCard) return;
+    const t = e.touches[0];
+    const card = dragCard.querySelector('.card');
+    const sp = getSpring(dragCard);
+    const dx = t.clientX - dragStart.x;
+    const dy = t.clientY - dragStart.y;
+    const rx = dragRot.x + dy * 0.4;
+    const ry = dragRot.y + dx * 0.4;
+    const clampRx = Math.max(-60,Math.min(60,rx));
+    const clampRy = Math.max(-60,Math.min(60,ry));
+    card.style.transform = `rotateX(${clampRx}deg) rotateY(${clampRy}deg)`;
+    sp.rx = clampRx; sp.ry = clampRy;
+    sp.vx = dy*0.4; sp.vy = dx*0.4;
+    updateInfo(clampRx,clampRy);
+  },{passive:true});
+
+  document.addEventListener('touchend',()=>{
+    if(!isDragging||!dragCard) return;
+    const wrap = dragCard;
+    const card = wrap.querySelector('.card');
+    const sp = getSpring(wrap);
+    isDragging = false;
+    dragCard = null;
+    document.getElementById('modeLabel').textContent='Parallax';
+    springAnimate(wrap,card,sp);
+  });
+
+  /* ── Spring physics animation ── */
+  function springAnimate(wrap,card,sp){
+    if(sp.animating) return;
+    sp.animating = true;
+    const stiffness = 0.08;
+    const damping = 0.82;
+    const threshold = 0.05;
+
+    const ind = document.getElementById('springInd');
+    const velEl = document.getElementById('springVel');
+    const dotEl = document.getElementById('springDot');
+    ind.classList.add('visible');
+    document.getElementById('springLabel').textContent='active';
+
+    function step(){
+      const ax = (0 - sp.rx) * stiffness;
+      const ay = (0 - sp.ry) * stiffness;
+      sp.vx = (sp.vx + ax) * damping;
+      sp.vy = (sp.vy + ay) * damping;
+      sp.rx += sp.vx;
+      sp.ry += sp.vy;
+
+      card.style.transform = `rotateX(${sp.rx}deg) rotateY(${sp.ry}deg)`;
+      updateInfo(sp.rx,sp.ry);
+
+      const speed = Math.sqrt(sp.vx*sp.vx+sp.vy*sp.vy);
+      velEl.textContent = speed.toFixed(2);
+      dotEl.style.transform = `scale(${1+speed*0.3})`;
+
+      if(Math.abs(sp.rx)<threshold && Math.abs(sp.ry)<threshold &&
+         Math.abs(sp.vx)<threshold && Math.abs(sp.vy)<threshold){
+        sp.rx=0;sp.ry=0;sp.vx=0;sp.vy=0;
+        card.style.transform = 'rotateX(0) rotateY(0)';
+        sp.animating = false;
+        ind.classList.remove('visible');
+        document.getElementById('springLabel').textContent='idle';
+        updateInfo(0,0);
+        return;
+      }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ── Info display ── */
+  function updateInfo(rx,ry){
+    document.getElementById('tiltX').textContent = rx.toFixed(1);
+    document.getElementById('tiltY').textContent = ry.toFixed(1);
+  }
+
+  /* ── Theme switching ── */
+  document.querySelectorAll('.controls button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.controls button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTheme.value = btn.dataset.theme;
+      document.querySelectorAll('.card').forEach(c=>{
+        c.className = c.className.replace(/theme-\w+/,'theme-'+currentTheme.value);
+      });
+    });
+  });
+
+  /* ── Init ── */
+  buildCards();
+})();
+</script>
+</body>
+</html>

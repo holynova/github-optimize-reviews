@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo 1 - Prompt Queue Layout Redesign</title>
+<style>
+  :root {
+    --bg-primary: #0f1117;
+    --bg-secondary: #1a1d27;
+    --bg-tertiary: #242836;
+    --bg-card: #1e2230;
+    --text-primary: #e8eaf0;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --accent-blue: #3b82f6;
+    --accent-green: #10b981;
+    --accent-red: #ef4444;
+    --accent-yellow: #f59e0b;
+    --border-color: #2d3348;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --sidebar-width: 380px;
+    --font-mono: 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* --- Sidebar Container --- */
+  .sidebar {
+    width: var(--sidebar-width);
+    max-width: 100vw;
+    height: 100vh;
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .sidebar-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .sidebar-header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-header h1 .icon {
+    width: 20px; height: 20px;
+    background: linear-gradient(135deg, var(--accent-blue), #8b5cf6);
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  /* --- Tab Bar --- */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+    background: var(--bg-secondary);
+  }
+
+  .tab-bar button {
+    flex: 1;
+    padding: 10px 0;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s;
+  }
+
+  .tab-bar button.active {
+    color: var(--accent-blue);
+  }
+
+  .tab-bar button.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 16px;
+    right: 16px;
+    height: 2px;
+    background: var(--accent-blue);
+    border-radius: 1px 1px 0 0;
+  }
+
+  .tab-bar button:hover { color: var(--text-primary); }
+
+  /* --- Config Section --- */
+  .config-section {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .config-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .config-row:last-child { margin-bottom: 0; }
+
+  .config-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .config-input {
+    flex: 1;
+    padding: 7px 10px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-family: var(--font-mono);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .config-input:focus {
+    border-color: var(--accent-blue);
+  }
+
+  .config-input::placeholder { color: var(--text-muted); }
+
+  /* --- Section Headers --- */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .section-actions {
+    display: flex;
+    gap: 4px;
+  }
+
+  .btn-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .btn-icon:hover {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  /* --- Queue List --- */
+  .queue-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .queue-list::-webkit-scrollbar { width: 4px; }
+  .queue-list::-webkit-scrollbar-track { background: transparent; }
+  .queue-list::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 2px;
+  }
+
+  /* --- Prompt Card --- */
+  .prompt-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .prompt-card:hover {
+    border-color: #3d4460;
+    background: #252a3a;
+  }
+
+  .prompt-card.selected {
+    border-color: var(--accent-blue);
+    background: rgba(59, 130, 246, 0.06);
+  }
+
+  .prompt-card.dragging {
+    opacity: 0.5;
+    border-style: dashed;
+  }
+
+  .card-index {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--bg-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+  }
+
+  .prompt-card[data-status="running"] .card-index {
+    background: rgba(59, 130, 246, 0.15);
+    color: var(--accent-blue);
+  }
+
+  .prompt-card[data-status="done"] .card-index {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--accent-green);
+  }
+
+  .prompt-card[data-status="fail"] .card-index {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--accent-red);
+  }
+
+  .card-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-text {
+    font-size: 13px;
+    color: var(--text-primary);
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .card-meta .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .status-dot.pending { background: var(--text-muted); }
+  .status-dot.running {
+    background: var(--accent-blue);
+    animation: pulse-dot 1.5s ease-in-out infinite;
+  }
+  .status-dot.done { background: var(--accent-green); }
+  .status-dot.fail { background: var(--accent-red); }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .card-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  /* Expanded card */
+  .prompt-card.expanded {
+    flex-direction: column;
+    padding-bottom: 12px;
+  }
+
+  .prompt-card.expanded .card-text {
+    white-space: normal;
+  }
+
+  .card-expand-area {
+    display: none;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .prompt-card.expanded .card-expand-area {
+    display: block;
+  }
+
+  .prefix-tag, .suffix-tag {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: var(--font-mono);
+    margin-right: 4px;
+  }
+
+  .prefix-tag {
+    background: rgba(139, 92, 246, 0.12);
+    color: #a78bfa;
+  }
+
+  .suffix-tag {
+    background: rgba(245, 158, 11, 0.12);
+    color: #fbbf24;
+  }
+
+  .full-prompt {
+    margin-top: 6px;
+    padding: 8px;
+    background: var(--bg-tertiary);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    line-height: 1.6;
+    word-break: break-all;
+  }
+
+  /* --- Dashboard --- */
+  .dashboard {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border-color);
+    flex-shrink: 0;
+    background: var(--bg-secondary);
+  }
+
+  .dash-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .stat-box {
+    text-align: center;
+    padding: 8px 4px;
+    background: var(--bg-tertiary);
+    border-radius: var(--radius-sm);
+  }
+
+  .stat-value {
+    font-size: 18px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    line-height: 1;
+  }
+
+  .stat-value.pending { color: var(--text-muted); }
+  .stat-value.running { color: var(--accent-blue); }
+  .stat-value.done { color: var(--accent-green); }
+  .stat-value.fail { color: var(--accent-red); }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  /* Progress bar */
+  .progress-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--bg-tertiary);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-blue), #8b5cf6);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-text {
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  /* --- Actions --- */
+  .actions-bar {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+    background: var(--bg-secondary);
+  }
+
+  .btn {
+    flex: 1;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent-blue), #6366f1);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+  }
+
+  .btn-secondary:hover {
+    border-color: #4d5370;
+    color: var(--text-primary);
+  }
+
+  /* --- Responsive --- */
+  @media (max-width: 500px) {
+    .sidebar {
+      width: 100%;
+      height: 100vh;
+      border-left: none;
+    }
+    .dash-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .config-row { flex-direction: column; }
+  }
+
+  @media (min-width: 501px) and (max-width: 900px) {
+    .sidebar {
+      width: 340px;
+    }
+  }
+
+  /* --- Drag handle --- */
+  .drag-handle {
+    width: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    opacity: 0.3;
+    cursor: grab;
+    flex-shrink: 0;
+    padding-top: 6px;
+  }
+
+  .drag-handle span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+
+  .prompt-card:hover .drag-handle { opacity: 0.7; }
+  .prompt-card.dragging .drag-handle { cursor: grabbing; }
+
+  /* Checkbox for multi-select */
+  .card-checkbox {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 4px;
+    flex-shrink: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    margin-top: 4px;
+  }
+
+  .card-checkbox.checked {
+    background: var(--accent-blue);
+    border-color: var(--accent-blue);
+  }
+
+  .card-checkbox.checked::after {
+    content: '\2713';
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* Empty state */
+  .empty-hint {
+    text-align: center;
+    padding: 32px 20px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .empty-hint .hint-icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+    opacity: 0.5;
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <!-- Header -->
+  <div class="sidebar-header">
+    <h1><span class="icon">G</span> Gemini Batch</h1>
+    <span class="badge">8 prompts</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="active">Text to Image</button>
+    <button>Image Convert</button>
+    <button>Settings</button>
+  </div>
+
+  <!-- Config Section -->
+  <div class="config-section">
+    <div>
+      <div class="config-label">Prefix / Suffix</div>
+      <div class="config-row">
+        <input class="config-input" placeholder="Prefix: e.g. A photo of" value="A photo of">
+        <input class="config-input" placeholder="Suffix: e.g. 4k, HDR" value=", 4k, HDR, studio lighting">
+      </div>
+    </div>
+  </div>
+
+  <!-- Queue Section Header -->
+  <div class="section-header">
+    <span class="section-title">Prompt Queue</span>
+    <div class="section-actions">
+      <button class="btn-icon" title="Add prompt">+</button>
+      <button class="btn-icon" title="Preview queue">&#9776;</button>
+    </div>
+  </div>
+
+  <!-- Queue List -->
+  <div class="queue-list" id="queueList">
+    <!-- Card 1 - done -->
+    <div class="prompt-card" data-status="done" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">01</div>
+      <div class="card-body">
+        <div class="card-text">a cat sitting on a windowsill at sunset</div>
+        <div class="card-meta">
+          <span class="status-dot done"></span>
+          <span>Done</span>
+          <span class="card-time">12.4s</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of a cat sitting on a windowsill at sunset, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+
+    <!-- Card 2 - done -->
+    <div class="prompt-card" data-status="done" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">02</div>
+      <div class="card-body">
+        <div class="card-text">a futuristic city skyline with flying cars</div>
+        <div class="card-meta">
+          <span class="status-dot done"></span>
+          <span>Done</span>
+          <span class="card-time">15.1s</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of a futuristic city skyline with flying cars, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+
+    <!-- Card 3 - done -->
+    <div class="prompt-card" data-status="done" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">03</div>
+      <div class="card-body">
+        <div class="card-text">an oil painting of a medieval castle on a cliff</div>
+        <div class="card-meta">
+          <span class="status-dot done"></span>
+          <span>Done</span>
+          <span class="card-time">18.7s</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of an oil painting of a medieval castle on a cliff, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+
+    <!-- Card 4 - running -->
+    <div class="prompt-card" data-status="running" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">04</div>
+      <div class="card-body">
+        <div class="card-text">a neon-lit cyberpunk street market at night</div>
+        <div class="card-meta">
+          <span class="status-dot running"></span>
+          <span style="color:var(--accent-blue)">Generating...</span>
+          <span class="card-time">8.2s</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of a neon-lit cyberpunk street market at night, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+
+    <!-- Cards 5-8 - pending -->
+    <div class="prompt-card" data-status="pending" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">05</div>
+      <div class="card-body">
+        <div class="card-text">a serene Japanese garden in autumn with red maple leaves</div>
+        <div class="card-meta">
+          <span class="status-dot pending"></span>
+          <span>Pending</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of a serene Japanese garden in autumn with red maple leaves, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+
+    <div class="prompt-card" data-status="pending" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">06</div>
+      <div class="card-body">
+        <div class="card-text">an astronaut floating in deep space with Earth in the background</div>
+        <div class="card-meta">
+          <span class="status-dot pending"></span>
+          <span>Pending</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of an astronaut floating in deep space with Earth in the background, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+
+    <div class="prompt-card" data-status="pending" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">07</div>
+      <div class="card-body">
+        <div class="card-text">a vintage coffee shop interior with warm lighting and bookshelves</div>
+        <div class="card-meta">
+          <span class="status-dot pending"></span>
+          <span>Pending</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of a vintage coffee shop interior with warm lighting and bookshelves, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+
+    <div class="prompt-card" data-status="fail" onclick="toggleExpand(this)">
+      <div class="drag-handle"><span></span><span></span><span></span></div>
+      <div class="card-index">08</div>
+      <div class="card-body">
+        <div class="card-text">a dragon flying over a volcano with lava flowing</div>
+        <div class="card-meta">
+          <span class="status-dot fail"></span>
+          <span style="color:var(--accent-red)">Failed</span>
+          <span class="card-time">Retry</span>
+        </div>
+      </div>
+      <div class="card-expand-area">
+        <span class="prefix-tag">PREFIX</span> A photo of <br>
+        <span class="suffix-tag">SUFFIX</span> , 4k, HDR, studio lighting
+        <div class="full-prompt">A photo of a dragon flying over a volcano with lava flowing, 4k, HDR, studio lighting</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="dashboard">
+    <div class="dash-stats">
+      <div class="stat-box">
+        <div class="stat-value pending">4</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value running">1</div>
+        <div class="stat-label">Running</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value done">3</div>
+        <div class="stat-label">Done</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value fail">1</div>
+        <div class="stat-label">Failed</div>
+      </div>
+    </div>
+    <div class="progress-container">
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: 37.5%"></div>
+      </div>
+      <span class="progress-text">3/8</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions-bar">
+    <button class="btn btn-primary">&#9654; Start Queue</button>
+    <button class="btn btn-secondary">&#10074;&#10074; Pause</button>
+  </div>
+</div>
+
+<script>
+  function toggleExpand(card) {
+    if (card.classList.contains('expanded')) {
+      card.classList.remove('expanded');
+    } else {
+      card.classList.remove('expanded');
+      card.classList.add('expanded');
+    }
+  }
+</script>
+
+</body>
+</html>

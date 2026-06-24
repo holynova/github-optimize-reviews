@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo2 - Visual Design Refresh | holynova Portfolio</title>
+<style>
+/* ============================================
+   CSS 变量 - 亮色主题
+   ============================================ */
+:root {
+  /* 主色系：深蓝紫 + 青绿，更有个性 */
+  --color-primary: #6366f1;
+  --color-primary-light: #818cf8;
+  --color-primary-dark: #4f46e5;
+  --color-accent: #06b6d4;
+  --color-accent-light: #67e8f9;
+
+  /* 背景与表面 */
+  --color-bg: #fafbfe;
+  --color-bg-alt: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8fafc;
+
+  /* 文字 */
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94a3b8;
+
+  /* 边框 & 阴影 */
+  --color-border: #e2e8f0;
+  --color-border-light: #f1f5f9;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.04);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+  --shadow-xl: 0 24px 64px rgba(0,0,0,0.1), 0 8px 24px rgba(0,0,0,0.06);
+
+  /* 圆角 - 更大更柔和 */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+
+  /* 动画 */
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-spring: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 字体 */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+
+  /* 分类颜色 - 每个分类独立配色 */
+  --cat-game: #f59e0b;
+  --cat-tool: #6366f1;
+  --cat-creative: #ec4899;
+  --cat-ai: #8b5cf6;
+  --cat-ui: #06b6d4;
+  --cat-animation: #f97316;
+  --cat-data: #10b981;
+  --cat-ext: #64748b;
+}
+
+/* ============================================
+   暗色主题
+   ============================================ */
+[data-theme="dark"] {
+  --color-bg: #0c1021;
+  --color-bg-alt: #111827;
+  --color-surface: #1a1f35;
+  --color-surface-hover: #222845;
+  --color-text: #f1f5f9;
+  --color-text-secondary: #94a3b8;
+  --color-text-muted: #64748b;
+  --color-border: #1e293b;
+  --color-border-light: #1e293b;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.4);
+  --shadow-xl: 0 24px 64px rgba(0,0,0,0.5);
+}
+
+/* ============================================
+   Reset & Base
+   ============================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-bg);
+  line-height: 1.7;
+  overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; }
+
+/* ============================================
+   自定义选中颜色
+   ============================================ */
+::selection {
+  background: rgba(99, 102, 241, 0.25);
+  color: var(--color-text);
+}
+
+/* ============================================
+   滚动条样式
+   ============================================ */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--color-bg); }
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
+
+/* ============================================
+   导航栏
+   ============================================ */
+.nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 0 clamp(16px, 4vw, 48px);
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
+  transition: var(--transition);
+}
+
+.nav.scrolled {
+  box-shadow: var(--shadow-sm);
+}
+
+.nav-logo {
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.04em;
+  position: relative;
+}
+
+.nav-logo::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.nav-logo:hover::after { opacity: 1; }
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.nav-links a {
+  padding: 7px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  transition: var(--transition);
+  position: relative;
+}
+
+.nav-links a:hover {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.nav-links a.active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* 主题切换按钮 */
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+  font-size: 1.1rem;
+}
+
+.theme-toggle:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: rotate(15deg);
+}
+
+/* 移动端菜单按钮 */
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+}
+
+.nav-toggle span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--color-text);
+  border-radius: 2px;
+  transition: var(--transition);
+}
+
+/* ============================================
+   Hero
+   ============================================ */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 100px clamp(20px, 5vw, 80px) 60px;
+  overflow: hidden;
+}
+
+/* 渐变网格背景 */
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -20%, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent),
+    radial-gradient(ellipse 40% 30% at 70% 70%, color-mix(in srgb, var(--color-accent) 8%, transparent), transparent);
+}
+
+/* 点阵网格装饰 */
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--color-text) 5%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 50%, black, transparent);
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+}
+
+.hero-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  margin: 0 auto 28px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: #fff;
+  box-shadow:
+    0 0 0 4px var(--color-bg),
+    0 0 0 6px color-mix(in srgb, var(--color-primary) 30%, transparent),
+    0 8px 32px color-mix(in srgb, var(--color-primary) 25%, transparent);
+  animation: avatarFloat 6s ease-in-out infinite;
+}
+
+@keyframes avatarFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.hero h1 {
+  font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin-bottom: 18px;
+}
+
+.hero h1 .highlight {
+  position: relative;
+  display: inline-block;
+}
+
+.hero h1 .highlight::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: -4px;
+  right: -4px;
+  height: 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
+  z-index: -1;
+  animation: highlightPulse 3s ease-in-out infinite;
+}
+
+@keyframes highlightPulse {
+  0%, 100% { opacity: 0.6; transform: scaleX(1); }
+  50% { opacity: 1; transform: scaleX(1.02); }
+}
+
+.hero-subtitle {
+  font-size: clamp(1rem, 2vw, 1.15rem);
+  color: var(--color-text-secondary);
+  max-width: 480px;
+  margin: 0 auto 36px;
+  line-height: 1.8;
+}
+
+.hero-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* 按钮系统 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  border-radius: var(--radius-md);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: var(--transition);
+  font-family: inherit;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.btn:hover::before { opacity: 1; }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: #fff;
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
+.btn-ghost {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1.5px solid var(--color-border);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-ghost:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ============================================
+   Section 通用
+   ============================================ */
+.section {
+  padding: clamp(60px, 10vw, 120px) clamp(20px, 5vw, 80px);
+}
+
+.section-header {
+  text-align: center;
+  max-width: 520px;
+  margin: 0 auto 56px;
+}
+
+.section-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 50px;
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 16px;
+}
+
+.section-header h2 {
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin-bottom: 14px;
+}
+
+.section-header p {
+  color: var(--color-text-secondary);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+/* ============================================
+   分类卡片 - 毛玻璃 + 动态渐变边框
+   ============================================ */
+.categories-showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.cat-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  padding: 28px 24px;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--color-border);
+  transition: var(--transition);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* 卡片顶部渐变条 */
+.cat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--cat-color, var(--color-primary));
+  opacity: 0.7;
+  transition: var(--transition);
+}
+
+.cat-card:hover {
+  transform: translateY(-6px) scale(1.01);
+  box-shadow: var(--shadow-lg);
+  border-color: color-mix(in srgb, var(--cat-color, var(--color-primary)) 30%, transparent);
+}
+
+.cat-card:hover::before {
+  height: 4px;
+  opacity: 1;
+}
+
+/* 3D 透视悬停 */
+.cat-card-wrap {
+  perspective: 800px;
+}
+
+.cat-card-wrap .cat-card {
+  transform-style: preserve-3d;
+}
+
+.cat-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin-bottom: 16px;
+  background: color-mix(in srgb, var(--cat-color, var(--color-primary)) 12%, transparent);
+  transition: var(--transition);
+}
+
+.cat-card:hover .cat-card-icon {
+  transform: scale(1.1) rotate(-5deg);
+}
+
+.cat-card h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+}
+
+.cat-card p {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+
+.cat-card-count {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cat-card-count .count-num {
+  color: var(--cat-color, var(--color-primary));
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+/* ============================================
+   技能标签云
+   ============================================ */
+.skills-cloud {
+  max-width: 800px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.skill-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 50px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  transition: var(--transition-spring);
+  cursor: default;
+}
+
+.skill-pill:hover {
+  transform: scale(1.08);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+
+.skill-pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* 不同尺寸的标签 */
+.skill-pill.size-lg {
+  font-size: 0.95rem;
+  padding: 10px 22px;
+  font-weight: 700;
+}
+
+.skill-pill.size-sm {
+  font-size: 0.72rem;
+  padding: 5px 12px;
+}
+
+/* ============================================
+   项目网格 - 卡片设计升级
+   ============================================ */
+.projects-header {
+  max-width: 1200px;
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.search-box {
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 11px 16px 11px 44px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  outline: none;
+  transition: var(--transition);
+  font-family: inherit;
+}
+
+.search-box input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.search-box input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.search-box .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+}
+
+.filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-tag {
+  padding: 6px 16px;
+  border-radius: 50px;
+  border: 1.5px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+}
+
+.filter-tag:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.filter-tag.active {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* 项目卡片 - 带深度的悬停效果 */
+.project-card {
+  position: relative;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  transition: var(--transition);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+/* 悬浮光效 */
+.project-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  opacity: 0;
+  transition: var(--transition);
+  background: radial-gradient(
+    400px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    color-mix(in srgb, var(--color-primary) 6%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.project-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.project-card:hover::after {
+  opacity: 1;
+}
+
+.project-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.project-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  transition: var(--transition);
+}
+
+.project-card:hover .project-card-icon {
+  transform: scale(1.1);
+}
+
+.project-card-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-alt);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  opacity: 0;
+  transform: translate(-4px, 4px);
+  transition: var(--transition);
+}
+
+.project-card:hover .project-card-arrow {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.project-card h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  letter-spacing: -0.015em;
+}
+
+.project-card p {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.project-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.lang-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.lang-badge .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.project-card-stars {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ============================================
+   Footer
+   ============================================ */
+.footer {
+  background: var(--color-text);
+  color: rgba(255,255,255,0.6);
+  padding: 64px clamp(20px, 5vw, 80px) 28px;
+}
+
+[data-theme="dark"] .footer {
+  background: #070b17;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto 48px;
+}
+
+.footer-brand h3 {
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.footer-brand p {
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.footer-col h4 {
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 18px;
+}
+
+.footer-col a {
+  display: block;
+  font-size: 0.85rem;
+  padding: 5px 0;
+  transition: var(--transition);
+}
+
+.footer-col a:hover {
+  color: var(--color-accent-light);
+}
+
+.footer-bottom {
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding-top: 24px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.3);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ============================================
+   滚动进度线
+   ============================================ */
+.scroll-progress {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  z-index: 999;
+  width: 0%;
+  transition: width 0.05s linear;
+}
+
+/* ============================================
+   回到顶部
+   ============================================ */
+.back-to-top {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1.5px solid var(--color-border);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(20px);
+  transition: var(--transition);
+  z-index: 900;
+}
+
+.back-to-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.back-to-top:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-3px);
+}
+
+/* ============================================
+   Reveal 动画
+   ============================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================
+   响应式
+   ============================================ */
+@media (max-width: 1024px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 768px) {
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 64px;
+    left: 0;
+    right: 0;
+    background: var(--color-surface);
+    flex-direction: column;
+    padding: 16px;
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+  }
+
+  .nav-links.open { display: flex; }
+  .nav-toggle { display: flex; }
+
+  .categories-showcase { grid-template-columns: 1fr; }
+  .projects-grid { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr; gap: 28px; }
+
+  .projects-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-box { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- 滚动进度线 -->
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- 导航栏 -->
+<nav class="nav" id="mainNav">
+  <div class="nav-logo">holynova.</div>
+  <div class="nav-right">
+    <div class="nav-links" id="navLinks">
+      <a href="#hero">Home</a>
+      <a href="#categories">Categories</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+    </div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+      <svg id="themeIcon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+      </svg>
+    </button>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-avatar">&#128187;</div>
+    <h1>
+      Building the web,<br>
+      <span class="highlight">one pixel at a time</span>
+    </h1>
+    <p class="hero-subtitle">
+      Frontend developer exploring the intersection of design, code, and creativity.
+      175+ projects and counting.
+    </p>
+    <div class="hero-actions">
+      <a href="#projects" class="btn btn-primary">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 11H5m14 0l-4-4m4 4l-4 4"/></svg>
+        Explore Projects
+      </a>
+      <a href="https://github.com/holynova" target="_blank" class="btn btn-ghost">
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 分类展示 -->
+<section class="section" id="categories">
+  <div class="section-header reveal">
+    <span class="section-tag">Categories</span>
+    <h2>Explore by Category</h2>
+    <p>175+ projects organized across 15 creative domains.</p>
+  </div>
+  <div class="categories-showcase">
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-game);">
+        <div class="cat-card-icon">&#127918;</div>
+        <h3>Games</h3>
+        <p>Interactive browser games from classic clones to AI-powered puzzles.</p>
+        <div class="cat-card-count"><span class="count-num">24</span> projects</div>
+      </div>
+    </div>
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-creative);">
+        <div class="cat-card-icon">&#127912;</div>
+        <h3>Creative Coding</h3>
+        <p>Generative art, particle systems, and visual experiments.</p>
+        <div class="cat-card-count"><span class="count-num">31</span> projects</div>
+      </div>
+    </div>
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-tool);">
+        <div class="cat-card-icon">&#128295;</div>
+        <h3>Tools</h3>
+        <p>Developer utilities, generators, and productivity boosters.</p>
+        <div class="cat-card-count"><span class="count-num">28</span> projects</div>
+      </div>
+    </div>
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-ai);">
+        <div class="cat-card-icon">&#129302;</div>
+        <h3>AI & ML</h3>
+        <p>Machine learning integrations and intelligent applications.</p>
+        <div class="cat-card-count"><span class="count-num">18</span> projects</div>
+      </div>
+    </div>
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-ui);">
+        <div class="cat-card-icon">&#128433;</div>
+        <h3>UI Components</h3>
+        <p>Reusable component libraries and design system pieces.</p>
+        <div class="cat-card-count"><span class="count-num">22</span> projects</div>
+      </div>
+    </div>
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-animation);">
+        <div class="cat-card-icon">&#10024;</div>
+        <h3>Animation</h3>
+        <p>CSS and JS animations, SVG morphing, and motion design.</p>
+        <div class="cat-card-count"><span class="count-num">19</span> projects</div>
+      </div>
+    </div>
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-data);">
+        <div class="cat-card-icon">&#128202;</div>
+        <h3>Data Visualization</h3>
+        <p>Charts, maps, and interactive data stories.</p>
+        <div class="cat-card-count"><span class="count-num">15</span> projects</div>
+      </div>
+    </div>
+    <div class="cat-card-wrap reveal">
+      <div class="cat-card" style="--cat-color: var(--cat-ext);">
+        <div class="cat-card-icon">&#128279;</div>
+        <h3>Extensions</h3>
+        <p>Chrome extensions and browser add-ons for developers.</p>
+        <div class="cat-card-count"><span class="count-num">12</span> projects</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 技能标签云 -->
+<section class="section" id="skills" style="background: var(--color-bg-alt);">
+  <div class="section-header reveal">
+    <span class="section-tag">Tech Stack</span>
+    <h2>Skills & Technologies</h2>
+    <p>Tools and technologies I reach for when building.</p>
+  </div>
+  <div class="skills-cloud reveal">
+    <span class="skill-pill size-lg"><span class="dot" style="background:#f7df1e"></span>JavaScript</span>
+    <span class="skill-pill size-lg"><span class="dot" style="background:#3178c6"></span>TypeScript</span>
+    <span class="skill-pill size-lg"><span class="dot" style="background:#42b883"></span>Vue.js</span>
+    <span class="skill-pill"><span class="dot" style="background:#61dafb"></span>React</span>
+    <span class="skill-pill"><span class="dot" style="background:#e44d26"></span>HTML5</span>
+    <span class="skill-pill"><span class="dot" style="background:#264de4"></span>CSS3</span>
+    <span class="skill-pill"><span class="dot" style="background:#cf649a"></span>Sass</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#3ecf8e"></span>Node.js</span>
+    <span class="skill-pill"><span class="dot" style="background:#646cff"></span>Vite</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#f05032"></span>Git</span>
+    <span class="skill-pill"><span class="dot" style="background:#2496ed"></span>Docker</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#06b6d4"></span>Tailwind</span>
+    <span class="skill-pill"><span class="dot" style="background:#f7931e"></span>Webpack</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#a855f7"></span>WebGL</span>
+    <span class="skill-pill"><span class="dot" style="background:#ff6b6b"></span>Canvas</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#10b981"></span>SVG</span>
+    <span class="skill-pill"><span class="dot" style="background:#f59e0b"></span>Chrome APIs</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#8b5cf6"></span>Python</span>
+    <span class="skill-pill"><span class="dot" style="background:#ec4899"></span>Figma</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#64748b"></span>REST APIs</span>
+    <span class="skill-pill"><span class="dot" style="background:#3b82f6"></span>Web Audio</span>
+    <span class="skill-pill size-sm"><span class="dot" style="background:#14b8a6"></span>Electron</span>
+  </div>
+</section>
+
+<!-- 项目列表 -->
+<section class="section" id="projects">
+  <div class="section-header reveal">
+    <span class="section-tag">Portfolio</span>
+    <h2>Recent Projects</h2>
+    <p>A selection of recent work across different domains.</p>
+  </div>
+
+  <div class="projects-header reveal">
+    <div class="search-box">
+      <svg class="icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search projects..." autocomplete="off">
+    </div>
+    <div class="filter-tags" id="filterTags">
+      <button class="filter-tag active" data-cat="all">All</button>
+      <button class="filter-tag" data-cat="game">Games</button>
+      <button class="filter-tag" data-cat="creative">Creative</button>
+      <button class="filter-tag" data-cat="tool">Tools</button>
+      <button class="filter-tag" data-cat="ai">AI</button>
+      <button class="filter-tag" data-cat="ui">UI</button>
+      <button class="filter-tag" data-cat="anim">Animation</button>
+    </div>
+  </div>
+
+  <div class="projects-grid" id="projectsGrid"></div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <h3>holynova</h3>
+      <p>Crafting interactive experiences at the intersection of art and engineering. Always learning, always building.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <a href="#hero">Home</a>
+      <a href="#categories">Categories</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+    </div>
+    <div class="footer-col">
+      <h4>Connect</h4>
+      <a href="https://github.com/holynova" target="_blank">GitHub</a>
+      <a href="#">LinkedIn</a>
+      <a href="#">Twitter / X</a>
+      <a href="#">Email</a>
+    </div>
+    <div class="footer-col">
+      <h4>More</h4>
+      <a href="#">Blog</a>
+      <a href="#">Resume</a>
+      <a href="#">Open Source</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    &copy; 2026 holynova. Designed with attention to every detail.
+  </div>
+</footer>
+
+<!-- 回到顶部 -->
+<button class="back-to-top" id="backToTop" aria-label="Back to top">
+  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+</button>
+
+<script>
+/* ============================================
+   项目数据
+   ============================================ */
+const projects = [
+  { name: 'Snake Game AI', desc: 'Neural network snake game with reinforcement learning', icon: '&#127918;', cat: 'game', lang: 'JavaScript', color: '#f59e0b', stars: 48 },
+  { name: 'Pixel Art Editor', desc: 'Browser-based pixel art creation tool', icon: '&#127912;', cat: 'creative', lang: 'Vue.js', color: '#10b981', stars: 35 },
+  { name: 'AI Chat Extension', desc: 'Chrome extension with multi-AI integration', icon: '&#129302;', cat: 'ai', lang: 'JavaScript', color: '#8b5cf6', stars: 62 },
+  { name: 'Music Visualizer', desc: 'Real-time audio visualization with WebGL', icon: '&#127925;', cat: 'creative', lang: 'JavaScript', color: '#ec4899', stars: 41 },
+  { name: 'Tetris Reborn', desc: 'Modern take on the classic block puzzle', icon: '&#127918;', cat: 'game', lang: 'JavaScript', color: '#f59e0b', stars: 29 },
+  { name: 'Gradient Generator', desc: 'CSS gradient builder with presets and export', icon: '&#127912;', cat: 'tool', lang: 'JavaScript', color: '#6366f1', stars: 53 },
+  { name: 'Data Dashboard', desc: 'Real-time data visualization dashboard', icon: '&#128202;', cat: 'ui', lang: 'Vue.js', color: '#06b6d4', stars: 38 },
+  { name: 'Particle Galaxy', desc: 'GPU-accelerated particle simulation', icon: '&#10024;', cat: 'anim', lang: 'WebGL', color: '#f97316', stars: 57 },
+  { name: 'SVG Animator', desc: 'Timeline-based SVG animation studio', icon: '&#10024;', cat: 'anim', lang: 'JavaScript', color: '#ec4899', stars: 33 },
+  { name: 'Component Library', desc: 'Accessible React component library', icon: '&#128433;', cat: 'ui', lang: 'React', color: '#6366f1', stars: 44 },
+  { name: 'AI Summarizer', desc: 'Text summarization with GPT integration', icon: '&#129302;', cat: 'ai', lang: 'Python', color: '#8b5cf6', stars: 28 },
+  { name: 'Retro Platformer', desc: '8-bit style platform game engine', icon: '&#127918;', cat: 'game', lang: 'Canvas', color: '#f59e0b', stars: 36 },
+  { name: 'Code Formatter', desc: 'Multi-language code beautifier tool', icon: '&#128295;', cat: 'tool', lang: 'JavaScript', color: '#10b981', stars: 22 },
+  { name: 'Noise Generator', desc: 'Perlin noise terrain visualization', icon: '&#127912;', cat: 'creative', lang: 'WebGL', color: '#a855f7', stars: 19 },
+  { name: 'Tab Manager', desc: 'Smart browser tab organization extension', icon: '&#128279;', cat: 'tool', lang: 'JavaScript', color: '#64748b', stars: 31 },
+  { name: 'Animation Lib', desc: 'Lightweight CSS animation framework', icon: '&#10024;', cat: 'anim', lang: 'CSS', color: '#f97316', stars: 45 },
+  { name: 'Chat Widget', desc: 'Embeddable AI chat widget component', icon: '&#129302;', cat: 'ai', lang: 'JavaScript', color: '#8b5cf6', stars: 26 },
+  { name: 'Table Builder', desc: 'Interactive data table with sorting & filters', icon: '&#128433;', cat: 'ui', lang: 'React', color: '#06b6d4', stars: 39 },
+];
+
+/* ============================================
+   渲染项目
+   ============================================ */
+const grid = document.getElementById('projectsGrid');
+const searchInput = document.getElementById('searchInput');
+const filterTagsEl = document.getElementById('filterTags');
+let activeCat = 'all';
+
+function renderProjects(items) {
+  grid.innerHTML = items.map((p, i) => `
+    <div class="project-card" style="animation-delay:${i * 40}ms">
+      <div class="project-card-top">
+        <div class="project-card-icon" style="background:color-mix(in srgb, ${p.color} 12%, transparent)">
+          ${p.icon}
+        </div>
+        <div class="project-card-arrow">&nearr;</div>
+      </div>
+      <h4>${p.name}</h4>
+      <p>${p.desc}</p>
+      <div class="project-card-meta">
+        <span class="lang-badge">
+          <span class="dot" style="background:${p.color}"></span>
+          ${p.lang}
+        </span>
+        <span class="project-card-stars">
+          <svg width="12" height="12" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01z"/></svg>
+          ${p.stars}
+        </span>
+      </div>
+    </div>
+  `).join('');
+
+  /* 入场动画 */
+  grid.querySelectorAll('.project-card').forEach((card, i) => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(20px)';
+    setTimeout(() => {
+      card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+      card.style.opacity = '1';
+      card.style.transform = 'translateY(0)';
+    }, i * 50 + 50);
+  });
+}
+
+function filterProjects() {
+  const q = searchInput.value.toLowerCase().trim();
+  let items = projects;
+  if (activeCat !== 'all') items = items.filter(p => p.cat === activeCat);
+  if (q) items = items.filter(p =>
+    p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.lang.toLowerCase().includes(q)
+  );
+  renderProjects(items);
+}
+
+filterTagsEl.addEventListener('click', e => {
+  const tag = e.target.closest('.filter-tag');
+  if (!tag) return;
+  filterTagsEl.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+  tag.classList.add('active');
+  activeCat = tag.dataset.cat;
+  filterProjects();
+});
+
+let debounceTimer;
+searchInput.addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(filterProjects, 200);
+});
+
+renderProjects(projects);
+
+/* ============================================
+   卡片鼠标追踪光效
+   ============================================ */
+document.addEventListener('mousemove', e => {
+  document.querySelectorAll('.project-card').forEach(card => {
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mouse-x', (e.clientX - rect.left) + 'px');
+    card.style.setProperty('--mouse-y', (e.clientY - rect.top) + 'px');
+  });
+});
+
+/* ============================================
+   3D 透视悬停（分类卡片）
+   ============================================ */
+document.querySelectorAll('.cat-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    const rotateX = (y - centerY) / centerY * -6;
+    const rotateY = (x - centerX) / centerX * 6;
+    card.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-6px)`;
+  });
+
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+
+/* ============================================
+   暗色模式切换
+   ============================================ */
+const themeToggle = document.getElementById('themeToggle');
+const themeIcon = document.getElementById('themeIcon');
+const savedTheme = localStorage.getItem('theme');
+
+if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+  document.documentElement.setAttribute('data-theme', 'dark');
+  themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+}
+
+themeToggle.addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>';
+    localStorage.setItem('theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    themeIcon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+    localStorage.setItem('theme', 'dark');
+  }
+});
+
+/* ============================================
+   滚动相关
+   ============================================ */
+const scrollProgress = document.getElementById('scrollProgress');
+const mainNav = document.getElementById('mainNav');
+const backToTop = document.getElementById('backToTop');
+
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  scrollProgress.style.width = docH > 0 ? (y / docH) * 100 + '%' : '0%';
+  mainNav.classList.toggle('scrolled', y > 20);
+  backToTop.classList.toggle('visible', y > 400);
+}, { passive: true });
+
+backToTop.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* 移动端菜单 */
+const navToggle = document.getElementById('navToggle');
+const navLinks = document.getElementById('navLinks');
+navToggle.addEventListener('click', () => navLinks.classList.toggle('open'));
+navLinks.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => navLinks.classList.remove('open'));
+});
+
+/* ============================================
+   IntersectionObserver: 滚动显示
+   ============================================ */
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+</script>
+</body>
+</html>
